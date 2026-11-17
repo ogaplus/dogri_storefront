@@ -1,0 +1,598 @@
+@import "tailwindcss";
+
+:root {
+  /*
+   * TEMPLATE 2 palette: dusty maroon, ivory and beige taken from the DOGRI logo red, muted down.
+   * Nothing bright or poppy. Token names are shared with Template 1 so every page picks it up:
+   *   terracotta = primary dusty maroon (buttons, links, accents)
+   *   wine       = deep maroon bands (footer, dark panels)
+   *   gold       = antique / muted gold hairlines
+   *   forest     = dusty plum-brown secondary
+   */
+  --ivory: #f8f4ee;
+  --sand: #ede4d7;
+  --beige: #e3d5c2;
+  --charcoal: #2e2422;
+  --terracotta: #864047;
+  --terracotta-dark: #6d3239;
+  --rose: #c9a9a2;
+  --gold: #a88b5e;
+  --forest: #5f4b4b;
+  --wine: #4f262b;
+  --wine-deep: #3b1c20;
+  --white: #ffffff;
+  --muted: #6f6461;
+  --border: #e1d5c5;
+  --success: #5d7a62;
+  --fly-radius: 3px;
+  --background: var(--ivory);
+  --foreground: var(--charcoal);
+
+  /* Typography scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  --text-3xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  --text-4xl: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --text-5xl: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+  --text-6xl: clamp(2.5rem, 1.7rem + 3.5vw, 4.5rem);
+}
+
+@theme inline {
+  --color-ivory: var(--ivory);
+  --color-sand: var(--sand);
+  --color-charcoal: var(--charcoal);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-dark: var(--terracotta-dark);
+  --color-beige: var(--beige);
+  --color-rose: var(--rose);
+  --color-success: var(--success);
+  --color-gold: var(--gold);
+  --color-forest: var(--forest);
+  --color-wine: var(--wine);
+  --color-wine-deep: var(--wine-deep);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-body);
+}
+
+/*
+ * Element defaults and component classes live in cascade layers so Tailwind utilities
+ * (which are layered) can always override them. Unlayered rules would beat every utility.
+ */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .product-image-secondary {
+      transition: none !important;
+    }
+
+    .group:hover .product-image-secondary {
+      opacity: 0 !important;
+    }
+
+    .group:hover .product-image-primary {
+      transform: none !important;
+    }
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
+    font-size: var(--text-base);
+    line-height: 1.6;
+    letter-spacing: 0.015em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-serif {
+    font-family: var(--font-display), "Besley", Georgia, "Times New Roman",
+      serif;
+    font-weight: 400;
+    letter-spacing: 0.025em;
+    line-height: 1.15;
+  }
+
+  h1 {
+    font-size: var(--text-5xl);
+    letter-spacing: 0.02em;
+  }
+
+  h2 {
+    font-size: var(--text-4xl);
+  }
+
+  h3 {
+    font-size: var(--text-2xl);
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--terracotta) 25%, transparent);
+    color: var(--charcoal);
+  }
+}
+
+@layer components {
+  .container-premium {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 480px) {
+    .container-premium {
+      padding-inline: 1.25rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .container-premium {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .container-premium {
+      padding-inline: 3rem;
+    }
+  }
+
+  /* Fashion photography defaults */
+  .img-fashion {
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .img-fashion-center {
+    object-fit: cover;
+    object-position: center center;
+  }
+
+  .img-contain {
+    object-fit: contain;
+    object-position: center;
+  }
+
+  /* Product image hover swap + zoom */
+  .product-image-primary {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+    will-change: transform;
+  }
+
+  .product-image-secondary {
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+
+  .group:hover .product-image-primary {
+    transform: scale(1.04);
+  }
+
+  .group:hover .product-image-secondary {
+    opacity: 1;
+  }
+
+  /* Hide scrollbar for carousels but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  .animate-slide-in-right {
+    animation: slide-in-right 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  .animate-slide-in-left {
+    animation: slide-in-left 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--sand) 70%, white);
+  }
+
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, white 55%, transparent),
+      transparent
+    );
+    animation: shimmer 1.4s infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      animation: none;
+    }
+  }
+
+  /* Button press feedback */
+  .btn-press:active {
+    transform: scale(0.98);
+  }
+
+  /* Safe area for sticky mobile ATC */
+  .pb-safe-sticky {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 768px) {
+    .pb-safe-sticky {
+      padding-bottom: 0;
+    }
+  }
+
+  /* Rich text from Storefront Studio (server-rendered HTML: p, h2–h4, lists, blockquote, a, img). */
+  .dogri-rich-text > * + * {
+    margin-top: 0.85em;
+  }
+  .dogri-rich-text h2,
+  .dogri-rich-text h3,
+  .dogri-rich-text h4 {
+    font-family: var(--font-display), serif;
+    line-height: 1.25;
+    margin-top: 1.4em;
+  }
+  .dogri-rich-text h2 { font-size: 1.6rem; }
+  .dogri-rich-text h3 { font-size: 1.3rem; }
+  .dogri-rich-text h4 { font-size: 1.1rem; }
+  .dogri-rich-text ul { list-style: disc; padding-left: 1.25rem; }
+  .dogri-rich-text ol { list-style: decimal; padding-left: 1.25rem; }
+  .dogri-rich-text li + li { margin-top: 0.3em; }
+  .dogri-rich-text blockquote {
+    border-left: 2px solid var(--gold);
+    padding-left: 1rem;
+    font-style: italic;
+  }
+  .dogri-rich-text a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .dogri-rich-text a:hover { color: var(--terracotta); }
+  .dogri-rich-text img {
+    max-width: 100%;
+    height: auto;
+  }
+
+}
+
+/* Template 2 design language: light Besley titles, small tracked Lato labels, dusty maroon accent. */
+@layer components {
+  .display-title {
+    font-family: var(--font-display), "Besley", Georgia, serif;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+  .accent {
+    font-family: var(--font-display), "Besley", Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--terracotta);
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--terracotta);
+  }
+  .kicker::before {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: currentColor;
+  }
+  /* Small tracked uppercase label (product titles, nav links, buttons), as on the reference site. */
+  .label-caps {
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .glass {
+    background: color-mix(in srgb, var(--ivory) 82%, transparent);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  }
+}
+
+/* Rails and tracks that bleed to the right edge but start in line with .container-premium. */
+@layer components {
+  .inset-start {
+    --gutter: 1rem;
+    padding-left: max(var(--gutter), calc((100vw - 1440px) / 2 + var(--gutter)));
+    scroll-padding-left: max(var(--gutter), calc((100vw - 1440px) / 2 + var(--gutter)));
+  }
+  @media (min-width: 480px) { .inset-start { --gutter: 1.25rem; } }
+  @media (min-width: 768px) { .inset-start { --gutter: 2rem; } }
+  @media (min-width: 1280px) { .inset-start { --gutter: 3rem; } }
+
+}
+
+/* Keyboard focus is visible and on-brand; mouse clicks don't leave a box behind. */
+:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+
+
+@layer components {
+  /* Craft story body: list items become numbered points (01, 02, 03) with hairlines. */
+  .craft-body ul,
+  .craft-body ol {
+    list-style: none;
+    padding-left: 0;
+    margin-top: 2rem;
+    counter-reset: craft;
+  }
+  .craft-body li {
+    counter-increment: craft;
+    display: grid;
+    grid-template-columns: 3.25rem 1fr;
+    padding: 1.1rem 0;
+    border-top: 1px solid color-mix(in srgb, var(--charcoal) 14%, transparent);
+  }
+  .craft-body li + li { margin-top: 0; }
+  .craft-body li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--charcoal) 14%, transparent); }
+  .craft-body li::before {
+    content: counter(craft, decimal-leading-zero);
+    font-family: var(--font-display), serif;
+    font-style: italic;
+    font-size: 1.35rem;
+    line-height: 1.2;
+    color: var(--terracotta);
+    grid-row: 1 / span 6;
+  }
+  .craft-body li > * { grid-column: 2; }
+  .craft-body li p { margin: 0; }
+  .craft-body li strong {
+    display: block;
+    font-family: var(--font-display), serif;
+    font-weight: 500;
+    font-size: 1.15rem;
+    margin-bottom: 0.2rem;
+  }
+}
+
+@layer components {
+  /* Full-width text pages: headings land below the fixed header when jumped to. */
+  .page-text h2 {
+    scroll-margin-top: 8rem;
+    font-size: clamp(1.5rem, 1.2rem + 0.9vw, 2rem);
+    margin-top: 2.2em;
+  }
+  .page-text > :first-child { margin-top: 0; }
+}
+
+/*
+ * Hand-block print motifs. Drawn through a CSS mask so they always take the theme colour
+ * (--print-color, default dusty maroon) at a whisper of opacity; no image files, no new hexes.
+ *   .print-booti  : a scattered booti print behind a band (footer, newsletter)
+ *   .print-kinari : a thin block-print border strip, like the edge of a printed dupatta
+ */
+@layer components {
+  .print-booti {
+    position: relative;
+    isolation: isolate;
+  }
+  .print-booti::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--print-color, var(--terracotta));
+    opacity: var(--print-opacity, 0.05);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg transform='translate%2814 14%29'%3E%3Ccircle cx='0' cy='-5' r='3.1'/%3E%3Ccircle cx='4.8' cy='-1.5' r='3.1'/%3E%3Ccircle cx='3' cy='4' r='3.1'/%3E%3Ccircle cx='-3' cy='4' r='3.1'/%3E%3Ccircle cx='-4.8' cy='-1.5' r='3.1'/%3E%3C/g%3E%3Cg transform='translate%2842 42%29'%3E%3Ccircle cx='0' cy='-3.4' r='1.4'/%3E%3Ccircle cx='3.4' cy='0' r='1.4'/%3E%3Ccircle cx='0' cy='3.4' r='1.4'/%3E%3Ccircle cx='-3.4' cy='0' r='1.4'/%3E%3Ccircle r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg transform='translate%2814 14%29'%3E%3Ccircle cx='0' cy='-5' r='3.1'/%3E%3Ccircle cx='4.8' cy='-1.5' r='3.1'/%3E%3Ccircle cx='3' cy='4' r='3.1'/%3E%3Ccircle cx='-3' cy='4' r='3.1'/%3E%3Ccircle cx='-4.8' cy='-1.5' r='3.1'/%3E%3C/g%3E%3Cg transform='translate%2842 42%29'%3E%3Ccircle cx='0' cy='-3.4' r='1.4'/%3E%3Ccircle cx='3.4' cy='0' r='1.4'/%3E%3Ccircle cx='0' cy='3.4' r='1.4'/%3E%3Ccircle cx='-3.4' cy='0' r='1.4'/%3E%3Ccircle r='1.1'/%3E%3C/g%3E%3C/svg%3E");
+    -webkit-mask-size: 56px 56px;
+    mask-size: 56px 56px;
+  }
+  .print-kinari {
+    display: block;
+    height: 16px;
+    background-color: var(--print-color, var(--terracotta));
+    opacity: var(--print-opacity, 0.35);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Crect y='0.6' width='48' height='0.8'/%3E%3Crect y='14.6' width='48' height='0.8'/%3E%3Cg transform='translate%2812 8%29'%3E%3Ccircle cx='0' cy='-3' r='1.9'/%3E%3Ccircle cx='2.9' cy='-0.9' r='1.9'/%3E%3Ccircle cx='1.8' cy='2.4' r='1.9'/%3E%3Ccircle cx='-1.8' cy='2.4' r='1.9'/%3E%3Ccircle cx='-2.9' cy='-0.9' r='1.9'/%3E%3C/g%3E%3Ccircle cx='30' cy='8' r='1.1'/%3E%3Ccircle cx='36' cy='8' r='1.5'/%3E%3Ccircle cx='42' cy='8' r='1.1'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Crect y='0.6' width='48' height='0.8'/%3E%3Crect y='14.6' width='48' height='0.8'/%3E%3Cg transform='translate%2812 8%29'%3E%3Ccircle cx='0' cy='-3' r='1.9'/%3E%3Ccircle cx='2.9' cy='-0.9' r='1.9'/%3E%3Ccircle cx='1.8' cy='2.4' r='1.9'/%3E%3Ccircle cx='-1.8' cy='2.4' r='1.9'/%3E%3Ccircle cx='-2.9' cy='-0.9' r='1.9'/%3E%3C/g%3E%3Ccircle cx='30' cy='8' r='1.1'/%3E%3Ccircle cx='36' cy='8' r='1.5'/%3E%3Ccircle cx='42' cy='8' r='1.1'/%3E%3C/svg%3E");
+    -webkit-mask-size: 48px 16px;
+    mask-size: 48px 16px;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+}
+
+/*
+ * Animated product badges. Light, transform/opacity-only loops; every card gets its own
+ * --badge-delay so a grid never flashes in sync. "Reduce motion" stops them (global rule).
+ */
+@layer components {
+  .badge-fx {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* A soft gleam that sweeps across the badge now and then. */
+  .badge-fx::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 32%, rgb(255 255 255 / 0.7) 50%, transparent 68%);
+    transform: translateX(-130%);
+    animation: badge-shine 4.2s ease-in-out infinite;
+    animation-delay: var(--badge-delay, 0s);
+  }
+  .group:hover .badge-fx::after {
+    animation-duration: 1.6s;
+  }
+  .badge-twinkle {
+    animation: badge-twinkle 1.9s ease-in-out infinite;
+    animation-delay: var(--badge-delay, 0s);
+  }
+  .badge-pulse {
+    animation: badge-pulse 2.2s ease-in-out infinite;
+    animation-delay: var(--badge-delay, 0s);
+  }
+  .badge-bob {
+    animation: badge-bob 1.5s ease-in-out infinite;
+  }
+  /* "Live" dot: a solid dot with a ring that keeps pinging out of it. */
+  .badge-ping {
+    position: relative;
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .badge-ping::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: currentColor;
+    animation: badge-ping 1.7s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  /* First appearance: a quick pop as the card comes in. */
+  .badge-pop {
+    animation: badge-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation-delay: calc(var(--badge-delay, 0s) * 0.15);
+  }
+}
+@keyframes badge-shine {
+  0%, 62% { transform: translateX(-130%); }
+  86%, 100% { transform: translateX(130%); }
+}
+@keyframes badge-twinkle {
+  0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.7; }
+  50% { transform: scale(1.18) rotate(25deg); opacity: 1; }
+}
+@keyframes badge-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+@keyframes badge-bob {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+@keyframes badge-ping {
+  75%, 100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes badge-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* "Look here": a short shake and a pulsing ring, e.g. when a size must be chosen first. */
+@layer components {
+  .attention-shake {
+    animation: attention-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+  .attention-ring {
+    animation: attention-ring 1.2s ease-out 2;
+  }
+}
+@keyframes attention-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+@keyframes attention-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--terracotta) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--terracotta) 0%, transparent); }
+}

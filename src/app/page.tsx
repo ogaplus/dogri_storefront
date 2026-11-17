@@ -1,0 +1,115 @@
+import type { Metadata } from "next";
+import { CategoryGrid, type CategoryTile } from "@/components/home/CategoryGrid";
+import { ColourShop, type ColourGroup } from "@/components/home/ColourShop";
+import { HeroSlideshow } from "@/components/home/HeroSlideshow";
+import { bannerSlide, heroSlide } from "@/components/home/hero-slides";
+import { Reviews } from "@/components/home/Reviews";
+import { TrustStrip } from "@/components/home/TrustStrip";
+import { RecentlyViewed } from "@/components/product/RecentlyViewed";
+import { SectionRenderer } from "@/components/sections/SectionRenderer";
+import {
+  getAllProducts,
+  getBanners,
+  getCollectionProducts,
+  getCollections,
+  getHomepage,
+} from "@/lib/dogri/catalog";
+import { COLOUR_FAMILIES, colourFamily } from "@/lib/dogri/colour";
+import type { CollectionCard, HeroSection } from "@/lib/dogri/types";
+import { BRAND } from "@/lib/constants";
+import { homepageReviews } from "@/lib/reviews";
+import type { ProductCard } from "@/types";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const homepage = await getHomepage().catch(() => null);
+  if (!homepage) return {};
+  return {
+    description: homepage.seo.description || undefined,
+    openGraph: { images: homepage.seo.image ? [homepage.seo.image.url] : [] },
+  };
+}
+
+const inStock = (p: ProductCard) => p.availability === "In Stock" && p.image !== null;
+
+/** Products shown per colour tab. */
+const COLOUR_PRODUCTS = 10;
+
+/**
+ * Homepage. Storefront Studio decides the content and the order of its own sections (hero, product
+ * rows, campaign banner, craft story, photo grid, newsletter: add, hide or drag them in Studio).
+ * The website adds three blocks of its own around them, all driven by the store's real data:
+ *   hero slideshow → category tiles (collections) → Studio sections… → Shop by colour → Reviews
+ *   → the newsletter and anything Studio placed after it → recently viewed → trust strip.
+ * Colour and Reviews sit just before Studio's newsletter (or after the last section when there is none).
+ */
+export default async function HomePage() {
+  const [homepage, heroBanners, stripBanners, collections, allProducts] = await Promise.all([
+    getHomepage().catch(() => null),
+    getBanners("home_hero"),
+    getBanners("home_strip"),
+    getCollections().catch(() => [] as CollectionCard[]),
+    getAllProducts().catch(() => [] as ProductCard[]),
+  ]);
+
+  const sections = homepage?.sections ?? [];
+  const heroIndex = sections.findIndex((s) => s.type === "hero");
+  const hero = heroIndex >= 0 ? (sections[heroIndex] as HeroSection) : null;
+  const body = sections.filter((_, i) => i !== heroIndex);
+
+  // Everything before Studio's newsletter, then the newsletter and whatever follows it.
+  const newsletterIndex = body.findIndex((s) => s.type === "newsletter");
+  const beforeColour = newsletterIndex >= 0 ? body.slice(0, newsletterIndex) : body;
+  const afterColour = newsletterIndex >= 0 ? body.slice(newsletterIndex) : [];
+
+  // Hero slides: Studio's hero section, then its scheduled hero banners.
+  const slides = [...(hero ? [heroSlide(hero)] : []), ...heroBanners.map(bannerSlide)];
+
+  // Categories: collections marked "Featured" in Studio first, skipping any collection the page
+  // already shows as a product row (New Arrivals, Bestsellers…). Up to six tiles.
+  const rowHandles = new Set(
+    body.flatMap((s) => (s.type === "featured_collection" ? [s.collection.handle] : []))
+  );
+  const tileSource = collections
+    .filter((c) => c.productCount > 0 && !rowHandles.has(c.handle))
+    .sort((a, b) => Number(b.featured) - Number(a.featured))
+    .slice(0, 6);
+  const tiles: CategoryTile[] = await Promise.all(
+    tileSource.map(async (c) => ({
+      href: `/collections/${c.handle}`,
+      title: c.title,
+      note: `${c.productCount} ${c.productCount === 1 ? "style" : "styles"}`,
+      image:
+        c.image ??
+        (await getCollectionProducts(c.handle).catch(() => [] as ProductCard[])).find(inStock)?.image ??
+        null,
+    }))
+  );
+
+  // Shop by colour: in-stock products grouped by the colour family of their colour attribute.
+  const available = allProducts.filter(inStock);
+  const colourGroups: ColourGroup[] = COLOUR_FAMILIES.map(({ id, name }) => ({
+    id,
+    name,
+    products: available.filter((p) => colourFamily(p.attributes.colour) === id).slice(0, COLOUR_PRODUCTS),
+  })).filter((group) => group.products.length > 0);
+
+  const { reviews, sample } = homepageReviews();
+
+  return (
+    <>
+      <h1 className="sr-only">{BRAND.name}</h1>
+      {slides.length > 0 && <HeroSlideshow slides={slides} />}
+      <CategoryGrid tiles={tiles} />
+      <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />
+      <ColourShop groups={colourGroups} />
+      <Reviews reviews={reviews} sample={sample} />
+      <SectionRenderer
+        sections={afterColour}
+        stripBanners={beforeColour.length === 0 ? stripBanners : []}
+        heroIsPageHeading={false}
+      />
+      <RecentlyViewed />
+      <TrustStrip />
+    </>
+  );
+}

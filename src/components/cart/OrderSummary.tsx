@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import { Lock } from "lucide-react";
+import { btnPrimary } from "@/components/commerce/ui";
+import { cn, formatPrice } from "@/lib/utils";
+import type { CartTotals } from "@/types";
+
+interface OrderSummaryProps {
+  totals: CartTotals;
+  showCheckout?: boolean;
+  checkoutDisabled?: boolean;
+}
+
+/**
+ * Display totals only. DOGRI prices the order on its server at checkout (sizes, shipping by
+ * state, coupons).
+ */
+export function OrderSummary({ totals, showCheckout = true, checkoutDisabled = false }: OrderSummaryProps) {
+  return (
+    <div className="self-start bg-sand/60 p-5 md:p-6 lg:sticky lg:top-28">
+      <h2 className="mb-5 font-serif text-[20px] tracking-[0.05em]">Order Summary</h2>
+      <dl className="space-y-3 text-[13px]">
+        <div className="flex justify-between gap-4">
+          <dt>Subtotal ({totals.itemCount} {totals.itemCount === 1 ? "item" : "items"})</dt>
+          <dd>{formatPrice(totals.subtotal)}</dd>
+        </div>
+        {totals.savings > 0 && (
+          <div className="flex justify-between gap-4 text-terracotta">
+            <dt>You save</dt>
+            <dd>{formatPrice(totals.savings)}</dd>
+          </div>
+        )}
+        <div className="flex justify-between gap-4">
+          <dt>Shipping</dt>
+          <dd className="text-right text-muted">Calculated at checkout</dd>
+        </div>
+        <div className="flex justify-between gap-4 border-t border-border pt-4 text-[15px] font-semibold">
+          <dt>Estimated total</dt>
+          <dd>{formatPrice(totals.subtotal)}</dd>
+        </div>
+      </dl>
+      {showCheckout &&
+        (checkoutDisabled ? (
+          <p className="mt-6 text-[13px] text-terracotta">Remove sold-out items to continue to checkout.</p>
+        ) : (
+          <Link href="/checkout" className={cn(btnPrimary, "mt-6 h-12 w-full")}>
+            Checkout
+          </Link>
+        ))}
+      <p className="mt-4 flex items-center justify-center gap-2 text-center text-[11px] leading-snug text-muted">
+        <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden /> Sign in with a one-time email code at checkout
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,31 @@
+/**
+ * Brand details. The Store API has no store-info endpoint yet, so these live in code until
+ * DOGRI adds contact details and social links to Storefront Studio.
+ */
+export const BRAND = {
+  name: "DOGRI",
+  tagline: "Ethnic wear from Jaipur",
+  description:
+    "DOGRI brings you kurta sets, anarkalis and co-ords from Jaipur — comfortable fabrics, easy silhouettes and prints for every day and every celebration.",
+  logo: { src: "/brand/dogri-logo-maroon.png", white: "/brand/dogri-logo-white.png", width: 415, height: 240 },
+  email: "info@dogrijaipur.com",
+  phone: "+91 81466 15594",
+  address: "F-50/51, Nandpuri, F-Colony, Near Mangal Manch, Bais Godam, Jaipur – 302006, Rajasthan, India",
+  /** Add { href, label: "Instagram" | "Facebook" | "YouTube" } entries when DOGRI shares them. */
+  socials: [] as { href: string; label: string }[],
+} as const;
+
+/**
+ * Storefront Studio collection whose products get a "Ready to ship" tag on their cards. Studio's
+ * badge list has no such badge, so the collection is the switch: add or remove products there.
+ * When the collection doesn't exist, no card shows the tag.
+ */
+export const READY_TO_SHIP_COLLECTION = "ready-to-ship";
+
+/** Checkout UI only: no payment gateway is connected yet. */
+export const PAYMENT_METHODS = [
+  { id: "upi" as const, name: "UPI", description: "GPay, PhonePe, Paytm & more" },
+  { id: "card" as const, name: "Credit / Debit Card", description: "Visa, Mastercard, RuPay, Amex" },
+  { id: "netbanking" as const, name: "Net Banking", description: "All major Indian banks" },
+  { id: "cod" as const, name: "Cash on Delivery", description: "Pay when your order arrives" },
+] as const;

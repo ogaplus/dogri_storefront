@@ -1,0 +1,5 @@
+# Never upload local secrets or build output; Vercel env settings hold the real values.
+.env*.local
+.next
+node_modules
+.vercel
