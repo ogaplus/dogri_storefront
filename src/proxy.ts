@@ -1,0 +1,98 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Private preview gate. When SITE_PASSWORD is set (Vercel env), every page asks for the password
+ * once; the right one stores a 30-day cookie. Without SITE_PASSWORD (local dev) the site is open.
+ * Every response also carries "noindex" while the gate is on, so search engines skip the preview.
+ * To launch publicly: remove SITE_PASSWORD and redeploy.
+ */
+
+const COOKIE = "dogri_preview_pass";
+const UNLOCK_PATH = "/__unlock";
+const MAX_AGE = 60 * 60 * 24 * 30;
+
+/** Look of the password page (Template 2: dusty maroon on ivory). */
+const THEME = { bg: "#f8f4ee", ink: "#2e2422", accent: "#864047", muted: "#6f6461", line: "#e1d5c5", logo: "/brand/dogri-logo-maroon.png" };
+
+const digest = (value: string) => createHash("sha256").update(`dogri-preview:${value}`).digest();
+
+function same(a: Buffer, b: Buffer) {
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Only same-site paths, never "//evil.com". */
+function safeNext(value: FormDataEntryValue | string | null): string {
+  const next = typeof value === "string" ? value : "/";
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith(UNLOCK_PATH) ? next : "/";
+}
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+function gatePage(next: string, failed: boolean): NextResponse {
+  const t = THEME;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DOGRI · Private preview</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:${t.bg};color:${t.ink};font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
+main{width:100%;max-width:360px;text-align:center}img{height:56px;width:auto}h1{font:400 22px/1.3 Georgia,serif;margin:22px 0 6px;letter-spacing:.02em}p{margin:0 0 22px;color:${t.muted};font-size:13px}
+form{display:flex;flex-direction:column;gap:10px}input{height:46px;border:1px solid ${t.line};background:#fff;padding:0 14px;font-size:15px;color:${t.ink};outline:none}input:focus{border-color:${t.accent}}
+button{height:46px;border:0;background:${t.accent};color:#fff;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:12px;cursor:pointer}button:hover{filter:brightness(.92)}
+.err{color:${t.accent};font-size:13px;margin:0 0 12px}
+.by{margin:28px 0 0;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid ${t.line};border-radius:999px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${t.muted}}
+.by b{color:${t.accent};letter-spacing:.12em}.by svg{width:13px;height:13px;color:${t.accent}}</style></head>
+<body><main><img src="${t.logo}" alt="DOGRI"><h1>This preview is private</h1><p>Enter the password you were given to view the website.</p>
+${failed ? '<p class="err" role="alert">That password isn’t right. Please try again.</p>' : ""}
+<form method="post" action="${UNLOCK_PATH}"><input type="hidden" name="next" value="${escapeHtml(next)}"><input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required autofocus><button type="submit">Enter</button></form>
+<p class="by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Protected by <b>Sohail</b></p></main></body></html>`;
+  return new NextResponse(html, {
+    status: 401,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },
+  });
+}
+
+export async function proxy(request: NextRequest) {
+  const password = process.env.SITE_PASSWORD;
+  if (!password) return NextResponse.next();
+
+  const expected = digest(password);
+  const { pathname, search } = request.nextUrl;
+
+  if (pathname === UNLOCK_PATH && request.method === "POST") {
+    const form = await request.formData().catch(() => null);
+    const given = form?.get("password");
+    const next = safeNext(form?.get("next") ?? "/");
+    if (typeof given === "string" && same(digest(given), expected)) {
+      const response = NextResponse.redirect(new URL(next, request.url), 303);
+      response.cookies.set(COOKIE, expected.toString("hex"), {
+        httpOnly: true,
+        secure: request.nextUrl.protocol === "https:",
+        sameSite: "lax",
+        path: "/",
+        maxAge: MAX_AGE,
+      });
+      return response;
+    }
+    return gatePage(next, true);
+  }
+
+  const cookie = request.cookies.get(COOKIE)?.value ?? "";
+  if (/^[0-9a-f]{64}$/.test(cookie) && same(Buffer.from(cookie, "hex"), expected)) {
+    const response = NextResponse.next();
+    response.headers.set("x-robots-tag", "noindex, nofollow");
+    return response;
+  }
+
+  // API calls without the cookie get a plain 401; pages get the password form.
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: { code: "preview_locked", message: "This preview is private." } }, { status: 401 });
+  }
+  return gatePage(safeNext(pathname + search), false);
+}
+
+export const config = {
+  matcher: [
+    // Everything except static assets, public files, robots.txt and the Studio release webhook
+    // (Studio calls it server to server and has no preview cookie).
+    "/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|apple-icon\\.png|brand/|robots\\.txt|api/dogri-webhook).*)",
+  ],
+};

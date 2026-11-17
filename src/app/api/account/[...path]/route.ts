@@ -1,0 +1,39 @@
+import { accountCall, isSameOrigin, jsonResponse } from "@/lib/dogri/account";
+
+/**
+ * Proxy for the signed-in account API (store-account). Only the routes below are forwarded;
+ * the session token is added on the server from the httpOnly cookie.
+ */
+const ROUTES: { method: string; pattern: RegExp }[] = [
+  { method: "GET", pattern: /^me$/ },
+  { method: "PATCH", pattern: /^me$/ },
+  { method: "GET", pattern: /^addresses$/ },
+  { method: "POST", pattern: /^addresses$/ },
+  { method: "PATCH", pattern: /^addresses\/[0-9a-f-]{36}$/ },
+  { method: "DELETE", pattern: /^addresses\/[0-9a-f-]{36}$/ },
+  { method: "GET", pattern: /^bag$/ },
+  { method: "PUT", pattern: /^bag$/ },
+  { method: "PUT", pattern: /^wishlist$/ },
+  { method: "POST", pattern: /^quote$/ },
+  { method: "GET", pattern: /^orders$/ },
+  { method: "POST", pattern: /^orders$/ },
+  { method: "GET", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}$/ },
+];
+
+type Context = { params: Promise<{ path: string[] }> };
+
+async function forward(request: Request, { params }: Context) {
+  const path = (await params).path.join("/");
+  const method = request.method;
+  if (!ROUTES.some((r) => r.method === method && r.pattern.test(path))) {
+    return Response.json({ error: { code: "unknown_endpoint", message: "Not found." } }, { status: 404 });
+  }
+  if (method !== "GET" && !isSameOrigin(request)) {
+    return Response.json({ error: { code: "forbidden" } }, { status: 403 });
+  }
+  const search = new URL(request.url).search;
+  const body = method === "GET" || method === "DELETE" ? undefined : await request.json().catch(() => ({}));
+  return jsonResponse(await accountCall(method, `/${path}${search}`, body));
+}
+
+export { forward as GET, forward as POST, forward as PUT, forward as PATCH, forward as DELETE };
