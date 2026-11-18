@@ -8,6 +8,7 @@ import { ProductRail } from "@/components/home/ProductRail";
 import { ProductTabs, type ProductTab } from "@/components/home/ProductTabs";
 import { PromoBanner } from "@/components/home/PromoBanner";
 import { RichTextBlock } from "@/components/home/RichTextBlock";
+import { ROW_TONES, type WashTone } from "@/components/motion/tones";
 import { ctaOf, type Cta } from "@/lib/dogri/links";
 import type {
   FeaturedCollectionSection,
@@ -73,6 +74,16 @@ export function SectionRenderer({
   });
   flush();
 
+  // Product rows (and tabbed blocks) take turns at the page's background tone for the colour wash.
+  let rowCount = 0;
+  const rowTones = new Map<number, WashTone>();
+  for (const item of items) {
+    const first = item.kind === "tabs" ? item.indexes[0] : item.index;
+    if (item.kind === "tabs" || isProductSection(sections[item.index])) {
+      rowTones.set(first, ROW_TONES[rowCount++ % ROW_TONES.length]);
+    }
+  }
+
   const render = (index: number): React.ReactNode => {
     const section = sections[index];
     switch (section.type) {
@@ -85,7 +96,14 @@ export function SectionRenderer({
         );
       case "featured_collection":
       case "featured_products":
-        return <ProductRail title={rowLabel(section)} products={section.products} viewAll={rowViewAll(section)} />;
+        return (
+          <ProductRail
+            title={rowLabel(section)}
+            products={section.products}
+            viewAll={rowViewAll(section)}
+            tone={rowTones.get(index)}
+          />
+        );
       case "image_text":
         return (
           <ImageText
@@ -131,7 +149,7 @@ export function SectionRenderer({
             const row = sections[index] as ProductRow;
             return { label: rowLabel(row), products: row.products, viewAll: rowViewAll(row) };
           });
-          node = <ProductTabs tabs={tabs} />;
+          node = <ProductTabs tabs={tabs} tone={rowTones.get(item.indexes[0])} />;
         } else {
           node = render(item.index);
         }

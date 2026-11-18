@@ -36,7 +36,7 @@ export function ColourShop({ groups }: { groups: ColourGroup[] }) {
   };
 
   return (
-    <section className="bg-ivory py-12 md:py-16">
+    <section data-tone="beige" className="bg-ivory py-12 md:py-16">
       <div className="container-premium">
         <SectionTitle center title="Shop by colour" />
         <Reveal className="mt-6 border-y border-border py-3 md:mt-8">

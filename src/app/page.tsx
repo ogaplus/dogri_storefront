@@ -6,6 +6,7 @@ import { IntroCurtain } from "@/components/home/IntroCurtain";
 import { bannerSlide, heroSlide } from "@/components/home/hero-slides";
 import { Reviews } from "@/components/home/Reviews";
 import { TrustStrip } from "@/components/home/TrustStrip";
+import { ScrollFx } from "@/components/motion/ScrollFx";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
 import {
@@ -100,6 +101,7 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">{BRAND.name}</h1>
       <IntroCurtain />
+      <ScrollFx />
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
       <CategoryGrid tiles={tiles} />
       <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { ProductCarousel } from "@/components/home/ProductCarousel";
 import { ViewAllLink } from "@/components/home/ViewAllLink";
 import { Reveal } from "@/components/motion/Motion";
+import type { WashTone } from "@/components/motion/tones";
 import type { Cta } from "@/lib/dogri/links";
 import { cn } from "@/lib/utils";
 import type { ProductCard as ProductCardData } from "@/types";
@@ -19,7 +20,7 @@ export interface ProductTab {
  * names are the tabs (as on the reference site's "Bestsellers / Ready to Ship"), and each tab
  * keeps its own products and "View all" link.
  */
-export function ProductTabs({ tabs, title }: { tabs: ProductTab[]; title?: string }) {
+export function ProductTabs({ tabs, title, tone = "ivory" }: { tabs: ProductTab[]; title?: string; tone?: WashTone }) {
   const [active, setActive] = useState(0);
   const base = useId();
   const list = useRef<HTMLDivElement>(null);
@@ -35,7 +36,7 @@ export function ProductTabs({ tabs, title }: { tabs: ProductTab[]; title?: strin
   };
 
   return (
-    <section className="bg-ivory py-12 md:py-16">
+    <section data-tone={tone} className="bg-ivory py-12 md:py-16">
       <div className="container-premium">
         <Reveal className="flex flex-col items-center text-center">
           {title && <h2 className="mb-4 font-serif text-[18px] uppercase tracking-[0.14em] md:text-[22px]">{title}</h2>}

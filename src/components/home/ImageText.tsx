@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Reveal } from "@/components/motion/Motion";
+import { ScrollIn } from "@/components/motion/ScrollIn";
 import { StoreImage } from "@/components/ui/StoreImage";
 import type { Cta } from "@/lib/dogri/links";
 import type { PublicImage } from "@/lib/dogri/types";
@@ -25,12 +26,12 @@ export function ImageText({ eyebrow, heading, bodyHtml, cta, image, imagePositio
   const left = imagePosition === "left";
 
   return (
-    <section className="bg-sand/60 py-14 md:py-24">
+    <section data-tone="sand" className="bg-sand/60 py-14 md:py-24">
       <div className="container-premium">
         <div className={cn("grid grid-cols-1 items-center gap-10 lg:gap-20", image && "lg:grid-cols-2")}>
           {image && (
-            <Reveal className={cn("mx-auto w-full max-w-[520px]", left ? "lg:order-1 lg:justify-self-end" : "lg:order-2 lg:justify-self-start")}>
-              <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+            <ScrollIn className={cn("mx-auto w-full max-w-[520px]", left ? "lg:order-1 lg:justify-self-end" : "lg:order-2 lg:justify-self-start")}>
+              <div className="sa-wipe sa-zoom relative aspect-[4/5] overflow-hidden bg-sand">
                 <StoreImage
                   src={image.url}
                   alt={image.alt || heading}
@@ -39,7 +40,7 @@ export function ImageText({ eyebrow, heading, bodyHtml, cta, image, imagePositio
                   sizes="(max-width: 1023px) 100vw, 520px"
                 />
               </div>
-            </Reveal>
+            </ScrollIn>
           )}
           <Reveal delay={0.1} className={cn("max-w-xl", !image && "mx-auto text-center", left ? "lg:order-2" : "lg:order-1")}>
             {eyebrow && <p className="kicker">{eyebrow}</p>}

@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/motion/Motion";
+import { ScrollIn } from "@/components/motion/ScrollIn";
 import { EditorialCarousel } from "@/components/home/EditorialCarousel";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { StoreImage } from "@/components/ui/StoreImage";
@@ -25,7 +26,7 @@ export function Editorial({ section }: { section: EditorialSection }) {
   if (!heading && !body.html && images.length === 0) return null;
 
   return (
-    <section className="bg-ivory py-12 md:py-16">
+    <section data-tone="ivory" className="bg-ivory py-12 md:py-16">
       {(heading || body.html) && (
         <div className="container-premium">
           {heading && <SectionTitle center title={heading} />}
@@ -43,8 +44,8 @@ export function Editorial({ section }: { section: EditorialSection }) {
       {images.length > 0 && (
         <div className={cn("container-premium", (heading || body.html) && "mt-8 md:mt-10")}>
           {single ? (
-            <Reveal>
-              <div className="relative aspect-[4/3] overflow-hidden bg-sand md:aspect-[16/7]">
+            <ScrollIn>
+              <div className="sa-wipe sa-zoom relative aspect-[4/3] overflow-hidden bg-sand md:aspect-[16/7]">
                 <StoreImage
                   src={images[0].url}
                   alt={images[0].alt || heading}
@@ -53,7 +54,7 @@ export function Editorial({ section }: { section: EditorialSection }) {
                   className="object-cover object-center"
                 />
               </div>
-            </Reveal>
+            </ScrollIn>
           ) : carousel ? (
             <EditorialCarousel images={images} alt={heading} />
           ) : (
@@ -66,8 +67,8 @@ export function Editorial({ section }: { section: EditorialSection }) {
             >
               {images.map((image, i) => (
                 <li key={`${image.url}-${i}`}>
-                  <Reveal delay={(i % 6) * 0.05}>
-                    <div className="group relative aspect-[4/5] overflow-hidden bg-sand">
+                  <ScrollIn delay={(i % 6) * 0.07}>
+                    <div className="sa-wipe sa-zoom group relative aspect-[4/5] overflow-hidden bg-sand">
                       <StoreImage
                         src={image.url}
                         alt={image.alt || heading}
@@ -76,7 +77,7 @@ export function Editorial({ section }: { section: EditorialSection }) {
                         className="object-cover object-[center_30%] transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
                       />
                     </div>
-                  </Reveal>
+                  </ScrollIn>
                 </li>
               ))}
             </ul>

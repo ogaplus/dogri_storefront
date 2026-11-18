@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { ScrollIn } from "@/components/motion/ScrollIn";
 import { ProductCard } from "@/components/product/ProductCard";
 import { cn } from "@/lib/utils";
 import type { ProductCard as ProductCardData } from "@/types";
@@ -46,7 +47,7 @@ export function ProductCarousel({ products }: { products: ProductCardData[] }) {
     "absolute top-[34%] z-10 hidden h-10 w-10 -translate-y-1/2 place-items-center border border-border bg-ivory/95 text-charcoal shadow-sm transition-colors hover:border-terracotta hover:bg-terracotta hover:text-ivory md:grid";
 
   return (
-    <div className="relative">
+    <ScrollIn className="relative">
       {!edge.start && (
         <button type="button" aria-label="Previous products" onClick={() => scrollByView(-1)} className={cn(arrow, "-left-3 lg:-left-5")}>
           <ChevronLeft className="h-5 w-5" strokeWidth={1.4} />
@@ -60,17 +61,18 @@ export function ProductCarousel({ products }: { products: ProductCardData[] }) {
       <ul
         ref={attach}
         onScroll={measure}
-        className="flex snap-x snap-mandatory gap-[var(--gap)] overflow-x-auto pb-1 [--gap:0.75rem] [scrollbar-width:none] md:[--gap:1.25rem] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-[var(--gap)] overflow-x-auto overflow-y-hidden pb-1 [--gap:0.75rem] [scrollbar-width:none] md:[--gap:1.25rem] [&::-webkit-scrollbar]:hidden"
       >
-        {products.map((product) => (
+        {products.map((product, i) => (
           <li
             key={product.handle}
-            className="w-[calc((100%-var(--gap))/2.25)] shrink-0 snap-start md:w-[calc((100%-2*var(--gap))/3)] lg:w-[calc((100%-3*var(--gap))/4)]"
+            style={{ "--sa-i": i } as React.CSSProperties}
+            className="sa-rise w-[calc((100%-var(--gap))/2.25)] shrink-0 snap-start md:w-[calc((100%-2*var(--gap))/3)] lg:w-[calc((100%-3*var(--gap))/4)]"
           >
             <ProductCard product={product} />
           </li>
         ))}
       </ul>
-    </div>
+    </ScrollIn>
   );
 }

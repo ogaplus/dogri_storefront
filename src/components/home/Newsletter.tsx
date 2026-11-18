@@ -20,7 +20,7 @@ export function Newsletter({ heading, body, buttonLabel, placeholder }: Newslett
   const [done, setDone] = useState(false);
 
   return (
-    <section id="newsletter" className="print-booti bg-beige/50 py-14 md:py-20">
+    <section id="newsletter" data-tone="ivory" data-keep-bg className="print-booti bg-beige/50 py-14 md:py-20">
       <div className="container-premium">
         <FadeIn className="mx-auto max-w-xl text-center">
           {heading && <h2 className="font-serif text-[18px] uppercase tracking-[0.14em] md:text-[22px]">{heading}</h2>}
