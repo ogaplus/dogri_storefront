@@ -9,7 +9,7 @@ const ITEMS = [
 
 export function TrustStrip() {
   return (
-    <section className="border-y border-border bg-ivory">
+    <section data-tone="ivory" className="border-y border-border bg-ivory">
       <ul className="container-premium grid grid-cols-2 gap-x-4 gap-y-8 py-10 lg:grid-cols-4">
         {ITEMS.map(({ icon: Icon, title, note }) => (
           <li key={title} className="flex flex-col items-center gap-2 text-center">
