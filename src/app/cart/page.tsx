@@ -154,7 +154,7 @@ export default function CartPage() {
                       <p className="shrink-0 text-[13px] font-semibold">{formatPrice(item.price * item.quantity)}</p>
                     </div>
                     <p className="text-[12px] text-muted">Size {item.size}</p>
-                    {item.set && <p className="text-[11px] text-terracotta">Demo · {item.set.label}</p>}
+                    {item.set && <p className="text-[11px] text-muted">{item.set.label}</p>}
                     {soldOut && <p className="text-[12px] text-terracotta">This size is sold out</p>}
                     <p className="text-[12px] text-muted">
                       {formatPrice(item.price)}

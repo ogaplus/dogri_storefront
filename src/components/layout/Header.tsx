@@ -102,6 +102,10 @@ export function Header({
 
   // Counts come from browser storage: show them only after hydration to avoid a mismatch.
   const mounted = useHydrated();
+  // Opening animation: on a full page load of the homepage the header drops in after the intro
+  // curtain (the .intro-header rules in globals.css). Decided once, so it never replays on a
+  // client-side navigation.
+  const [introOnLoad] = useState(() => pathname === "/" && !mounted);
   const bagCount = mounted ? cartCount : 0;
   const savedCount = mounted ? wishlistCount : 0;
 
@@ -190,7 +194,7 @@ export function Header({
     <>
       <AnnouncementBar items={announcements} />
       <header
-        className="sticky top-0 z-50 border-b border-border bg-ivory lg:-top-20"
+        className={cn("sticky top-0 z-50 border-b border-border bg-ivory lg:-top-20", introOnLoad && "intro-header")}
         onMouseLeave={scheduleClose}
         onBlur={(e) => {
           const next = e.relatedTarget as Node | null;

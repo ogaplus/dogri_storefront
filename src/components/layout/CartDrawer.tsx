@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Info, RotateCcw, ShieldCheck, ShoppingBag, Truck, X } from "lucide-react";
+import { RotateCcw, ShieldCheck, ShoppingBag, Truck, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -11,7 +11,7 @@ import { usePairItWith } from "@/components/cart/use-pair-it-with";
 import { QtyStepper, btnOutline, btnPrimary, textAction } from "@/components/commerce/ui";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { cn, formatPrice } from "@/lib/utils";
-import { MAX_QUANTITY, calculateCartTotals, isDemoLine, useCartStore } from "@/store/cart-store";
+import { MAX_QUANTITY, calculateCartTotals, useCartStore } from "@/store/cart-store";
 import { useUIStore } from "@/store/ui-store";
 
 const TRUST = [
@@ -53,7 +53,6 @@ export function CartDrawer() {
   const lines = [...items].reverse();
   const totals = calculateCartTotals(items);
   const hasSoldOut = items.some((item) => item.availability === "Sold Out");
-  const hasDemo = items.some(isDemoLine);
   const checkoutLabel = `Checkout · ${formatPrice(totals.subtotal)}`;
 
   return (
@@ -150,7 +149,7 @@ export function CartDrawer() {
                               </div>
                             </div>
                             <p className="text-[11.5px] text-muted">Size {item.size}</p>
-                            {item.set && <p className="text-[11px] text-terracotta">Demo · {item.set.label}</p>}
+                            {item.set && <p className="text-[11px] text-muted">{item.set.label}</p>}
                             {soldOut && <p className="text-[11.5px] text-terracotta">This size is sold out</p>}
                             <div className="mt-auto flex items-center justify-between gap-3 pt-3">
                               {soldOut ? (
@@ -198,12 +197,6 @@ export function CartDrawer() {
                       View Bag
                     </Link>
                   </div>
-                  {hasDemo && (
-                    <p className="flex items-center gap-2 bg-beige/50 px-3 py-2 text-[11.5px] text-charcoal/80">
-                      <Info className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} aria-hidden />
-                      Demo items can&apos;t be checked out yet.
-                    </p>
-                  )}
                   {hasSoldOut && <p className="text-[12px] text-terracotta">Remove sold-out items to check out.</p>}
                   {hasSoldOut ? (
                     <button type="button" disabled className={cn(btnPrimary, "h-12 w-full")}>

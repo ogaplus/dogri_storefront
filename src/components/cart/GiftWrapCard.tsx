@@ -19,7 +19,7 @@ export function GiftWrapCard() {
           <span id="gift-wrap-label" className="text-[11px] uppercase tracking-[0.16em]">
             Add gift wrap &amp; a note
           </span>
-          <span className={demoTag}>Demo</span>
+          <span className={demoTag}>Coming soon</span>
         </p>
         <p id="gift-wrap-note" className="mt-1.5 text-[11.5px] leading-snug text-muted">
           Gift wrapping is coming soon — this choice isn&apos;t added to orders yet.

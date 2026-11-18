@@ -15,7 +15,6 @@ import {
   optionBoxOff,
   optionBoxOn,
   optionLabel,
-  optionNote,
   textAction,
   type OfferLine,
 } from "@/components/commerce/ui";
@@ -33,7 +32,6 @@ import {
   isSetPreview,
   setKey,
   setLabel,
-  pieceAddOn,
   setPrice,
   sizeSlots,
   type SetChoice,
@@ -481,8 +479,6 @@ export function ProductDetailsClient({
       {/* One group per optional piece. Default is every piece (the complete suit). */}
       {pieces.map(({ piece, name }) => {
         const included = activeChoice[piece] !== false;
-        // What leaving the piece out takes off the complete-suit price (sample prices, see set-options).
-        const saving = pieceAddOn(completePrice, piece);
         const choose = (value: boolean) => setChoice((current) => ({ ...current, [piece]: value }));
         return (
           <div key={piece} className="mb-6">
@@ -503,12 +499,10 @@ export function ProductDetailsClient({
                 type="button"
                 role="radio"
                 aria-checked={!included}
-                aria-label={saving > 0 ? `Without ${name}, save ${formatPrice(saving)}` : undefined}
                 onClick={() => choose(false)}
-                className={cn(optionBox, "flex min-h-11 min-w-[8.5rem] flex-col items-center justify-center px-4 py-1.5 leading-tight", !included ? optionBoxOn : optionBoxIdle)}
+                className={cn(optionBox, "flex min-h-11 min-w-[8.5rem] items-center justify-center px-4 py-1.5", !included ? optionBoxOn : optionBoxIdle)}
               >
-                <span>Without {name}</span>
-                {saving > 0 && <span className={cn(optionNote, !included ? "opacity-80" : "text-terracotta")}>Save {formatPrice(saving)}</span>}
+                Without {name}
               </button>
             </div>
           </div>
@@ -522,51 +516,42 @@ export function ProductDetailsClient({
         </p>
       )}
 
-      {/* Quantity, Add to bag, Buy it now and the heart in one compact row (md and up). Phones show the
-          quantity here and buy from the sticky bar. */}
+      {/* Buy box: quantity, Add to bag and the heart, then a full-width Buy it now as the main action
+          (md and up). Phones show the quantity here and buy from the sticky bar. */}
       <p className={cn(fieldLabel, "md:sr-only")}>Quantity</p>
-      <div className="flex max-w-[34rem] items-stretch gap-2">
-        <div className="inline-flex h-11 shrink-0 items-center border border-border bg-white" role="group" aria-label="Quantity">
-          <button type="button" aria-label="Decrease quantity" className={qtyButton} disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}>
-            −
-          </button>
-          <span className="w-8 text-center text-[14px] tabular-nums" aria-live="polite">
-            {qty}
-          </span>
-          <button type="button" aria-label="Increase quantity" className={qtyButton} disabled={qty >= MAX_QUANTITY} onClick={() => setQty((q) => Math.min(MAX_QUANTITY, q + 1))}>
-            +
-          </button>
-        </div>
-        <div className="hidden min-w-0 flex-1 gap-2 md:flex">
+      <div className="max-w-[34rem]">
+        <div className="flex items-stretch gap-2">
+          <div className="inline-flex h-12 shrink-0 items-center border border-border bg-white" role="group" aria-label="Quantity">
+            <button type="button" aria-label="Decrease quantity" className={qtyButton} disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}>
+              −
+            </button>
+            <span className="w-8 text-center text-[14px] tabular-nums" aria-live="polite">
+              {qty}
+            </span>
+            <button type="button" aria-label="Increase quantity" className={qtyButton} disabled={qty >= MAX_QUANTITY} onClick={() => setQty((q) => Math.min(MAX_QUANTITY, q + 1))}>
+              +
+            </button>
+          </div>
           <button
             type="button"
             disabled={!inStock}
             onClick={() => addToCart({ openBag: true })}
-            className={cn(added ? btnSuccess : btnPrimary, "h-11 min-w-0 flex-1 px-3")}
+            className={cn(added ? btnSuccess : btnOutline, "hidden h-12 min-w-0 flex-1 px-3 md:flex")}
           >
             {added && <Check className="h-4 w-4" />}
             {added ? "Added" : sizeError ? "Select a size" : "Add to bag"}
           </button>
-          {orderable && (
-            <button type="button" disabled={!inStock} onClick={buyNow} className={cn(btnOutline, "h-11 min-w-0 flex-1 px-3")}>
-              Buy it now
-            </button>
-          )}
-          {wishlistButton("h-11 w-11 shrink-0", "h-4 w-4")}
+          <span className="hidden md:contents">{wishlistButton("h-12 w-12 shrink-0", "h-4 w-4")}</span>
         </div>
+        <button
+          type="button"
+          disabled={!inStock}
+          onClick={buyNow}
+          className={cn(btnPrimary, "badge-fx mt-2.5 hidden h-[52px] w-full text-[12px] tracking-[0.22em] shadow-[0_14px_30px_-16px] shadow-wine/70 md:flex")}
+        >
+          {sizeError ? "Select a size" : "Buy it now"}
+        </button>
       </div>
-
-      {!orderable && (
-        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] leading-snug text-muted" role="status">
-          <span>
-            <span className="mr-1.5 text-[10px] uppercase tracking-[0.18em] text-terracotta">Demo</span>
-            This combination can go in your bag, but only the complete suit can be ordered for now.
-          </span>
-          <button type="button" onClick={() => setChoice({})} className={textAction}>
-            Choose complete suit
-          </button>
-        </p>
-      )}
 
       <p className="mt-4 flex items-center gap-2 text-[12px] leading-snug text-charcoal/80">
         <Truck className="h-4 w-4 shrink-0 text-terracotta" strokeWidth={1.4} aria-hidden />
@@ -628,16 +613,14 @@ export function ProductDetailsClient({
           type="button"
           disabled={!inStock}
           onClick={() => addToCart({ openBag: true })}
-          className={cn(added ? btnSuccess : btnPrimary, "h-11 flex-1")}
+          className={cn(added ? btnSuccess : btnOutline, "h-11 flex-1 px-2")}
         >
           {added && <Check className="h-4 w-4" />}
-          {added ? "Added" : sizeError ? "Select a size" : "Add to bag"}
+          {added ? "Added" : "Add to bag"}
         </button>
-        {orderable && (
-          <button type="button" disabled={!inStock} onClick={buyNow} className={cn(btnOutline, "h-11 px-4")}>
-            Buy now
-          </button>
-        )}
+        <button type="button" disabled={!inStock} onClick={buyNow} className={cn(btnPrimary, "badge-fx h-11 flex-[1.25] px-2")}>
+          {sizeError ? "Select a size" : "Buy now"}
+        </button>
       </div>
 
       <BodyPortal>

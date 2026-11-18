@@ -69,6 +69,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${body.variable} ${display.variable} h-full antialiased`}
+      // The homepage's inline script (IntroCurtain) sets data-intro-seen on <html> before hydration.
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-ivory text-charcoal font-sans overflow-x-hidden">
         <DesignDefs />
