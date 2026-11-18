@@ -312,7 +312,7 @@ export default function CheckoutPage() {
                   <p className="line-clamp-2 text-[11px] uppercase leading-snug tracking-[0.12em]">{item.title}</p>
                   <p className="mt-1 text-[12px] text-muted">
                     Size {item.size} × {item.quantity}
-                    {item.set && <span className="block text-terracotta">Demo · {item.set.label}</span>}
+                    {item.set && <span className="block">{item.set.label}</span>}
                   </p>
                   {item.availability === "Sold Out" && <p className="text-[12px] text-terracotta">Sold out</p>}
                 </div>
@@ -377,12 +377,12 @@ export default function CheckoutPage() {
           {demoLines.length > 0 && (
             <div className="mt-3 text-[12px] leading-relaxed text-terracotta" role="alert">
               <p>
-                Your bag has {demoLines.length === 1 ? "a demo item" : `${demoLines.length} demo items`} (
-                {demoLines.map((l) => `${l.title}, ${l.set?.label}`).join("; ")}). These combinations can&apos;t be
-                ordered yet: only the complete suit can.
+                {demoLines.map((l) => `${l.title} (${l.set?.label})`).join(", ")}{" "}
+                {demoLines.length === 1 ? "isn\u2019t" : "aren\u2019t"} available to order online yet. Please remove{" "}
+                {demoLines.length === 1 ? "it" : "them"} to continue, or choose the complete suit.
               </p>
               <button type="button" onClick={removeDemoLines} className="mt-1.5 underline underline-offset-4">
-                Remove demo items
+                Remove and continue
               </button>
             </div>
           )}

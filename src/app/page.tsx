@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CategoryGrid, type CategoryTile } from "@/components/home/CategoryGrid";
 import { ColourShop, type ColourGroup } from "@/components/home/ColourShop";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
+import { IntroCurtain } from "@/components/home/IntroCurtain";
 import { bannerSlide, heroSlide } from "@/components/home/hero-slides";
 import { Reviews } from "@/components/home/Reviews";
 import { TrustStrip } from "@/components/home/TrustStrip";
@@ -98,6 +99,7 @@ export default async function HomePage() {
   return (
     <>
       <h1 className="sr-only">{BRAND.name}</h1>
+      <IntroCurtain />
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
       <CategoryGrid tiles={tiles} />
       <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />
