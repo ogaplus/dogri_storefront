@@ -22,8 +22,11 @@ function Tag({ className, children, still = false }: { className: string; childr
 
 const STUDIO_BADGES: Record<string, (key: string) => React.ReactNode> = {
   new: (key) => (
-    <Tag key={key} className="bg-ivory text-terracotta ring-1 ring-terracotta/25">
-      <Sparkle className="badge-twinkle h-2.5 w-2.5 fill-current" strokeWidth={0} aria-hidden />
+    <Tag
+      key={key}
+      className="rounded-br-[10px] bg-linear-to-br from-terracotta to-terracotta-dark py-[7px] pl-2 pr-2.5 text-ivory ring-1 ring-inset ring-gold/40"
+    >
+      <Sparkle className="badge-twinkle h-3 w-3 fill-gold text-gold" strokeWidth={0} aria-hidden />
       New
     </Tag>
   ),

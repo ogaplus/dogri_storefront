@@ -22,7 +22,7 @@ function Chip({ label, onPick, large }: { label: string; onPick: (label: string)
       type="button"
       onClick={() => onPick(label)}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 border px-3 text-[12px] tracking-wide transition-colors",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[12px] tracking-wide transition-colors",
         large ? "py-2" : "py-1.5",
         care
           ? "border-terracotta bg-terracotta/5 text-terracotta hover:bg-terracotta hover:text-ivory"
@@ -39,7 +39,7 @@ function Bubble({ message, onNavigate, onCare }: { message: ChatMessage; onNavig
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[85%] whitespace-pre-line break-words bg-terracotta px-3.5 py-2.5 text-[14px] leading-relaxed text-ivory">
+        <p className="max-w-[85%] whitespace-pre-line break-words rounded-2xl rounded-br-md bg-terracotta px-4 py-2.5 text-[14px] leading-relaxed text-ivory">
           {message.text}
         </p>
       </div>
@@ -49,14 +49,14 @@ function Bubble({ message, onNavigate, onCare }: { message: ChatMessage; onNavig
     <div className="flex flex-col items-start gap-2" data-message-id={message.id}>
       <p
         className={cn(
-          "max-w-[90%] whitespace-pre-line break-words border bg-white px-3.5 py-2.5 text-[14px] leading-relaxed text-charcoal",
+          "max-w-[90%] whitespace-pre-line break-words rounded-2xl rounded-bl-md border bg-white px-4 py-2.5 text-[14px] leading-relaxed text-charcoal",
           message.error ? "border-terracotta/40" : "border-border"
         )}
       >
         {message.text}
       </p>
       {message.products && message.products.length > 0 && (
-        <ul className="w-[90%] divide-y divide-border border border-border bg-white" aria-label="Products">
+        <ul className="w-[90%] divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white" aria-label="Products">
           {message.products.map((product) => (
             <ProductMiniCard key={product.handle} product={product} onNavigate={onNavigate} />
           ))}
@@ -81,7 +81,7 @@ function Bubble({ message, onNavigate, onCare }: { message: ChatMessage; onNavig
         <button
           type="button"
           onClick={onCare}
-          className="label-caps inline-flex items-center gap-2 border border-terracotta px-3.5 py-2 text-[11px] text-terracotta transition-colors hover:bg-terracotta hover:text-ivory"
+          className="label-caps inline-flex items-center gap-2 rounded-full border border-terracotta px-4 py-2 text-[11px] text-terracotta transition-colors hover:bg-terracotta hover:text-ivory"
         >
           <Headset className="h-3.5 w-3.5" aria-hidden />
           {CARE_LABEL}
@@ -95,7 +95,7 @@ function TypingBubble() {
   return (
     <div className="flex" role="status">
       <span className="sr-only">DOGRI assistant is typing</span>
-      <span className="flex items-center gap-1 border border-border bg-white px-3.5 py-3.5" aria-hidden>
+      <span className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-border bg-white px-4 py-3.5" aria-hidden>
         {[0, 1, 2].map((i) => (
           <span
             key={i}
@@ -165,7 +165,7 @@ export function BotChat({ onNavigate, onCare }: { onNavigate: () => void; onCare
         className="relative flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
       >
         <div className="flex flex-col items-start gap-3">
-          <p className="max-w-[90%] border border-border bg-white px-3.5 py-2.5 text-[14px] leading-relaxed text-charcoal">
+          <p className="max-w-[90%] rounded-2xl rounded-bl-md border border-border bg-white px-4 py-2.5 text-[14px] leading-relaxed text-charcoal">
             {WELCOME}
           </p>
           {empty && (
@@ -219,13 +219,13 @@ export function BotChat({ onNavigate, onCare }: { onNavigate: () => void; onCare
                 submit();
               }
             }}
-            className="max-h-28 min-h-[44px] flex-1 resize-none border border-border bg-white px-3 py-2.5 text-base leading-snug outline-none placeholder:text-muted/70 focus:border-terracotta md:text-[14px]"
+            className="max-h-28 min-h-[44px] flex-1 resize-none rounded-[22px] border border-border bg-white px-4 py-2.5 text-base leading-snug outline-none placeholder:text-muted/70 focus:border-terracotta md:text-[14px]"
           />
           <button
             type="submit"
             disabled={!value.trim() || typing}
             aria-label="Send message"
-            className="grid h-11 w-11 shrink-0 place-items-center bg-terracotta text-ivory transition-colors hover:bg-terracotta-dark disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-terracotta text-ivory transition-colors hover:bg-terracotta-dark disabled:cursor-not-allowed disabled:opacity-40"
           >
             <SendHorizontal className="h-4 w-4" aria-hidden />
           </button>

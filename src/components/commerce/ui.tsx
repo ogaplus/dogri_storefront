@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { Minus, Plus, Tag } from "lucide-react";
 import type { ReactNode } from "react";
+import { BootiArt } from "@/components/ui/BootiArt";
 import { isExternalHref } from "@/lib/dogri/links";
 import { cn } from "@/lib/utils";
 
 /*
  * Template 2 building blocks for the product and commerce pages (cart, checkout, wishlist,
- * account): calm square controls, tracked Lato labels, Besley headings. Colours come from the
- * theme tokens only (terracotta = dusty maroon, ivory, sand, beige, charcoal, success).
+ * account): calm square controls, tracked Lato labels, Lato headings. Colours come from the
+ * theme tokens only (terracotta = brand red, ivory, sand, beige, charcoal, success).
  */
 
 /** Shared shape of every button: square, tracked, small caps. Add the size yourself (`h-12 px-8`). */
 export const btnBase =
   "inline-flex items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40";
 
-/** Solid dusty-maroon button. */
+/** Solid brand-red button. */
 export const btnPrimary = `${btnBase} bg-terracotta text-white hover:bg-terracotta-dark`;
 
 /** Confirmation state of a primary button ("Added"). */
@@ -52,7 +53,7 @@ export const fieldLabel = "mb-1.5 block text-[10px] uppercase tracking-[0.2em] t
 /** Tracked caption used for small section labels. */
 export const eyebrow = "text-[10.5px] uppercase tracking-[0.24em] text-muted";
 
-/** Page title: centred Besley with an optional tracked sub line (counts, email, ...). */
+/** Page title: centred Lato title with an optional tracked sub line (counts, email, ...). */
 export function PageHeading({
   title,
   children,
@@ -79,28 +80,36 @@ export function SectionHeading({ children, className }: { children: ReactNode; c
   );
 }
 
-/** Empty state: icon, Besley title, one calm line and a single action. */
+/**
+ * Empty state: the booti illustration (with an optional icon in it), title, one calm line, a
+ * single action, and optional extras below (e.g. suggested products).
+ */
 export function EmptyPanel({
   icon,
   title,
   text,
   href,
   label,
+  children,
 }: {
   icon?: ReactNode;
   title: string;
   text?: string;
   href: string;
   label: string;
+  children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center px-4 py-14 text-center md:py-20">
-      {icon && <div className="mb-5 text-charcoal/50">{icon}</div>}
-      <h2 className="font-serif text-[22px] tracking-[0.04em] md:text-[26px]">{title}</h2>
-      {text && <p className="mt-3 max-w-md text-[13px] leading-relaxed text-muted">{text}</p>}
-      <Link href={href} className={cn(btnPrimary, "mt-8 h-11 px-8")}>
-        {label}
-      </Link>
+    <div className="px-4 py-12 md:py-16">
+      <div className="flex flex-col items-center text-center">
+        <BootiArt icon={icon} className="mb-6" />
+        <h2 className="text-[22px] tracking-[0.04em] md:text-[26px]">{title}</h2>
+        {text && <p className="mt-3 max-w-md text-[13.5px] leading-relaxed text-muted">{text}</p>}
+        <Link href={href} className={cn(btnPrimary, "mt-8 h-11 px-8")}>
+          {label}
+        </Link>
+      </div>
+      {children}
     </div>
   );
 }

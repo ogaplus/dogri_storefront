@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { StoreImage } from "@/components/ui/StoreImage";
 import type { ChatProductCard } from "@/lib/chat/types";
-import { formatPrice } from "@/lib/utils";
+import { useFormatPrice } from "@/lib/use-price";
 
 /** A product the bot found: photo, price and the sizes in stock, linking to its page. */
 export function ProductMiniCard({ product, onNavigate }: { product: ChatProductCard; onNavigate: () => void }) {
+  const formatPrice = useFormatPrice();
   return (
     <li>
       <Link
@@ -14,7 +15,7 @@ export function ProductMiniCard({ product, onNavigate }: { product: ChatProductC
         onClick={onNavigate}
         className="flex gap-3 p-2.5 transition-colors hover:bg-sand/60"
       >
-        <span className="relative h-[72px] w-14 shrink-0 overflow-hidden bg-sand">
+        <span className="relative h-[72px] w-14 shrink-0 img-skeleton overflow-hidden bg-sand">
           {product.image && (
             <StoreImage
               src={product.image.url}

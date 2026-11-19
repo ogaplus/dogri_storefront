@@ -14,7 +14,7 @@ export interface Announcement {
 }
 
 /**
- * Thin deep-maroon strip above the header: one message at a time (rotates every 5s, pauses on
+ * Thin brand-red strip above the header: one message at a time (rotates every 5s, pauses on
  * hover / focus, arrows to step), with the banner's link as a small tracked "Shop now".
  * Scrolls away with the page; the header below it is the sticky part.
  */

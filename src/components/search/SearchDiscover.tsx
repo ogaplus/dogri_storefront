@@ -39,7 +39,7 @@ export function SearchDiscover({ data, onNavigate }: { data: DiscoverData; onNav
             {collections.map((collection) => (
               <li key={collection.handle} className="w-[42%] max-w-[190px] shrink-0 snap-start sm:w-[30%] lg:w-auto lg:max-w-none">
                 <Link href={collection.href} onClick={onNavigate} className="group block">
-                  <span className="relative block aspect-[3/4] overflow-hidden bg-sand">
+                  <span className="relative block aspect-[3/4] img-skeleton overflow-hidden bg-sand">
                     <StoreImage
                       src={collection.image.url}
                       alt=""

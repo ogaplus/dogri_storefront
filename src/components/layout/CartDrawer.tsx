@@ -8,20 +8,26 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { GiftWrapCard } from "@/components/cart/GiftWrapCard";
 import { PairItWith } from "@/components/cart/PairItWith";
 import { usePairItWith } from "@/components/cart/use-pair-it-with";
-import { QtyStepper, btnOutline, btnPrimary, textAction } from "@/components/commerce/ui";
+import { QtyStepper, btnPrimary, textAction } from "@/components/commerce/ui";
 import { StoreImage } from "@/components/ui/StoreImage";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice as formatInr } from "@/lib/utils";
 import { MAX_QUANTITY, calculateCartTotals, useCartStore } from "@/store/cart-store";
 import { useUIStore } from "@/store/ui-store";
+import { useFormatPrice, useIsConverted } from "@/lib/use-price";
+import { BootiArt } from "@/components/ui/BootiArt";
+import { SuggestedProducts } from "@/components/product/SuggestedProducts";
+import { FreeShippingBar } from "@/components/cart/FreeShippingBar";
 
 const TRUST = [
   { icon: RotateCcw, label: "7-day easy returns" },
   { icon: ShieldCheck, label: "Secure checkout" },
-  { icon: Truck, label: "Ships across India" },
+  { icon: Truck, label: "Ships worldwide" },
 ];
 
 /** Mini bag: slides in after "Add to Bag" and from the header bag icon. */
 export function CartDrawer() {
+  const formatPrice = useFormatPrice();
+  const converted = useIsConverted();
   const open = useUIStore((s) => s.cartDrawerOpen);
   const highlightedId = useUIStore((s) => s.highlightedItemId);
   const close = useUIStore((s) => s.closeCartDrawer);
@@ -75,10 +81,10 @@ export function CartDrawer() {
             role="dialog"
             aria-modal="true"
             aria-label="Shopping bag"
-            className="absolute right-0 top-0 flex h-full w-full max-w-[420px] flex-col bg-ivory shadow-2xl outline-none"
-            initial={reduce ? false : { x: "100%" }}
+            className="absolute inset-y-0 right-0 flex w-full max-w-[480px] flex-col overflow-hidden bg-ivory shadow-[0_30px_80px_-20px_rgba(46,36,34,0.55)] outline-none sm:inset-y-3 sm:right-3 sm:w-[calc(100%-1.5rem)] sm:rounded-[20px] md:inset-y-4 md:right-4 md:max-w-[500px]"
+            initial={reduce ? false : { x: "110%" }}
             animate={{ x: 0 }}
-            exit={{ x: "100%" }}
+            exit={{ x: "110%" }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
@@ -96,12 +102,18 @@ export function CartDrawer() {
             </div>
 
             {lines.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-                <ShoppingBag className="h-9 w-9 text-charcoal/45" strokeWidth={1.2} aria-hidden />
-                <p className="font-serif text-[20px] tracking-[0.04em]">Your bag is empty</p>
-                <Link href="/collections/all" onClick={close} className={cn(btnOutline, "mt-2 h-11 px-8")}>
+              <div className="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto px-6 py-8 text-center [&>*]:shrink-0">
+                <BootiArt icon={<ShoppingBag className="h-8 w-8" strokeWidth={1.2} />} />
+                <p className="text-[20px] tracking-[0.04em]">Your bag is empty</p>
+                <p className="-mt-2 max-w-xs text-[13px] leading-relaxed text-muted">
+                  Fill it with kurta sets, anarkalis and co-ords you&apos;ll love wearing.
+                </p>
+                <Link href="/collections/all" onClick={close} className={cn(btnPrimary, "h-11 px-8")}>
                   Start shopping
                 </Link>
+                <div className="mt-4 w-full border-t border-border pt-6">
+                  <SuggestedProducts compact title="Loved right now" onNavigate={close} />
+                </div>
               </div>
             ) : (
               <>
@@ -115,7 +127,7 @@ export function CartDrawer() {
                           <Link
                             href={`/products/${item.handle}`}
                             onClick={close}
-                            className="relative aspect-[4/5] w-[76px] shrink-0 overflow-hidden bg-sand"
+                            className="relative aspect-[4/5] w-[76px] shrink-0 img-skeleton overflow-hidden bg-sand"
                           >
                             {item.image && (
                               <StoreImage
@@ -181,10 +193,16 @@ export function CartDrawer() {
                 </div>
 
                 <div className="shrink-0 space-y-3 border-t border-border bg-ivory px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+                  <FreeShippingBar subtotal={totals.subtotal} />
                   <div className="flex items-baseline justify-between">
                     <span className="text-[11px] uppercase tracking-[0.2em]">Subtotal</span>
                     <span className="text-[15px] font-semibold">{formatPrice(totals.subtotal)}</span>
                   </div>
+                  {converted && (
+                    <p className="text-[11px] leading-snug text-muted">
+                      Approximate. You&apos;ll be charged {formatInr(totals.subtotal)} (INR) at checkout.
+                    </p>
+                  )}
                   {totals.savings > 0 && (
                     <div className="flex justify-between text-[12px] text-terracotta">
                       <span>You save</span>

@@ -303,7 +303,7 @@ export default function CheckoutPage() {
           <ul className="mb-5 max-h-72 space-y-4 overflow-y-auto">
             {items.map((item) => (
               <li key={item.id} className="flex gap-3">
-                <div className="relative aspect-[4/5] w-16 shrink-0 overflow-hidden bg-sand">
+                <div className="relative aspect-[4/5] w-16 shrink-0 img-skeleton overflow-hidden bg-sand">
                   {item.image && (
                     <StoreImage src={item.image.url} alt={item.image.alt || item.title} fill className="img-fashion" sizes="64px" />
                   )}

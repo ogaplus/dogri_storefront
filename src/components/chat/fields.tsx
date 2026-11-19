@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** Form pieces shared by the chat's sign-in and callback steps. */
 
 export const inputClass =
-  "w-full border border-border bg-white px-3 py-3 text-base leading-snug text-charcoal outline-none placeholder:text-muted/70 focus:border-terracotta md:text-[14px]";
+  "w-full rounded-xl border border-border bg-white px-3.5 py-3 text-base leading-snug text-charcoal outline-none placeholder:text-muted/70 focus:border-terracotta md:text-[14px]";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -21,7 +21,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p className="border border-terracotta/30 bg-terracotta/5 px-3 py-2 text-[13px] leading-snug text-terracotta" role="alert">
+    <p className="rounded-xl border border-terracotta/30 bg-terracotta/5 px-3 py-2 text-[13px] leading-snug text-terracotta" role="alert">
       {message}
     </p>
   );
@@ -32,7 +32,7 @@ export function PrimaryButton({ className, children, ...props }: ButtonHTMLAttri
     <button
       {...props}
       className={cn(
-        "label-caps w-full bg-terracotta px-4 py-3.5 text-[12px] text-ivory transition-colors hover:bg-terracotta-dark disabled:cursor-not-allowed disabled:opacity-50",
+        "label-caps w-full rounded-full bg-terracotta px-4 py-3.5 text-[12px] text-ivory transition-colors hover:bg-terracotta-dark disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
     >

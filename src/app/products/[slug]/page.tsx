@@ -4,17 +4,18 @@ import { SectionHeading } from "@/components/commerce/ui";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductGallery } from "@/components/product/ProductGallery";
-import { ProductDetailsClient, type ProductOffer } from "@/components/product/ProductDetailsClient";
+import { ProductDetailsClient } from "@/components/product/ProductDetailsClient";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
+import { ProductReviews } from "@/components/product/ProductReviews";
+import { productReviews, ratingSummary } from "@/lib/reviews";
 import { StickyColumn } from "@/components/product/StickyColumn";
 import {
   getAllProducts,
-  getBanners,
   getCollectionProducts,
   getPages,
   getProduct,
 } from "@/lib/dogri/catalog";
-import { isHandle, linkHref } from "@/lib/dogri/links";
+import { isHandle } from "@/lib/dogri/links";
 import { BRAND } from "@/lib/constants";
 import type { ProductCard as ProductCardData, ProductDetail } from "@/types";
 
@@ -87,17 +88,13 @@ export default async function ProductPage({ params }: PageProps) {
   const product = await loadProduct(params);
   if (!product) notFound();
 
-  const [related, pages, banners] = await Promise.all([
+  const [related, pages] = await Promise.all([
     relatedProducts(product).catch(() => []),
     getPages().catch(() => []),
-    getBanners("announcement"),
   ]);
-  // Live announcements from Storefront Studio, shown under the price (the offer strip).
-  const offers: ProductOffer[] = banners
-    .map((banner) => ({ text: banner.heading || banner.supportingText, href: linkHref(banner.cta?.link) }))
-    .filter((offer) => offer.text)
-    .slice(0, 2);
   const shippingPage = pages.find((page) => page.handle.includes("shipping"));
+  const { reviews } = productReviews(product.handle, product.images.map((img) => img.url));
+  const summary = ratingSummary(reviews);
   const collection = product.collections[0];
 
   return (
@@ -129,17 +126,19 @@ export default async function ProductPage({ params }: PageProps) {
             <ProductDetailsClient
               product={product}
               shippingPageHref={shippingPage ? `/pages/${shippingPage.handle}` : null}
-              offers={offers}
+              rating={summary.count > 0 ? { average: summary.average, count: summary.count } : null}
             />
           </StickyColumn>
         </div>
       </div>
 
+      <ProductReviews reviews={reviews} productTitle={product.title} />
+
       {related.length > 0 && (
         <section className="border-t border-border py-12 md:py-16">
           <div className="container-premium">
             <SectionHeading className="mb-8 md:mb-10">You May Also Like</SectionHeading>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 lg:grid-cols-4 lg:gap-x-[22px]">
+            <div className="grid grid-cols-2 gap-x-1 gap-y-7 md:gap-x-1.5 lg:grid-cols-4">
               {related.map((p) => (
                 <ProductCard key={p.handle} product={p} />
               ))}

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { CategoryGrid, type CategoryTile } from "@/components/home/CategoryGrid";
-import { ColourShop, type ColourGroup } from "@/components/home/ColourShop";
+import { ColourShop } from "@/components/home/ColourShop";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
 import { IntroCurtain } from "@/components/home/IntroCurtain";
 import { bannerSlide, heroSlide } from "@/components/home/hero-slides";
 import { Reviews } from "@/components/home/Reviews";
-import { TrustStrip } from "@/components/home/TrustStrip";
 import { ScrollFx } from "@/components/motion/ScrollFx";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
@@ -17,6 +16,7 @@ import {
   getHomepage,
 } from "@/lib/dogri/catalog";
 import { COLOUR_FAMILIES, colourFamily } from "@/lib/dogri/colour";
+import { spreadLookalikes } from "@/lib/spread";
 import type { CollectionCard, HeroSection } from "@/lib/dogri/types";
 import { BRAND } from "@/lib/constants";
 import { homepageReviews } from "@/lib/reviews";
@@ -33,15 +33,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const inStock = (p: ProductCard) => p.availability === "In Stock" && p.image !== null;
 
-/** Products shown per colour tab. */
-const COLOUR_PRODUCTS = 10;
+/** Most products the colour section filters through (newest first). */
+const COLOUR_PRODUCTS = 120;
 
 /**
  * Homepage. Storefront Studio decides the content and the order of its own sections (hero, product
  * rows, campaign banner, craft story, photo grid, newsletter: add, hide or drag them in Studio).
  * The website adds three blocks of its own around them, all driven by the store's real data:
  *   hero slideshow → category tiles (collections) → Studio sections… → Shop by colour → Reviews
- *   → the newsletter and anything Studio placed after it → recently viewed → trust strip.
+ *   → the newsletter and anything Studio placed after it → recently viewed. (The service promises
+ *   — returns, worldwide shipping, payment, COD — open the site footer on every page.)
  * Colour and Reviews sit just before Studio's newsletter (or after the last section when there is none).
  */
 export default async function HomePage() {
@@ -87,13 +88,17 @@ export default async function HomePage() {
     }))
   );
 
-  // Shop by colour: in-stock products grouped by the colour family of their colour attribute.
-  const available = allProducts.filter(inStock);
-  const colourGroups: ColourGroup[] = COLOUR_FAMILIES.map(({ id, name }) => ({
-    id,
-    name,
-    products: available.filter((p) => colourFamily(p.attributes.colour) === id).slice(0, COLOUR_PRODUCTS),
-  })).filter((group) => group.products.length > 0);
+  // Shop by colour: in-stock products tagged with the colour family of their colour attribute;
+  // only families that have products get a swatch.
+  const colourProducts = spreadLookalikes(
+    allProducts
+      .filter(inStock)
+      .slice(0, COLOUR_PRODUCTS)
+      .map((p) => ({ ...p, family: colourFamily(p.attributes.colour) }))
+  );
+  const colourFamilies = COLOUR_FAMILIES.filter((f) => colourProducts.some((p) => p.family === f.id)).map(
+    ({ id, name, hex }) => ({ id, name, hex })
+  );
 
   const { reviews, sample } = homepageReviews();
 
@@ -105,7 +110,7 @@ export default async function HomePage() {
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
       <CategoryGrid tiles={tiles} />
       <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />
-      <ColourShop groups={colourGroups} />
+      <ColourShop products={colourProducts} families={colourFamilies} />
       <Reviews reviews={reviews} sample={sample} />
       <SectionRenderer
         sections={afterColour}
@@ -113,7 +118,6 @@ export default async function HomePage() {
         heroIsPageHeading={false}
       />
       <RecentlyViewed />
-      <TrustStrip />
     </>
   );
 }

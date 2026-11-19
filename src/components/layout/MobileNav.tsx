@@ -11,6 +11,7 @@ import { BRAND } from "@/lib/constants";
 import type { NavEntry } from "@/lib/dogri/links";
 import { useUIStore } from "@/store/ui-store";
 import { cn } from "@/lib/utils";
+import { CurrencySwitcher } from "./CurrencySwitcher";
 import { Swatch } from "./NavParts";
 
 export function MobileNav({
@@ -177,7 +178,7 @@ export function MobileNav({
                                 {entry.tiles.map((tile) => (
                                   <li key={tile.href} className="w-[104px] shrink-0">
                                     <Link href={tile.href} onClick={close} className="group block">
-                                      <span className="relative block aspect-[4/5] overflow-hidden bg-sand">
+                                      <span className="relative block aspect-[4/5] img-skeleton overflow-hidden bg-sand">
                                         <StoreImage
                                           src={tile.imageUrl}
                                           alt=""
@@ -205,6 +206,7 @@ export function MobileNav({
             </nav>
 
             <div className="shrink-0 border-t border-border bg-sand px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
+              <CurrencySwitcher variant="menu" className="mb-1 mt-3" />
               <ul className="grid grid-cols-2 border-b border-border">
                 <li className="border-b border-r border-border">
                   <button

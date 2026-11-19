@@ -2,10 +2,11 @@
 
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buildHandoffSummary, withSummary } from "@/lib/chat/summary";
 import { SUPPORT_LIMITS } from "@/lib/chat/types";
 import { SUPPORT_HOURS_TEXT, type SupportStatus } from "@/lib/support-hours";
+import { revealFieldError } from "@/lib/field-error";
 import { useChatStore } from "@/store/chat-store";
 import { ApiError } from "./api";
 import { CodeStep } from "./CodeStep";
@@ -47,6 +48,8 @@ export function CallbackForm({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [badField, setBadField] = useState<"name" | "phone" | "email" | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (support.status === "idle") void loadSession();
@@ -70,9 +73,15 @@ export function CallbackForm({
 
   const submit = async () => {
     setError(null);
-    if (name.trim().length < 2) return setError("Please enter your name.");
-    if (!PHONE_RE.test(cleanPhone(phone))) return setError("Please enter a phone number we can call, with 8 to 15 digits.");
-    if (!signedIn && !EMAIL_RE.test(email.trim())) return setError("Please enter a valid email address.");
+    setBadField(null);
+    const fail = (field: "name" | "phone" | "email", message: string) => {
+      setError(message);
+      setBadField(field);
+      requestAnimationFrame(() => revealFieldError(formRef.current?.querySelector<HTMLElement>(`[name="${field}"]`)));
+    };
+    if (name.trim().length < 2) return fail("name", "Please enter your name.");
+    if (!PHONE_RE.test(cleanPhone(phone))) return fail("phone", "Please enter a phone number we can call, with 8 to 15 digits.");
+    if (!signedIn && !EMAIL_RE.test(email.trim())) return fail("email", "Please enter a valid email address.");
 
     setBusy(true);
     try {
@@ -106,14 +115,14 @@ export function CallbackForm({
           <button
             type="button"
             onClick={onOpenThread}
-            className="label-caps w-full border border-terracotta px-4 py-3 text-[12px] text-terracotta transition-colors hover:bg-terracotta hover:text-ivory"
+            className="label-caps w-full rounded-full border border-terracotta px-4 py-3 text-[12px] text-terracotta transition-colors hover:bg-terracotta hover:text-ivory"
           >
             View the conversation
           </button>
           <button
             type="button"
             onClick={onBackToChat}
-            className="label-caps w-full border border-border bg-white px-4 py-3 text-[12px] transition-colors hover:border-terracotta"
+            className="label-caps w-full rounded-full border border-border bg-white px-4 py-3 text-[12px] transition-colors hover:border-terracotta"
           >
             Back to chat
           </button>
@@ -156,6 +165,7 @@ export function CallbackForm({
         />
       ) : (
         <form
+          ref={formRef}
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
@@ -168,8 +178,13 @@ export function CallbackForm({
               required
               autoComplete="name"
               maxLength={80}
+              name="name"
+              aria-invalid={badField === "name" || undefined}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value);
+                if (badField === "name") setBadField(null);
+              }}
               className={inputClass}
             />
           </Field>
@@ -180,8 +195,13 @@ export function CallbackForm({
               inputMode="tel"
               autoComplete="tel"
               maxLength={20}
+              name="phone"
+              aria-invalid={badField === "phone" || undefined}
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                if (badField === "phone") setBadField(null);
+              }}
               placeholder="+91 98765 43210"
               className={inputClass}
             />
@@ -196,8 +216,13 @@ export function CallbackForm({
                 required
                 type="email"
                 autoComplete="email"
+                name="email"
+                aria-invalid={badField === "email" || undefined}
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (badField === "email") setBadField(null);
+                }}
                 placeholder="you@example.com"
                 className={inputClass}
               />

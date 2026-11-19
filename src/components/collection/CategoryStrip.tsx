@@ -39,7 +39,7 @@ export function CategoryStrip({ tiles, isActive, hrefFor, onSelect }: Props) {
                 onClick={(event) => click(event, tile)}
                 className="group flex h-full flex-col items-center text-center"
               >
-                <span className="relative block aspect-[4/5] w-full overflow-hidden bg-sand">
+                <span className="relative block aspect-[4/5] w-full img-skeleton overflow-hidden bg-sand">
                   <StoreImage
                     src={tile.image.url}
                     alt=""

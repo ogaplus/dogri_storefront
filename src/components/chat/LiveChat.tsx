@@ -36,8 +36,8 @@ function ThreadMessage({ message, onRetry }: { message: SupportMessage; onRetry:
     <div className={cn("flex flex-col gap-1", mine ? "items-end" : "items-start")}>
       <p
         className={cn(
-          "max-w-[88%] whitespace-pre-line break-words px-3.5 py-2.5 text-[14px] leading-relaxed",
-          mine ? "bg-terracotta text-ivory" : "border border-border bg-white text-charcoal",
+          "max-w-[88%] whitespace-pre-line break-words rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed",
+          mine ? "rounded-br-md bg-terracotta text-ivory" : "rounded-bl-md border border-border bg-white text-charcoal",
           message.pending && "opacity-60"
         )}
       >
@@ -221,7 +221,7 @@ export function LiveChat({ status }: { status: SupportStatus | null }) {
         className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
       >
         {thread.length === 0 && (
-          <p className="border border-border bg-white px-3.5 py-2.5 text-[14px] leading-relaxed text-charcoal">
+          <p className="rounded-2xl rounded-bl-md border border-border bg-white px-4 py-2.5 text-[14px] leading-relaxed text-charcoal">
             You&apos;re connected{support.customer?.name ? `, ${support.customer.name.split(" ")[0]}` : ""}. Tell us how
             we can help.
             {botMessages.length > 0 && " We'll share what you asked the assistant, so you don't have to repeat it."}
@@ -266,13 +266,13 @@ export function LiveChat({ status }: { status: SupportStatus | null }) {
                 void send();
               }
             }}
-            className="max-h-28 min-h-[44px] flex-1 resize-none border border-border bg-white px-3 py-2.5 text-base leading-snug outline-none placeholder:text-muted/70 focus:border-terracotta md:text-[14px]"
+            className="max-h-28 min-h-[44px] flex-1 resize-none rounded-[22px] border border-border bg-white px-4 py-2.5 text-base leading-snug outline-none placeholder:text-muted/70 focus:border-terracotta md:text-[14px]"
           />
           <button
             type="submit"
             disabled={!draft.trim()}
             aria-label="Send message"
-            className="grid h-11 w-11 shrink-0 place-items-center bg-terracotta text-ivory transition-colors hover:bg-terracotta-dark disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-terracotta text-ivory transition-colors hover:bg-terracotta-dark disabled:cursor-not-allowed disabled:opacity-40"
           >
             <SendHorizontal className="h-4 w-4" aria-hidden />
           </button>
