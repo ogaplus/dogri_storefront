@@ -7,6 +7,7 @@ import { isExternalHref } from "@/lib/dogri/links";
 import { whatsappChatHref } from "@/lib/whatsapp";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { Logo } from "@/components/ui/Logo";
+import { PaymentIcons } from "@/components/ui/PaymentIcons";
 import { CurrencySwitcher } from "@/components/layout/CurrencySwitcher";
 
 export interface FooterColumn {
@@ -242,11 +243,15 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
 
           {/* Copyright row on a block-print edge */}
           <span aria-hidden className="print-kinari [--print-opacity:0.28]" />
-          <div className="flex flex-col gap-1.5 px-6 py-4 text-[11px] uppercase tracking-[0.16em] text-charcoal/55 sm:px-10 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-3 px-6 py-4 text-[11px] uppercase tracking-[0.16em] text-charcoal/55 sm:px-10 md:flex-row md:items-center md:justify-between">
             <p>
               © {new Date().getFullYear()} {BRAND.name}, Jaipur. All rights reserved.
             </p>
-            <p className="text-terracotta">Handcrafted in Jaipur</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="text-charcoal/50">We accept</span>
+              <PaymentIcons />
+              <span className="hidden text-terracotta lg:inline">· Handcrafted in Jaipur</span>
+            </div>
           </div>
         </div>
       </div>
