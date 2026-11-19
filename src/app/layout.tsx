@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lato } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { NewsletterPopup } from "@/components/layout/NewsletterPopup";
 import { PreviewBanner } from "@/components/layout/PreviewBanner";
 import { DesignDefs } from "@/components/ui/DesignDefs";
 import { AppProviders } from "@/components/providers/AppProviders";
@@ -13,6 +14,7 @@ import {
   getCollectionCover,
   getCollectionProducts,
   getCollections,
+  getHomepage,
   getNavigation,
 } from "@/lib/dogri/catalog";
 import { linkHref, toFooterColumns, toNavEntries } from "@/lib/dogri/links";
@@ -46,12 +48,14 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // All cached (React cache + 60s fetch cache); a failure only drops the extras, never the page.
-  const [navigation, announcements, collections, readyToShip, products] = await Promise.all([
+  const [navigation, announcements, collections, readyToShip, products, homepage, heroBanners] = await Promise.all([
     getNavigation(),
     getBanners("announcement"),
     getCollections().catch(() => [] as CollectionCard[]),
     getCollectionProducts(READY_TO_SHIP_COLLECTION).catch(() => [] as ProductCard[]),
     getAllProducts().catch(() => [] as ProductCard[]),
+    getHomepage().catch(() => null),
+    getBanners("home_hero"),
   ]);
   // Studio's menu first and intact (with collection photo tiles); the website's "Shop by" goes
   // before Sale.
@@ -59,6 +63,18 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     await withCollectionTiles(toNavEntries(navigation.header), collections, getCollectionCover),
     buildShopByEntry(products)
   );
+
+  // Sign-up popup photos (a small carousel): the featured collection's cover first (the bridal
+  // shot customers see first), then the homepage hero and its banners (portrait mobile crop when
+  // there is one), then other covers. Up to three, no repeats.
+  const heroImages = [
+    ...(homepage?.sections ?? []).flatMap((section) => (section.type === "hero" ? [section.image] : [])),
+    ...heroBanners.map((banner) => banner.image),
+  ].map((image) => (image.mobile ?? image.desktop).url);
+  const coverImages = [...collections]
+    .sort((a, b) => Number(b.featured) - Number(a.featured))
+    .flatMap((c) => (c.image ? [c.image.url] : []));
+  const popupImages = [...new Set([...coverImages.slice(0, 1), ...heroImages, ...coverImages.slice(1)])].slice(0, 3);
 
   return (
     <html
@@ -82,6 +98,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           />
           <main className="flex-1 w-full min-w-0">{children}</main>
           <Footer columns={toFooterColumns(navigation.footer)} />
+          <NewsletterPopup images={popupImages} />
         </AppProviders>
         </ReadyToShipProvider>
       </body>
