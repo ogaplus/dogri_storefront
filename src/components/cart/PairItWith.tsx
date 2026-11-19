@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { textAction } from "@/components/commerce/ui";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { ProductCard } from "@/types";
+import { useFormatPrice } from "@/lib/use-price";
 
 /** "Pair it with": a swipeable row of real pieces that go with the bag. Sizes are picked on the product page. */
 export function PairItWith({ items, onNavigate }: { items: ProductCard[]; onNavigate: () => void }) {
+  const formatPrice = useFormatPrice();
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="pair-it-with" className="border-t border-border pb-6 pt-5">
@@ -23,7 +25,7 @@ export function PairItWith({ items, onNavigate }: { items: ProductCard[]; onNavi
               className="group block"
               aria-label={`View ${product.title}`}
             >
-              <span className="relative block aspect-[4/5] overflow-hidden bg-sand">
+              <span className="relative block aspect-[4/5] img-skeleton overflow-hidden bg-sand">
                 {product.image && (
                   <StoreImage
                     src={product.image.url}

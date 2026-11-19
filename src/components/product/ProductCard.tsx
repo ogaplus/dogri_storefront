@@ -6,13 +6,14 @@ import { useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { StoreImage } from "@/components/ui/StoreImage";
-import { cn, discountPercent, formatPrice } from "@/lib/utils";
+import { cn, discountPercent } from "@/lib/utils";
 import { flyToBag } from "@/lib/fly-to-bag";
 import { useCartStore } from "@/store/cart-store";
 import { useIsWishlisted, useWishlistStore } from "@/store/wishlist-store";
 import { useReadyToShip } from "@/components/providers/ReadyToShip";
 import { ProductBadges } from "@/components/product/ProductBadges";
 import type { ProductCard as ProductCardData, ProductLine, ProductOption } from "@/types";
+import { useFormatPrice } from "@/lib/use-price";
 
 /**
  * Product tile in the calm editorial style: 4:5 photo, square tags, centred tracked title on one
@@ -20,6 +21,7 @@ import type { ProductCard as ProductCardData, ProductLine, ProductOption } from 
  * "+" button (touch): pick a size (required), then "Add to bag", and the photo flies into the bag.
  */
 export function ProductCard({ product }: { product: ProductCardData }) {
+  const formatPrice = useFormatPrice();
   const [options, setOptions] = useState<ProductOption[] | null>(
     "options" in product ? (product as ProductLine).options : null
   );
@@ -81,14 +83,14 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       }}
       onFocus={() => void loadSizes()}
     >
-      <div ref={photoRef} className="relative aspect-[4/5] overflow-hidden bg-sand">
+      <div ref={photoRef} className="relative aspect-[4/5] img-skeleton overflow-hidden bg-sand">
         <Link href={href} className="relative block h-full w-full" aria-hidden tabIndex={-1}>
           {product.image && (
             <StoreImage
               src={product.image.url}
               alt={product.image.alt || product.title}
               fill
-              sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 25vw"
+              sizes="(max-width: 767px) 65vw, (max-width: 1535px) 40vw, 25vw"
               className="img-fashion transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]"
             />
           )}
@@ -110,7 +112,8 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center bg-ivory/90 transition-[background-color,transform] hover:bg-ivory active:scale-90"
         >
           <Heart
-            className={cn("h-[15px] w-[15px] transition-colors", isWishlisted ? "fill-terracotta text-terracotta" : "text-charcoal")}
+            key={isWishlisted ? "on" : "off"}
+            className={cn("h-[15px] w-[15px] transition-colors", isWishlisted ? "heart-pop fill-terracotta text-terracotta" : "text-charcoal")}
             strokeWidth={1.6}
           />
         </button>
@@ -206,7 +209,11 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                     disabled={added}
                     className={cn(
                       "mt-2.5 flex h-9 w-full items-center justify-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-white transition-colors",
-                      added ? "bg-success" : chosen ? "bg-terracotta hover:bg-terracotta-dark" : "bg-charcoal hover:bg-charcoal/90"
+                      added
+                        ? "bg-success"
+                        : chosen
+                          ? "badge-fx bg-terracotta-dark shadow-[0_10px_20px_-10px_rgba(122,26,21,0.9)] ring-1 ring-inset ring-gold/45"
+                          : "bg-terracotta hover:bg-terracotta-dark"
                     )}
                   >
                     {added && <Check className="h-3.5 w-3.5" />}
@@ -243,11 +250,11 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         >
           {product.title}
         </span>
-        <span className="mt-1 flex items-baseline justify-center gap-[5px] text-[11px] sm:text-[12px]">
-          <span className="text-[10px] text-muted">From</span>
-          <span className="font-semibold">{formatPrice(product.priceFrom)}</span>
+        <span className="mt-1.5 flex items-baseline justify-center gap-1.5 sm:gap-2">
+          <span className="text-[10px] uppercase tracking-[0.16em] text-muted sm:text-[11px]">From</span>
+          <span className="text-[14px] font-bold tracking-[0.02em] sm:text-[16px]">{formatPrice(product.priceFrom)}</span>
           {discount > 0 && product.compareAtPriceFrom && (
-            <span className="ml-[3px] text-muted line-through">{formatPrice(product.compareAtPriceFrom)}</span>
+            <span className="text-[12px] text-muted line-through sm:text-[13px]">{formatPrice(product.compareAtPriceFrom)}</span>
           )}
         </span>
       </Link>

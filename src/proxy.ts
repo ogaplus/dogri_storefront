@@ -12,8 +12,8 @@ const COOKIE = "dogri_preview_pass";
 const UNLOCK_PATH = "/__unlock";
 const MAX_AGE = 60 * 60 * 24 * 30;
 
-/** Look of the password page (Template 2: dusty maroon on ivory). */
-const THEME = { bg: "#f8f4ee", ink: "#2e2422", accent: "#864047", muted: "#6f6461", line: "#e1d5c5", logo: "/brand/dogri-logo-maroon.png" };
+/** Look of the password page (Template 2: brand red on ivory). */
+const THEME = { bg: "#f8f4ee", ink: "#2e2422", accent: "#a0241e", muted: "#6f6461", line: "#e1d5c5", logo: "/brand/dogri-logo.png" };
 
 const digest = (value: string) => createHash("sha256").update(`dogri-preview:${value}`).digest();
 
@@ -34,7 +34,7 @@ function gatePage(next: string, failed: boolean): NextResponse {
   const t = THEME;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DOGRI · Private preview</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:${t.bg};color:${t.ink};font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
-main{width:100%;max-width:360px;text-align:center}img{height:56px;width:auto}h1{font:400 22px/1.3 Georgia,serif;margin:22px 0 6px;letter-spacing:.02em}p{margin:0 0 22px;color:${t.muted};font-size:13px}
+main{width:100%;max-width:360px;text-align:center}img{height:56px;width:auto}h1{font:400 22px/1.3 Lato,system-ui,sans-serif;margin:22px 0 6px;letter-spacing:.02em}p{margin:0 0 22px;color:${t.muted};font-size:13px}
 form{display:flex;flex-direction:column;gap:10px}input{height:46px;border:1px solid ${t.line};background:#fff;padding:0 14px;font-size:15px;color:${t.ink};outline:none}input:focus{border-color:${t.accent}}
 button{height:46px;border:0;background:${t.accent};color:#fff;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:12px;cursor:pointer}button:hover{filter:brightness(.92)}
 .err{color:${t.accent};font-size:13px;margin:0 0 12px}

@@ -8,13 +8,15 @@ import { OrderSummary } from "@/components/cart/OrderSummary";
 import { ProductCard } from "@/components/product/ProductCard";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { fetchCards, useProductLines } from "@/lib/dogri/use-product-lines";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { MAX_QUANTITY, calculateCartTotals, useCartStore } from "@/store/cart-store";
 import { useWishlistStore } from "@/store/wishlist-store";
 import type { ProductCard as ProductCardData } from "@/types";
 import { useHydrated } from "@/lib/use-hydrated";
+import { useFormatPrice } from "@/lib/use-price";
 
 export default function CartPage() {
+  const formatPrice = useFormatPrice();
   const items = useCartStore((s) => s.items);
   const storeReady = useCartStore((s) => s.hydrated);
   // Browser storage loads before hydration: wait for both so the first render matches the server.
@@ -65,7 +67,7 @@ export default function CartPage() {
   const recommendations = recommended.length > 0 && (
     <section className="mt-16 border-t border-border pt-12 md:mt-20">
       <SectionHeading className="mb-8 md:mb-10">{items.length ? "You May Also Like" : "Recommended for You"}</SectionHeading>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 lg:grid-cols-4 lg:gap-x-[22px]">
+      <div className="grid grid-cols-2 gap-x-1 gap-y-7 md:gap-x-1.5 lg:grid-cols-4">
         {recommended.map((p) => (
           <ProductCard key={p.handle} product={p} />
         ))}
@@ -85,7 +87,7 @@ export default function CartPage() {
     return (
       <div className="container-premium py-10">
         <EmptyPanel
-          icon={<ShoppingBag className="h-11 w-11" strokeWidth={1.1} />}
+          icon={<ShoppingBag className="h-9 w-9" strokeWidth={1.2} />}
           title="Your bag is empty"
           text="Discover kurta sets, anarkalis and co-ords, and fill your bag with pieces you love."
           href="/collections/all"
@@ -131,7 +133,7 @@ export default function CartPage() {
                 <li key={item.id} className="flex gap-4 py-6 md:gap-6">
                   <Link
                     href={`/products/${item.handle}`}
-                    className="relative aspect-[4/5] w-24 shrink-0 overflow-hidden bg-sand md:w-28"
+                    className="relative aspect-[4/5] w-24 shrink-0 img-skeleton overflow-hidden bg-sand md:w-28"
                   >
                     {item.image && (
                       <StoreImage

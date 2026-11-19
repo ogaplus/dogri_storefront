@@ -109,7 +109,7 @@ export function ChatPanel() {
       className={cn(
         "animate-fade-in fixed z-[60] flex flex-col overflow-hidden bg-ivory text-charcoal",
         "inset-x-0 top-[var(--chat-top,0px)] h-[var(--chat-vh,100dvh)]",
-        "md:inset-x-auto md:right-6 md:bottom-6 md:top-auto md:h-[min(640px,calc(100dvh-3rem))] md:w-[380px] md:border md:border-border md:shadow-[0_28px_70px_-24px_rgba(79,38,43,0.5)]"
+        "md:inset-x-auto md:right-6 md:bottom-6 md:top-auto md:h-[min(640px,calc(100dvh-3rem))] md:w-[380px] md:rounded-[22px] md:border md:border-border md:shadow-[0_28px_70px_-24px_rgba(122,26,21,0.45)]"
       )}
     >
       <header className="relative flex items-start gap-2 bg-wine px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] text-ivory md:pt-3.5">

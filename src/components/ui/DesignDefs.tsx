@@ -1,6 +1,6 @@
 /**
  * Shared SVG defs: the ink texture and the hand-block "booti" print used by section titles.
- * Colours come from the theme tokens (dusty maroon petals, antique gold centre).
+ * Colours come from the theme tokens (brand red petals, antique gold centre).
  */
 export function DesignDefs() {
   return (

@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CircleAlert } from "lucide-react";
 import { btnOutline, btnPrimary, fieldInput, fieldLabel } from "@/components/commerce/ui";
 import { INDIA_STATES } from "@/lib/india-states";
+import { firstInvalidField, revealFieldError } from "@/lib/field-error";
 import type { Address, AddressInput } from "@/types/account";
+import { cn } from "@/lib/utils";
 
 const EMPTY: AddressInput = { name: "", phone: "", line1: "", line2: "", city: "", state: "", pincode: "" };
 
@@ -57,43 +60,50 @@ export function AddressForm({
   const [isDefault, setIsDefault] = useState(initial?.isDefault ?? false);
   const [save, setSave] = useState(true);
   const [touched, setTouched] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const errors = validate(value);
   const show = (key: keyof AddressInput) => (touched ? errors[key] : undefined);
+  /** aria-invalid (painted red in globals.css) once the shopper has tried to submit. */
+  const invalid = (key: keyof AddressInput) => (show(key) ? true : undefined);
   const set = (key: keyof AddressInput) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setValue((v) => ({ ...v, [key]: e.target.value }));
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         setTouched(true);
-        if (Object.keys(errors).length === 0) {
-          onSubmit(
-            { ...value, name: value.name.trim(), line1: value.line1.trim(), line2: value.line2.trim(), city: value.city.trim(), pincode: value.pincode.trim(), phone: value.phone.trim() },
-            { isDefault, save }
-          );
+        if (Object.keys(errors).length > 0) {
+          // Take the shopper to the first field that needs fixing (after React paints it red).
+          requestAnimationFrame(() => revealFieldError(firstInvalidField(formRef.current)));
+          return;
         }
+        onSubmit(
+          { ...value, name: value.name.trim(), line1: value.line1.trim(), line2: value.line2.trim(), city: value.city.trim(), pincode: value.pincode.trim(), phone: value.phone.trim() },
+          { isDefault, save }
+        );
       }}
       className="grid grid-cols-1 md:grid-cols-2 gap-4"
     >
       <Field label="Full name" error={show("name")}>
-        <input autoComplete="name" value={value.name} onChange={set("name")} className={inputClass} maxLength={80} />
+        <input autoComplete="name" value={value.name} onChange={set("name")} aria-invalid={invalid("name")} className={inputClass} maxLength={80} />
       </Field>
       <Field label="Mobile number" error={show("phone")}>
-        <input type="tel" inputMode="tel" autoComplete="tel" value={value.phone} onChange={set("phone")} className={inputClass} maxLength={16} />
+        <input type="tel" inputMode="tel" autoComplete="tel" value={value.phone} onChange={set("phone")} aria-invalid={invalid("phone")} className={inputClass} maxLength={16} />
       </Field>
       <Field label="House no., building, street, area" error={show("line1")} wide>
-        <input autoComplete="address-line1" value={value.line1} onChange={set("line1")} className={inputClass} maxLength={200} />
+        <input autoComplete="address-line1" value={value.line1} onChange={set("line1")} aria-invalid={invalid("line1")} className={inputClass} maxLength={200} />
       </Field>
       <Field label="Landmark (optional)" wide>
         <input autoComplete="address-line2" value={value.line2} onChange={set("line2")} className={inputClass} maxLength={200} />
       </Field>
       <Field label="City" error={show("city")}>
-        <input autoComplete="address-level2" value={value.city} onChange={set("city")} className={inputClass} maxLength={80} />
+        <input autoComplete="address-level2" value={value.city} onChange={set("city")} aria-invalid={invalid("city")} className={inputClass} maxLength={80} />
       </Field>
       <Field label="State" error={show("state")}>
-        <select autoComplete="address-level1" value={value.state} onChange={set("state")} className={inputClass}>
+        <select autoComplete="address-level1" value={value.state} onChange={set("state")} aria-invalid={invalid("state")} className={inputClass}>
           <option value="" disabled>
             Select state
           </option>
@@ -105,7 +115,7 @@ export function AddressForm({
         </select>
       </Field>
       <Field label="PIN code" error={show("pincode")}>
-        <input inputMode="numeric" autoComplete="postal-code" maxLength={6} value={value.pincode} onChange={set("pincode")} className={inputClass} />
+        <input inputMode="numeric" autoComplete="postal-code" maxLength={6} value={value.pincode} onChange={set("pincode")} aria-invalid={invalid("pincode")} className={inputClass} />
       </Field>
       <div className="md:col-span-2 space-y-2">
         {showSave && (
@@ -152,10 +162,15 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className={wide ? "md:col-span-2 block" : "block"}>
-      <span className={fieldLabel}>{label}</span>
+    <label data-field className={wide ? "md:col-span-2 block" : "block"}>
+      <span className={cn(fieldLabel, error && "text-terracotta")}>{label}</span>
       {children}
-      {error && <span className="mt-1 block text-[11.5px] text-terracotta">{error}</span>}
+      {error && (
+        <span role="alert" className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-terracotta">
+          <CircleAlert className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden />
+          {error}
+        </span>
+      )}
     </label>
   );
 }

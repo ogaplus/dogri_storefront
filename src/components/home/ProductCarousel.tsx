@@ -7,6 +7,7 @@ import { ScrollIn } from "@/components/motion/ScrollIn";
 import { ProductCard } from "@/components/product/ProductCard";
 import { cn } from "@/lib/utils";
 import type { ProductCard as ProductCardData } from "@/types";
+import { spreadLookalikes } from "@/lib/spread";
 
 /**
  * Row of product cards on a native scroll-snap track: two cards (and a peek of the third) on
@@ -61,13 +62,13 @@ export function ProductCarousel({ products }: { products: ProductCardData[] }) {
       <ul
         ref={attach}
         onScroll={measure}
-        className="flex snap-x snap-mandatory gap-[var(--gap)] overflow-x-auto overflow-y-hidden pb-1 [--gap:0.75rem] [scrollbar-width:none] md:[--gap:1.25rem] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-[var(--gap)] overflow-x-auto overflow-y-hidden pb-1 [--gap:0.25rem] [scrollbar-width:none] md:[--gap:0.375rem] [&::-webkit-scrollbar]:hidden"
       >
-        {products.map((product, i) => (
+        {spreadLookalikes(products).map((product, i) => (
           <li
             key={product.handle}
             style={{ "--sa-i": i } as React.CSSProperties}
-            className="sa-rise w-[calc((100%-var(--gap))/2.25)] shrink-0 snap-start md:w-[calc((100%-2*var(--gap))/3)] lg:w-[calc((100%-3*var(--gap))/4)]"
+            className="sa-rise w-[calc((100%-var(--gap))/1.6)] shrink-0 snap-start md:w-[calc((100%-2*var(--gap))/2.5)] lg:w-[calc((100%-3*var(--gap))/3.25)] 2xl:w-[calc((100%-3*var(--gap))/4)]"
           >
             <ProductCard product={product} />
           </li>

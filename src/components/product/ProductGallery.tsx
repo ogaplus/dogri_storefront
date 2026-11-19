@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ZoomIn } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -12,6 +12,12 @@ import type { PublicImage } from "@/types";
 
 const CONTROL = "grid h-9 w-9 place-items-center bg-ivory/90 text-charcoal transition-colors hover:bg-ivory";
 
+/** Studio media can be a video (mp4/webm/mov): those play muted and looped in the gallery. */
+const isVideo = (url: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url);
+
+/** How far the photo magnifies under the mouse. */
+const ZOOM = 2.2;
+
 /**
  * Product photos: a large photo with a column of square thumbnails on the left (desktop), a
  * scrolling strip of thumbnails below it (mobile and tablet), swipe on touch, arrow keys and a
@@ -20,6 +26,8 @@ const CONTROL = "grid h-9 w-9 place-items-center bg-ivory/90 text-charcoal trans
 export function ProductGallery({ images, title }: { images: PublicImage[]; title: string }) {
   const [index, setIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
+  // Hover zoom (mouse only): the point under the cursor, in % of the photo, or null when off.
+  const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
   const touchStartX = useRef<number | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -67,7 +75,7 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
                 i === index ? "border-charcoal opacity-100" : "border-transparent opacity-60 hover:opacity-100"
               )}
             >
-              <StoreImage src={img.url} alt="" fill className="img-fashion" sizes="76px" />
+              <Thumb url={img.url} sizes="76px" />
             </button>
           ))}
         </div>
@@ -76,7 +84,7 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
       <div className="min-w-0">
         <div
           data-product-photo
-          className="group relative aspect-[3/4] overflow-hidden bg-sand outline-none"
+          className="group relative aspect-[3/4] img-skeleton overflow-hidden bg-sand outline-none"
           tabIndex={multiple ? 0 : -1}
           onKeyDown={(e) => {
             if (!multiple) return;
@@ -102,14 +110,40 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
               exit={reduce ? undefined : { opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <StoreImage
-                src={current.url}
-                alt={current.alt || title}
-                fill
-                priority={index === 0}
-                className="img-fashion"
-                sizes="(max-width: 1023px) 100vw, 50vw"
-              />
+              {isVideo(current.url) ? (
+                <video
+                  src={current.url}
+                  className="h-full w-full object-cover"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  aria-label={current.alt || `${title} video`}
+                />
+              ) : (
+                <div
+                  className={cn("relative h-full w-full transition-transform duration-200 ease-out", lens ? "cursor-zoom-out" : "cursor-zoom-in")}
+                  style={lens ? { transformOrigin: `${lens.x}% ${lens.y}%`, transform: `scale(${ZOOM})` } : undefined}
+                  onPointerMove={(e) => {
+                    if (e.pointerType !== "mouse") return;
+                    const box = e.currentTarget.parentElement!.getBoundingClientRect();
+                    setLens({
+                      x: Math.min(100, Math.max(0, ((e.clientX - box.left) / box.width) * 100)),
+                      y: Math.min(100, Math.max(0, ((e.clientY - box.top) / box.height) * 100)),
+                    });
+                  }}
+                  onPointerLeave={() => setLens(null)}
+                >
+                  <StoreImage
+                    src={current.url}
+                    alt={current.alt || title}
+                    fill
+                    priority={index === 0}
+                    className="img-fashion"
+                    sizes="(max-width: 1023px) 100vw, 1100px"
+                  />
+                </div>
+              )}
             </motion.div>
           </AnimatePresence>
 
@@ -117,7 +151,7 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
             type="button"
             aria-label="Zoom photo"
             onClick={() => setZoomOpen(true)}
-            className={cn(CONTROL, "absolute right-3 top-3 transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100")}
+            className={cn(CONTROL, "absolute right-3 top-3 transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100", lens && "md:!opacity-0")}
           >
             <ZoomIn className="h-4 w-4" strokeWidth={1.5} />
           </button>
@@ -128,7 +162,7 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
                 type="button"
                 aria-label="Previous photo"
                 onClick={() => go(index - 1)}
-                className={cn(CONTROL, "absolute left-3 top-1/2 hidden -translate-y-1/2 md:grid")}
+                className={cn(CONTROL, "absolute left-3 top-1/2 hidden -translate-y-1/2 transition-opacity md:grid", lens && "opacity-0")}
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -136,7 +170,7 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
                 type="button"
                 aria-label="Next photo"
                 onClick={() => go(index + 1)}
-                className={cn(CONTROL, "absolute right-3 top-1/2 hidden -translate-y-1/2 md:grid")}
+                className={cn(CONTROL, "absolute right-3 top-1/2 hidden -translate-y-1/2 transition-opacity md:grid", lens && "opacity-0")}
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -166,7 +200,7 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
                   i === index ? "border-charcoal opacity-100" : "border-transparent opacity-60 hover:opacity-100"
                 )}
               >
-                <StoreImage src={img.url} alt="" fill className="img-fashion" sizes="68px" />
+                <Thumb url={img.url} sizes="68px" />
               </button>
             ))}
           </div>
@@ -177,16 +211,35 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
       <BodyPortal>
         <Modal open={zoomOpen} onClose={() => setZoomOpen(false)} title={title}>
           <div className="relative aspect-[3/4] w-full bg-sand">
-            <StoreImage
-              src={current.url}
-              alt={current.alt || title}
-              fill
-              className="img-contain"
-              sizes="(max-width: 768px) 100vw, 800px"
-            />
+            {isVideo(current.url) ? (
+              <video src={current.url} className="h-full w-full object-contain" controls autoPlay muted loop playsInline />
+            ) : (
+              <StoreImage
+                src={current.url}
+                alt={current.alt || title}
+                fill
+                className="img-contain"
+                sizes="(max-width: 768px) 100vw, 800px"
+              />
+            )}
           </div>
         </Modal>
       </BodyPortal>
     </div>
+  );
+}
+
+/** A gallery thumbnail: the photo, or a video's first frame with a play mark. */
+function Thumb({ url, sizes }: { url: string; sizes: string }) {
+  if (!isVideo(url)) return <StoreImage src={url} alt="" fill className="img-fashion" sizes={sizes} />;
+  return (
+    <>
+      <video src={`${url}#t=0.1`} className="absolute inset-0 h-full w-full object-cover" muted playsInline preload="metadata" />
+      <span className="absolute inset-0 grid place-items-center bg-charcoal/15">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-ivory/90 text-charcoal">
+          <Play className="h-3.5 w-3.5 translate-x-px fill-current" aria-hidden />
+        </span>
+      </span>
+    </>
   );
 }

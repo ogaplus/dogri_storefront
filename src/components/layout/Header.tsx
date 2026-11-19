@@ -14,6 +14,7 @@ import { useCartStore } from "@/store/cart-store";
 import { useWishlistStore } from "@/store/wishlist-store";
 import { useUIStore } from "@/store/ui-store";
 import { AnnouncementBar, type Announcement } from "./AnnouncementBar";
+import { CurrencySwitcher } from "@/components/layout/CurrencySwitcher";
 import { MobileNav } from "./MobileNav";
 import { Swatch } from "./NavParts";
 import { cn } from "@/lib/utils";
@@ -31,10 +32,17 @@ const iconProps = { className: "h-5 w-5", strokeWidth: 1.3 } as const;
 const columnsOf = (links: number) => (links > 9 ? 2 : 1);
 
 /** Small square count on an icon (bag, wishlist). Hidden at zero. */
-function Count({ value }: { value: number }) {
+/** Count badge; after the page has settled, every change replays a small bounce. */
+function Count({ value, animate = false }: { value: number; animate?: boolean }) {
   if (value <= 0) return null;
   return (
-    <span className="absolute right-0 top-1 grid h-4 min-w-4 place-items-center bg-terracotta px-1 text-[9px] font-bold leading-none text-ivory">
+    <span
+      key={animate ? value : "static"}
+      className={cn(
+        "absolute right-0 top-1 grid h-4 min-w-4 place-items-center bg-terracotta px-1 text-[9px] font-bold leading-none text-ivory",
+        animate && "count-bump"
+      )}
+    >
       {value}
     </span>
   );
@@ -102,6 +110,12 @@ export function Header({
 
   // Counts come from browser storage: show them only after hydration to avoid a mismatch.
   const mounted = useHydrated();
+  // Count badges bounce on changes only once the page has settled (not when the stored bag loads).
+  const [countsLive, setCountsLive] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setCountsLive(true), 1200);
+    return () => window.clearTimeout(id);
+  }, []);
   // Opening animation: on a full page load of the homepage the header drops in after the intro
   // curtain (the .intro-header rules in globals.css). Decided once, so it never replays on a
   // client-side navigation.
@@ -135,7 +149,7 @@ export function Header({
       className={className}
     >
       <ShoppingBag {...iconProps} />
-      <Count value={bagCount} />
+      <Count value={bagCount} animate={countsLive} />
     </button>
   );
 
@@ -150,7 +164,7 @@ export function Header({
       onClick={() => setActiveMenu(null)}
       className={cn("group/feature block", className)}
     >
-      <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+      <div className="relative aspect-[4/5] img-skeleton overflow-hidden bg-sand">
         <StoreImage
           src={tile.imageUrl}
           alt=""
@@ -246,12 +260,13 @@ export function Header({
           </Link>
 
           <div className="-mr-2 flex items-center justify-end lg:mr-0">
+            <CurrencySwitcher className="mr-1 hidden md:block" />
             <Link href="/account" aria-label="Account" className={cn(iconButton, "hidden md:grid")}>
               <User {...iconProps} />
             </Link>
             <Link href="/wishlist" aria-label={wishlistLabel} className={iconButton}>
               <Heart {...iconProps} />
-              <Count value={savedCount} />
+              <Count value={savedCount} animate={countsLive} />
             </Link>
             {bagButton(!compact)}
           </div>
@@ -430,6 +445,7 @@ export function Header({
                 compact ? "visible opacity-100" : "invisible opacity-0"
               )}
             >
+              <CurrencySwitcher className="hidden xl:block" />
               <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className={compactButton}>
                 <Search {...iconProps} />
               </button>
@@ -438,7 +454,7 @@ export function Header({
               </Link>
               <Link href="/wishlist" aria-label={wishlistLabel} className={cn(compactButton, "hidden xl:grid")}>
                 <Heart {...iconProps} />
-                <Count value={savedCount} />
+                <Count value={savedCount} animate={countsLive} />
               </Link>
               {bagButton(compact, compactButton)}
             </div>

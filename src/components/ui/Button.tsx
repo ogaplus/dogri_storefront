@@ -13,7 +13,7 @@ interface CommonProps {
   fullWidth?: boolean;
 }
 
-/** Square, flat buttons in dusty maroon. Colour changes on hover only: nothing lifts or glows. */
+/** Square, flat buttons in brand red. Colour changes on hover only: nothing lifts or glows. */
 const variants: Record<Variant, string> = {
   primary:
     "bg-terracotta text-ivory border border-terracotta hover:bg-terracotta-dark hover:border-terracotta-dark",

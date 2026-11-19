@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { btnPrimary } from "@/components/commerce/ui";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn, formatPrice as formatInr } from "@/lib/utils";
 import type { CartTotals } from "@/types";
+import { useFormatPrice, useIsConverted } from "@/lib/use-price";
+import { FreeShippingBar } from "@/components/cart/FreeShippingBar";
 
 interface OrderSummaryProps {
   totals: CartTotals;
@@ -17,9 +19,12 @@ interface OrderSummaryProps {
  * state, coupons).
  */
 export function OrderSummary({ totals, showCheckout = true, checkoutDisabled = false }: OrderSummaryProps) {
+  const formatPrice = useFormatPrice();
+  const converted = useIsConverted();
   return (
     <div className="self-start bg-sand/60 p-5 md:p-6 lg:sticky lg:top-28">
       <h2 className="mb-5 font-serif text-[20px] tracking-[0.05em]">Order Summary</h2>
+      <FreeShippingBar subtotal={totals.subtotal} className="mb-5 bg-white/70" />
       <dl className="space-y-3 text-[13px]">
         <div className="flex justify-between gap-4">
           <dt>Subtotal ({totals.itemCount} {totals.itemCount === 1 ? "item" : "items"})</dt>
@@ -40,6 +45,11 @@ export function OrderSummary({ totals, showCheckout = true, checkoutDisabled = f
           <dd>{formatPrice(totals.subtotal)}</dd>
         </div>
       </dl>
+      {converted && (
+        <p className="mt-3 text-[11.5px] leading-snug text-muted">
+          Shown in your chosen currency for reference. You&apos;ll be charged {formatInr(totals.subtotal)} (INR) at checkout.
+        </p>
+      )}
       {showCheckout &&
         (checkoutDisabled ? (
           <p className="mt-6 text-[13px] text-terracotta">Remove sold-out items to continue to checkout.</p>

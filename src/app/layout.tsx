@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Besley, Lato } from "next/font/google";
+import { Lato } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { PreviewBanner } from "@/components/layout/PreviewBanner";
@@ -20,17 +20,12 @@ import { buildShopByEntry, insertShopBy, withCollectionTiles } from "@/lib/dogri
 import type { CollectionCard, ProductCard } from "@/lib/dogri/types";
 import "./globals.css";
 
-// Template 2 type, matching the reference site: Lato for text, Besley for headings.
+// Template 2 type: one family everywhere (Lato), the same face as the nav labels. Headings,
+// hero copy and labels only change size, weight, case and tracking, never the font.
 const body = Lato({
   variable: "--font-body",
   subsets: ["latin"],
   weight: ["300", "400", "700", "900"],
-  display: "swap",
-});
-
-const display = Besley({
-  variable: "--font-display",
-  subsets: ["latin"],
   style: ["normal", "italic"],
   display: "swap",
 });
@@ -68,7 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${body.variable} ${display.variable} h-full antialiased`}
+      className={`${body.variable} h-full antialiased`}
       // The homepage's inline script (IntroCurtain) sets data-intro-seen on <html> before hydration.
       suppressHydrationWarning
     >

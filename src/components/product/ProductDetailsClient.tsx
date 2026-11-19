@@ -1,49 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { Check, CircleAlert, Heart, MapPin, MessageCircle, Minus, Plus, RotateCcw, ShieldCheck, Truck } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, Clock3, Heart, Ruler } from "lucide-react";
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   btnOutline,
   btnPrimary,
   btnSuccess,
-  fieldLabel,
-  OfferStrip,
   optionBox,
   optionBoxIdle,
   optionBoxOff,
   optionBoxOn,
   optionLabel,
   textAction,
-  type OfferLine,
 } from "@/components/commerce/ui";
 import { BodyPortal } from "@/components/product/BodyPortal";
 import { SizeGuideContent } from "@/components/product/SizeGuide";
-import { useWhatsappHelpHref } from "@/components/product/whatsapp";
+import { AskQuestion, DeliveryCheck, HelpCard, ShareRow } from "@/components/product/ProductExtras";
+import { Stars } from "@/components/product/ProductReviews";
 import { Modal } from "@/components/ui/Modal";
 import { BRAND } from "@/lib/constants";
 import { attributeKey, attributeLabel, categoryLabel } from "@/lib/dogri/listing";
 import {
-  DELIVERY_PROMISE,
   categoryInfo,
   isCompleteSet,
-  includedPieces,
   isSetPreview,
   setKey,
   setLabel,
   setPrice,
   sizeSlots,
+  type PlannedSize,
   type SetChoice,
 } from "@/lib/set-options";
+import { whatsappChatHref } from "@/lib/whatsapp";
+import { SocialIcon } from "@/components/ui/SocialIcon";
 import { colourFamily, COLOUR_FAMILIES } from "@/lib/dogri/colour";
 import { flyToBag } from "@/lib/fly-to-bag";
 import type { AvailabilityResult } from "@/lib/dogri/types";
-import { cn, discountPercent, formatPrice } from "@/lib/utils";
+import { cn, discountPercent } from "@/lib/utils";
 import { MAX_QUANTITY, cartItemId, useCartStore } from "@/store/cart-store";
 import { useIsWishlisted, useWishlistStore } from "@/store/wishlist-store";
 import { useUIStore } from "@/store/ui-store";
 import type { ProductDetail, ProductOption, SizeCode } from "@/types";
+import { useFormatPrice } from "@/lib/use-price";
 
 /** One accordion row: tracked caps title with a plus / minus, content grows smoothly. */
 function Disclosure({
@@ -57,15 +57,18 @@ function Disclosure({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-b border-border">
+    <div className="border-t border-border first:border-t-0">
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-4 py-4 text-left"
+        className="flex w-full items-center justify-between gap-4 px-5 py-[18px] text-left"
       >
-        <span className="text-[11px] uppercase tracking-[0.3em]">{title}</span>
-        {open ? <Minus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} /> : <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />}
+        <span className="text-[13px] uppercase tracking-[0.14em] text-charcoal/80">{title}</span>
+        <ChevronDown
+          className={cn("h-5 w-5 shrink-0 text-charcoal/60 transition-transform duration-300", open && "rotate-180")}
+          strokeWidth={1.1}
+        />
       </button>
       <div
         className={cn(
@@ -76,7 +79,7 @@ function Disclosure({
         inert={!open}
       >
         <div className="overflow-hidden">
-          <div className="pb-5 text-[13px] leading-relaxed text-charcoal/80">{children}</div>
+          <div className="px-5 pb-5 text-[13px] leading-relaxed text-charcoal/80">{children}</div>
         </div>
       </div>
     </div>
@@ -96,26 +99,21 @@ function PreviewParam({ onChange }: { onChange: (param: string | null) => void }
   return null;
 }
 
-/** A live Storefront Studio announcement, shown as a row of the offer strip. */
-export interface ProductOffer {
-  text: string;
-  href: string | null;
-}
-
 /** Page of the returns policy (a standard page in Storefront Studio). */
 const RETURNS_PAGE_HREF = "/pages/returns-exchanges";
 
 export function ProductDetailsClient({
   product,
   shippingPageHref,
-  offers,
+  rating,
 }: {
   product: ProductDetail;
   /** Link to the shipping policy page, when Storefront Studio has one. */
   shippingPageHref: string | null;
-  /** Announcement banners from Storefront Studio (at most two are shown). */
-  offers: ProductOffer[];
+  /** Review average and count (null when there are none), linked to the reviews section. */
+  rating: { average: number; count: number } | null;
 }) {
+  const formatPrice = useFormatPrice();
   const [options, setOptions] = useState<ProductOption[]>(product.options);
   // A product sold in one size only needs no choice.
   const [size, setSize] = useState<SizeCode | null>(() => {
@@ -126,6 +124,8 @@ export function ProductDetailsClient({
   const sizeRef = useRef<HTMLDivElement>(null);
   const [qty, setQty] = useState(1);
   const [sizeError, setSizeError] = useState(false);
+  // A planned size (3XL-5XL) the shopper picked before it is in stock: offer a WhatsApp alert.
+  const [soonSize, setSoonSize] = useState<PlannedSize | null>(null);
   // Bumped on every "add" without a size, so the shake replays each time.
   const [nudge, setNudge] = useState(0);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -136,7 +136,6 @@ export function ProductDetailsClient({
   const preview = isSetPreview(previewParam);
   const [choice, setChoice] = useState<SetChoice>({});
   const uid = useId();
-  const whatsappHref = useWhatsappHelpHref(product.title, product.handle);
   const router = useRouter();
   const addItem = useCartStore((s) => s.addItem);
   const openCartDrawer = useUIStore((s) => s.openCartDrawer);
@@ -189,25 +188,12 @@ export function ProductDetailsClient({
   const price = orderable ? completePrice : setPrice(completePrice, info, activeChoice);
   const compareAt = orderable ? (selected ? selected.compareAtPrice : product.compareAtPriceFrom) : null;
   const discount = discountPercent(price, compareAt);
-  const includes = includedPieces(info, activeChoice);
-
-  // Offer strip: only what is true for this piece right now.
-  const offerCandidates: (OfferLine | null)[] = [
-    discount > 0 && compareAt
-      ? {
-          key: "saving",
-          content: (
-            <>
-              You save <span className="font-bold text-terracotta">{formatPrice(compareAt - price)}</span> ({discount}%)
-            </>
-          ),
-        }
-      : null,
-    product.shipping.mode === "free" ? { key: "free-shipping", content: "Free shipping on this piece" } : null,
-    ...offers.slice(0, 2).map((offer, i) => ({ key: `offer-${i}`, content: offer.text, href: offer.href })),
-  ];
-  const offerLines = offerCandidates.filter((line): line is OfferLine => line !== null);
   const sizeCodes = options.map((o) => o.code);
+  const notifyHref = soonSize
+    ? whatsappChatHref(
+        `Hi ${BRAND.name}, please let me know when ${product.title} is available in size ${soonSize}. /products/${product.handle}`
+      )
+    : "#";
 
   /** Adds the chosen size; returns false (and points at the size picker) when none is chosen. */
   const addToCart = ({ openBag }: { openBag: boolean }) => {
@@ -271,7 +257,7 @@ export function ProductDetailsClient({
   const accordion = [
     (product.description.html || details.length > 0 || highlights.length > 0) && {
       id: "details",
-      title: "Product Details",
+      title: "Description",
       content: (
         <div className="space-y-5">
           {product.description.html && (
@@ -312,16 +298,17 @@ export function ProductDetailsClient({
     },
     {
       id: "shipping",
-      title: "Shipping Information",
+      title: "Shipping & COD",
       content: (
-        <p>
-          {shippingText}{" "}
+        <div className="space-y-2">
+          <p>{shippingText}</p>
+          <p>We ship worldwide from Jaipur. Cash on delivery is available on orders across India.</p>
           {shippingPageHref && (
-            <Link href={shippingPageHref} className="underline underline-offset-4 hover:text-terracotta">
+            <Link href={shippingPageHref} className="inline-block underline underline-offset-4 hover:text-terracotta">
               Read our shipping policy
             </Link>
           )}
-        </p>
+        </div>
       ),
     },
     {
@@ -336,6 +323,43 @@ export function ProductDetailsClient({
         </p>
       ),
     },
+    {
+      id: "manufacturer",
+      title: "Manufacturer's Details",
+      content: (
+        <dl className="space-y-1.5">
+          <div>
+            <dt className="inline text-muted">Manufactured &amp; marketed by: </dt>
+            <dd className="inline">{BRAND.name}, {BRAND.address}</dd>
+          </div>
+          <div>
+            <dt className="inline text-muted">Country of origin: </dt>
+            <dd className="inline">India</dd>
+          </div>
+          <div>
+            <dt className="inline text-muted">Customer care: </dt>
+            <dd className="inline">
+              {BRAND.phone} · {BRAND.email}
+            </dd>
+          </div>
+        </dl>
+      ),
+    },
+    {
+      id: "disclaimer",
+      title: "Disclaimer",
+      content: (
+        <p>
+          Colours may look slightly different on your screen than in person. Hand-block prints and hand finishing
+          mean small variations in pattern and colour from piece to piece: that is the mark of handmade, not a flaw.
+        </p>
+      ),
+    },
+    {
+      id: "ask",
+      title: "Ask a Question",
+      content: <AskQuestion productTitle={product.title} />,
+    },
   ].filter(Boolean) as { id: string; title: string; content: React.ReactNode }[];
 
   const swatch = colour ? COLOUR_FAMILIES.find((f) => f.id === colourFamily(colour))?.hex : null;
@@ -349,7 +373,7 @@ export function ProductDetailsClient({
       onClick={() => toggleWishlist(product)}
       className={cn("grid place-items-center border border-border bg-white transition-colors hover:border-charcoal", box)}
     >
-      <Heart className={cn(icon, heartFill)} strokeWidth={1.5} />
+      <Heart key={isWishlisted ? "on" : "off"} className={cn(icon, heartFill, isWishlisted && "heart-pop")} strokeWidth={1.5} />
     </button>
   );
 
@@ -364,32 +388,37 @@ export function ProductDetailsClient({
       {product.subtitle && (
         <p className="text-[10.5px] uppercase tracking-[0.3em] text-muted">{product.subtitle}</p>
       )}
-      <h1 className="mt-2 font-serif text-[20px] font-normal leading-[1.25] tracking-[0.02em] md:text-[22px]">
-        {product.title}
-      </h1>
+      <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
+        <h1 className="text-[22px] font-normal leading-[1.3] tracking-[0.02em] text-charcoal md:text-[26px]">{product.title}</h1>
+        <ShareRow title={product.title} handle={product.handle} compact className="shrink-0 sm:mt-1" />
+      </div>
 
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <span className="text-[15px] font-semibold">
-          {!selected && prices.length > 1 ? <span className="mr-1.5 text-[12px] font-normal text-muted">From</span> : null}
+      {rating && (
+        <a href="#reviews" className="group mt-2 inline-flex items-center gap-2 self-start text-[12.5px] text-charcoal/70">
+          <Stars value={rating.average} />
+          <span className="underline decoration-charcoal/25 underline-offset-4 group-hover:text-terracotta group-hover:decoration-terracotta">
+            {rating.average.toFixed(1)} · {rating.count} {rating.count === 1 ? "review" : "reviews"}
+          </span>
+        </a>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-[22px] font-bold tracking-[0.01em] text-charcoal md:text-[24px]">
+          {!selected && prices.length > 1 ? (
+            <span className="mr-2 text-[11px] font-normal uppercase tracking-[0.16em] text-muted">From</span>
+          ) : null}
           {formatPrice(price)}
         </span>
         {discount > 0 && compareAt && (
           <>
-            <span className="text-[13px] text-muted line-through">{formatPrice(compareAt)}</span>
-            <span className="text-[12px] text-terracotta">{discount}% off</span>
+            <span className="text-[15px] text-muted line-through">{formatPrice(compareAt)}</span>
+            <span className="bg-terracotta px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white">{discount}% off</span>
           </>
         )}
       </div>
-      <p className="mt-1 text-[11px] text-muted">Inclusive of all taxes. Shipping calculated at checkout.</p>
-      {includes.length > 0 && (
-        <p className="mt-2 text-[12px] text-charcoal/80" aria-live="polite">
-          <span className="mr-1.5 text-[10.5px] uppercase tracking-[0.18em] text-muted">Includes</span>
-          {includes.join(" · ")}
-        </p>
-      )}
-      <OfferStrip items={offerLines} className="mt-4" />
+      <p className="mt-1 text-[12px] text-muted">Tax included. Shipping calculated at checkout.</p>
 
-      <div className="my-6 h-px bg-border" />
+      <div className="my-6 h-px bg-gradient-to-r from-terracotta/45 via-gold/40 to-transparent" />
 
       {colour && (
         <p className="mb-5 flex items-center gap-2.5 text-[12.5px]">
@@ -408,8 +437,12 @@ export function ProductDetailsClient({
             <span id={`${uid}-size`}>{info?.mainPiece ?? "Size"}</span>
             {selected ? <span className="ml-2 normal-case tracking-normal text-charcoal">{selected.code}</span> : null}
           </p>
-          <button type="button" onClick={() => setGuideOpen(true)} className={textAction}>
-            Size guide
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-charcoal underline decoration-charcoal/40 underline-offset-[5px] transition-colors hover:text-terracotta hover:decoration-terracotta"
+          >
+            <Ruler className="h-4 w-4" strokeWidth={1.4} aria-hidden /> Size chart
           </button>
         </div>
         <div
@@ -420,20 +453,31 @@ export function ProductDetailsClient({
         >
           {slots.map((slot) => {
             if (slot.kind === "coming-soon") {
-              // Planned size the store doesn't sell yet: shown, never selectable.
+              // Planned size arriving in a few days: selectable, and it offers a WhatsApp alert
+              // instead of the bag. Once Studio sells the size it becomes a normal option.
+              const onSoon = soonSize === slot.code;
               return (
                 <button
                   key={slot.code}
                   type="button"
                   role="radio"
-                  aria-checked={false}
-                  aria-disabled="true"
-                  disabled
-                  aria-label={`${slot.code} (coming soon)`}
-                  className={cn(optionBox, optionBoxOff, "flex h-10 min-w-12 flex-col items-center justify-center border-dashed px-4 leading-none")}
+                  aria-checked={onSoon}
+                  aria-label={`${slot.code} (arriving soon)`}
+                  onClick={() => {
+                    setSoonSize(slot.code);
+                    setSize(null);
+                    setSizeError(false);
+                  }}
+                  className={cn(
+                    optionBox,
+                    "flex h-10 min-w-12 flex-col items-center justify-center border-dashed px-4 leading-none transition-colors",
+                    onSoon
+                      ? "border-solid border-terracotta bg-terracotta/[0.08] text-terracotta"
+                      : "border-charcoal/35 bg-white text-charcoal hover:border-terracotta hover:text-terracotta"
+                  )}
                 >
                   <span>{slot.code}</span>
-                  <span className="mt-1 text-[9px] uppercase tracking-[0.12em]">Soon</span>
+                  <span className="mt-1 text-[8.5px] font-bold uppercase tracking-[0.1em] text-terracotta">Soon</span>
                 </button>
               );
             }
@@ -450,6 +494,7 @@ export function ProductDetailsClient({
                 aria-label={`${option.code}${unavailable ? " (sold out)" : ""}`}
                 onClick={() => {
                   setSize(option.code);
+                  setSoonSize(null);
                   setSizeError(false);
                 }}
                 className={cn(
@@ -472,6 +517,15 @@ export function ProductDetailsClient({
           >
             <CircleAlert className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
             Please select a size to continue.
+          </p>
+        )}
+        {soonSize && (
+          <p role="status" className="badge-pop mt-3 flex items-start gap-2.5 border border-terracotta/25 bg-terracotta/[0.05] px-3.5 py-3 text-[12.5px] leading-snug text-charcoal">
+            <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" strokeWidth={1.6} aria-hidden />
+            <span>
+              <b className="text-terracotta">{soonSize}</b> arrives in a few days. Tap{" "}
+              <b>Notify me on WhatsApp</b> and we&apos;ll message you the moment it&apos;s in stock.
+            </span>
           </p>
         )}
       </div>
@@ -516,111 +570,92 @@ export function ProductDetailsClient({
         </p>
       )}
 
-      {/* Buy box: quantity, Add to bag and the heart, then a full-width Buy it now as the main action
-          (md and up). Phones show the quantity here and buy from the sticky bar. */}
-      <p className={cn(fieldLabel, "md:sr-only")}>Quantity</p>
-      <div className="max-w-[34rem]">
-        <div className="flex items-stretch gap-2">
-          <div className="inline-flex h-12 shrink-0 items-center border border-border bg-white" role="group" aria-label="Quantity">
-            <button type="button" aria-label="Decrease quantity" className={qtyButton} disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}>
-              −
-            </button>
-            <span className="w-8 text-center text-[14px] tabular-nums" aria-live="polite">
-              {qty}
-            </span>
-            <button type="button" aria-label="Increase quantity" className={qtyButton} disabled={qty >= MAX_QUANTITY} onClick={() => setQty((q) => Math.min(MAX_QUANTITY, q + 1))}>
-              +
-            </button>
-          </div>
-          <button
-            type="button"
-            disabled={!inStock}
-            onClick={() => addToCart({ openBag: true })}
-            className={cn(added ? btnSuccess : btnOutline, "hidden h-12 min-w-0 flex-1 px-3 md:flex")}
-          >
-            {added && <Check className="h-4 w-4" />}
-            {added ? "Added" : sizeError ? "Select a size" : "Add to bag"}
-          </button>
-          <span className="hidden md:contents">{wishlistButton("h-12 w-12 shrink-0", "h-4 w-4")}</span>
+      {/* Buy box: quantity, then Add to bag and Buy it now side by side (md and
+          up). Phones show the quantity here and buy from the sticky bar. */}
+      <p className={cn(optionLabel, "mb-3")}>Quantity</p>
+      <div className="inline-flex h-11 items-center self-start border border-charcoal/25 bg-white" role="group" aria-label="Quantity">
+        <button type="button" aria-label="Decrease quantity" className={qtyButton} disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))}>
+          −
+        </button>
+        <span className="w-9 text-center text-[14px] tabular-nums" aria-live="polite">
+          {qty}
+        </span>
+        <button type="button" aria-label="Increase quantity" className={qtyButton} disabled={qty >= MAX_QUANTITY} onClick={() => setQty((q) => Math.min(MAX_QUANTITY, q + 1))}>
+          +
+        </button>
+      </div>
+
+
+      {soonSize ? (
+        <div className="mt-6 hidden grid-cols-[1fr_auto] gap-3 md:grid">
+          <a href={notifyHref} target="_blank" rel="noopener noreferrer" className={cn(btnPrimary, "h-[52px] gap-2.5 px-3 text-[12px] tracking-[0.2em]")}>
+            <SocialIcon name="whatsapp" className="h-5 w-5" /> Notify me on WhatsApp
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          {wishlistButton("h-[52px] w-[52px]", "h-5 w-5")}
         </div>
+      ) : (
+      <div className="mt-6 hidden grid-cols-[1fr_1fr_auto] gap-3 md:grid">
+        <button
+          type="button"
+          disabled={!inStock}
+          onClick={() => addToCart({ openBag: true })}
+          className={cn(added ? btnSuccess : btnOutline, "h-[52px] px-3 text-[12px] tracking-[0.2em]")}
+        >
+          {added && <Check className="h-4 w-4" />}
+          {added ? "Added" : sizeError ? "Select a size" : "Add to bag"}
+        </button>
         <button
           type="button"
           disabled={!inStock}
           onClick={buyNow}
-          className={cn(btnPrimary, "badge-fx mt-2.5 hidden h-[52px] w-full text-[12px] tracking-[0.22em] shadow-[0_14px_30px_-16px] shadow-wine/70 md:flex")}
+          className={cn(btnPrimary, "badge-fx h-[52px] px-3 text-[12px] tracking-[0.2em] shadow-[0_14px_30px_-16px] shadow-wine/70")}
         >
           {sizeError ? "Select a size" : "Buy it now"}
         </button>
+        {wishlistButton("h-[52px] w-[52px]", "h-5 w-5")}
+      </div>
+      )}
+
+      <div className="mt-7">
+        <DeliveryCheck />
       </div>
 
-      <p className="mt-4 flex items-center gap-2 text-[12px] leading-snug text-charcoal/80">
-        <Truck className="h-4 w-4 shrink-0 text-terracotta" strokeWidth={1.4} aria-hidden />
-        {DELIVERY_PROMISE}
-      </p>
-      <a
-        href={whatsappHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group mt-3 inline-flex items-center gap-2 self-start text-[12px] leading-snug text-charcoal/80"
-      >
-        <MessageCircle className="h-4 w-4 shrink-0 text-terracotta" strokeWidth={1.4} aria-hidden />
-        <span>
-          Need help choosing?{" "}
-          <span className="underline decoration-charcoal/35 underline-offset-[5px] transition-colors group-hover:text-terracotta group-hover:decoration-terracotta">
-            WhatsApp us
-          </span>
-          <span className="sr-only"> (opens in a new tab)</span>
-        </span>
-      </a>
-
-      {/* Small promises */}
-      <ul className="mt-6 grid grid-cols-3 divide-x divide-border border-y border-border py-4 text-center text-[10px] uppercase leading-snug tracking-[0.14em]">
-        <li className="flex flex-col items-center gap-2 px-2">
-          <MapPin className="h-[18px] w-[18px] text-terracotta" strokeWidth={1.3} /> Ships across India
-        </li>
-        <li className="flex flex-col items-center gap-2 px-2">
-          <RotateCcw className="h-[18px] w-[18px] text-terracotta" strokeWidth={1.3} /> 7-day returns
-        </li>
-        <li className="flex flex-col items-center gap-2 px-2">
-          <ShieldCheck className="h-[18px] w-[18px] text-terracotta" strokeWidth={1.3} /> Secure checkout
-        </li>
-      </ul>
-
-      <div className="mt-6 border-t border-border">
+      <div className="mt-6 border border-border bg-white">
         {accordion.map((item) => (
-          <Disclosure key={item.id} title={item.title} defaultOpen={item.id === accordion[0]?.id}>
+          <Disclosure key={item.id} title={item.title}>
             {item.content}
           </Disclosure>
         ))}
       </div>
 
-      <p className="mt-6 text-[12px] leading-relaxed text-muted">
-        Need help? Call{" "}
-        <a href={`tel:${BRAND.phone.replace(/\s+/g, "")}`} className="text-charcoal underline underline-offset-4 hover:text-terracotta">
-          {BRAND.phone}
-        </a>{" "}
-        or write to{" "}
-        <a href={`mailto:${BRAND.email}`} className="text-charcoal underline underline-offset-4 hover:text-terracotta">
-          {BRAND.email}
-        </a>
-        .
-      </p>
+      <div className="mt-8">
+        <HelpCard productTitle={product.title} />
+      </div>
 
       {/* Mobile sticky bar (keep its height in step with launcherOffset() in ChatWidget) */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-border bg-ivory p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
         {wishlistButton("h-11 w-11 shrink-0", "h-[18px] w-[18px]")}
-        <button
-          type="button"
-          disabled={!inStock}
-          onClick={() => addToCart({ openBag: true })}
-          className={cn(added ? btnSuccess : btnOutline, "h-11 flex-1 px-2")}
-        >
-          {added && <Check className="h-4 w-4" />}
-          {added ? "Added" : "Add to bag"}
-        </button>
-        <button type="button" disabled={!inStock} onClick={buyNow} className={cn(btnPrimary, "badge-fx h-11 flex-[1.25] px-2")}>
-          {sizeError ? "Select a size" : "Buy now"}
-        </button>
+        {soonSize ? (
+          <a href={notifyHref} target="_blank" rel="noopener noreferrer" className={cn(btnPrimary, "h-11 flex-1 gap-2 px-2")}>
+            <SocialIcon name="whatsapp" className="h-[18px] w-[18px]" /> Notify me ({soonSize})
+          </a>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={!inStock}
+              onClick={() => addToCart({ openBag: true })}
+              className={cn(added ? btnSuccess : btnOutline, "h-11 flex-1 px-2")}
+            >
+              {added && <Check className="h-4 w-4" />}
+              {added ? "Added" : "Add to bag"}
+            </button>
+            <button type="button" disabled={!inStock} onClick={buyNow} className={cn(btnPrimary, "badge-fx h-11 flex-[1.25] px-2")}>
+              {sizeError ? "Select a size" : "Buy now"}
+            </button>
+          </>
+        )}
       </div>
 
       <BodyPortal>

@@ -2,24 +2,24 @@
 
 :root {
   /*
-   * TEMPLATE 2 palette: dusty maroon, ivory and beige taken from the DOGRI logo red, muted down.
-   * Nothing bright or poppy. Token names are shared with Template 1 so every page picks it up:
-   *   terracotta = primary dusty maroon (buttons, links, accents)
-   *   wine       = deep maroon bands (footer, dark panels)
+   * TEMPLATE 2 palette: brand red (#a0241e, matched to the reference site) on ivory and beige.
+   * Token names are shared with Template 1 so every page picks it up:
+   *   terracotta = primary red (buttons, links, accents)
+   *   wine       = red bands (announcement bar, footer strip, dark panels)
    *   gold       = antique / muted gold hairlines
-   *   forest     = dusty plum-brown secondary
+   *   forest     = warm brown secondary
    */
   --ivory: #f8f4ee;
   --sand: #ede4d7;
   --beige: #e3d5c2;
   --charcoal: #2e2422;
-  --terracotta: #864047;
-  --terracotta-dark: #6d3239;
-  --rose: #c9a9a2;
+  --terracotta: #a0241e;
+  --terracotta-dark: #861d18;
+  --rose: #d6a3a0;
   --gold: #a88b5e;
   --forest: #5f4b4b;
-  --wine: #4f262b;
-  --wine-deep: #3b1c20;
+  --wine: #a0241e;
+  --wine-deep: #7a1a15;
   --white: #ffffff;
   --muted: #6f6461;
   --border: #e1d5c5;
@@ -58,7 +58,8 @@
   --color-border: var(--border);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-serif: var(--font-display);
+  /* One family site-wide: "font-serif" is kept as a class name but resolves to Lato too. */
+  --font-serif: var(--font-body);
   --font-sans: var(--font-body);
 }
 
@@ -118,8 +119,7 @@
   h3,
   h4,
   .font-serif {
-    font-family: var(--font-display), "Besley", Georgia, "Times New Roman",
-      serif;
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
     font-weight: 400;
     letter-spacing: 0.025em;
     line-height: 1.15;
@@ -282,8 +282,26 @@
     animation: shimmer 1.4s infinite;
   }
 
+  /*
+   * Photo placeholder: a soft light sweeps across the sand box until the photo loads and covers
+   * it (the sweep sits underneath the image, so nothing needs to switch it off).
+   */
+  .img-skeleton {
+    position: relative;
+  }
+  .img-skeleton::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, white 50%, transparent) 50%, transparent 75%);
+    transform: translateX(-100%);
+    animation: shimmer 1.5s ease-in-out infinite;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    .skeleton::after {
+    .skeleton::after,
+    .img-skeleton::before {
       animation: none;
     }
   }
@@ -311,7 +329,7 @@
   .dogri-rich-text h2,
   .dogri-rich-text h3,
   .dogri-rich-text h4 {
-    font-family: var(--font-display), serif;
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
     line-height: 1.25;
     margin-top: 1.4em;
   }
@@ -338,17 +356,16 @@
 
 }
 
-/* Template 2 design language: light Besley titles, small tracked Lato labels, dusty maroon accent. */
+/* Template 2 design language: Lato throughout (titles, labels, body), brand red accent. */
 @layer components {
   .display-title {
-    font-family: var(--font-display), "Besley", Georgia, serif;
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
     font-weight: 400;
     letter-spacing: 0.02em;
     line-height: 1.1;
   }
   .accent {
-    font-family: var(--font-display), "Besley", Georgia, serif;
-    font-style: italic;
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
     font-weight: 400;
     color: var(--terracotta);
   }
@@ -427,8 +444,7 @@
   .craft-body li:last-child { border-bottom: 1px solid color-mix(in srgb, var(--charcoal) 14%, transparent); }
   .craft-body li::before {
     content: counter(craft, decimal-leading-zero);
-    font-family: var(--font-display), serif;
-    font-style: italic;
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
     font-size: 1.35rem;
     line-height: 1.2;
     color: var(--terracotta);
@@ -438,8 +454,8 @@
   .craft-body li p { margin: 0; }
   .craft-body li strong {
     display: block;
-    font-family: var(--font-display), serif;
-    font-weight: 500;
+    font-family: var(--font-body), "Lato", system-ui, sans-serif;
+    font-weight: 700;
     font-size: 1.15rem;
     margin-bottom: 0.2rem;
   }
@@ -457,7 +473,7 @@
 
 /*
  * Hand-block print motifs. Drawn through a CSS mask so they always take the theme colour
- * (--print-color, default dusty maroon) at a whisper of opacity; no image files, no new hexes.
+ * (--print-color, default brand red) at a whisper of opacity; no image files, no new hexes.
  *   .print-booti  : a scattered booti print behind a band (footer, newsletter)
  *   .print-kinari : a thin block-print border strip, like the edge of a printed dupatta
  */
@@ -470,6 +486,7 @@
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     z-index: -1;
     pointer-events: none;
     background-color: var(--print-color, var(--terracotta));
@@ -1038,4 +1055,184 @@
   html.sa-wash [data-tone]:not([data-keep-bg]) {
     background-color: transparent;
   }
+}
+
+/*
+ * Frame behind the footer panel and the product "Need any help?" card: warm sand with the
+ * hand-block booti print in faint brand red (the .print-booti mask), so the ivory panel sits on
+ * printed cloth rather than loud stripes.
+ */
+@layer components {
+  .print-frame {
+    background-color: var(--sand);
+    --print-opacity: 0.11;
+  }
+  /*
+   * Inset (soft neumorphic) panel: looks pressed into the printed frame. The shadows sit on an
+   * overlay above the panel's columns, so the red contact column is shaded too.
+   */
+  .inset-panel {
+    position: relative;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.7),
+      0 -1px 0 rgb(120 90 70 / 0.12);
+  }
+  .inset-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    /* Depth comes from the shade top-left; the light edge is kept faint so it never washes
+       over the red contact column (full width on phones). */
+    box-shadow:
+      inset 9px 9px 20px rgb(70 40 28 / 0.26),
+      inset -2px -2px 6px rgb(255 255 255 / 0.18),
+      inset 0 0 0 1px rgb(120 90 70 / 0.1);
+  }
+  /*
+   * Inset card (footer promises): pressed into the block-printed frame like the main panel,
+   * soft dark shading top-left and a light edge bottom-right; it sinks a little deeper on hover.
+   */
+  .inset-card {
+    background: color-mix(in srgb, var(--sand) 55%, var(--ivory));
+    box-shadow:
+      inset 6px 6px 14px rgb(96 66 46 / 0.2),
+      inset -6px -6px 14px rgb(255 255 255 / 0.85),
+      0 1px 0 rgb(255 255 255 / 0.7);
+    transition: box-shadow 0.35s ease, background-color 0.35s ease;
+  }
+  .inset-card:hover {
+    box-shadow:
+      inset 9px 9px 18px rgb(96 66 46 / 0.26),
+      inset -9px -9px 18px rgb(255 255 255 / 0.9),
+      0 1px 0 rgb(255 255 255 / 0.7);
+  }
+  /* Softer variant for small cards (and a red top): no bright highlight washing the colour. */
+  .inset-panel--soft::after {
+    box-shadow:
+      inset 5px 5px 12px rgb(60 30 20 / 0.28),
+      inset -2px -2px 5px rgb(255 255 255 / 0.12),
+      inset 0 0 0 1px rgb(120 90 70 / 0.1);
+  }
+}
+
+/*
+ * FORM ERRORS: any field marked aria-invalid="true" (code-validated forms) or data-invalid="true"
+ * (set by FormErrorFx when the browser blocks a submit) turns red with a soft red wash, and
+ * revealFieldError() (src/lib/field-error.ts) scrolls to it, focuses it and shakes it (or its
+ * [data-field] wrapper) once. "Reduce motion" keeps the colour but drops the shake.
+ */
+@layer components {
+  input[aria-invalid="true"],
+  select[aria-invalid="true"],
+  textarea[aria-invalid="true"],
+  input[data-invalid="true"],
+  select[data-invalid="true"],
+  textarea[data-invalid="true"] {
+    border-color: var(--terracotta) !important;
+    background-color: color-mix(in srgb, var(--terracotta) 5%, white) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--terracotta) 16%, transparent) !important;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+  }
+  .field-shake {
+    animation: attention-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+}
+
+/*
+ * BOOTI MEDALLION (footer): the five-petal booti turns slowly, its gold centre breathes, and
+ * hovering the medallion opens the petals outwards and lifts it a touch. The global
+ * reduce-motion rule stops the loops.
+ */
+@layer components {
+  .booti-spin {
+    transform-origin: 50px 48px;
+    animation: booti-spin 22s linear infinite;
+  }
+  .booti-petal {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .booti-core {
+    transform-origin: 50px 48px;
+    animation: booti-breathe 3.6s ease-in-out infinite;
+  }
+  .booti-medallion {
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s;
+  }
+  .booti-medallion:hover {
+    transform: translateY(-50%) scale(1.06);
+  }
+  .booti-medallion:hover .booti-petal {
+    transform: translate(var(--dx), var(--dy));
+  }
+  .booti-medallion:hover .booti-spin {
+    animation-duration: 8s;
+  }
+}
+@keyframes booti-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes booti-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.85; }
+}
+
+/* Little rewards: the heart pops when saved, header count badges bounce when they change. */
+@layer components {
+  .heart-pop {
+    animation: heart-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .count-bump {
+    animation: count-bump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.4); }
+  65% { transform: scale(0.88); }
+  100% { transform: scale(1); }
+}
+@keyframes count-bump {
+  0% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-5px) scale(1.25); }
+  55% { transform: translateY(1px) scale(0.92); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* Small bootis drifting around the empty-screen illustration. */
+@layer components {
+  .booti-float {
+    animation: booti-float 4.5s ease-in-out infinite;
+  }
+  .booti-float--late {
+    animation-delay: -2.2s;
+  }
+}
+@keyframes booti-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(24deg); }
+}
+
+/*
+ * Text fields: focus is a calm dark border with a soft halo, not the red keyboard ring, so a
+ * focused field never looks like an error (red is kept for aria-invalid / data-invalid only).
+ * Number fields drop the browser's tiny spin arrows.
+ */
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--charcoal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--charcoal) 9%, transparent);
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }

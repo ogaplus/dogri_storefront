@@ -234,7 +234,7 @@ export function CollectionListingClient({
     cells.splice(
       Math.min(BANNER_AFTER, cells.length),
       0,
-      <div key="listing-banner" className="animate-fade-in col-span-2 row-start-2 flex md:col-span-2 xl:col-span-2">
+      <div key="listing-banner" className="animate-fade-in col-span-2 row-start-2 flex">
         <ListingBanner banner={banner} currentPath={pathname} />
       </div>
     );
@@ -315,7 +315,7 @@ export function CollectionListingClient({
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[230px_1fr]">
         <aside className="hidden max-h-[calc(100vh-9rem)] self-start overflow-y-auto pr-3 lg:sticky lg:top-32 lg:block">
           {filterPanel(true)}
         </aside>
@@ -333,7 +333,7 @@ export function CollectionListingClient({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 md:grid-cols-3 lg:gap-x-[22px] lg:gap-y-10 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-x-1 gap-y-7 md:grid-cols-3 md:gap-x-1.5 lg:gap-y-9 2xl:grid-cols-4">
                 {cells}
               </div>
               {products.length < total && (
@@ -363,7 +363,7 @@ export function CollectionListingClient({
       </div>
 
       {/* Mobile: sticky Filter | Sort bar at the bottom of the screen */}
-      <div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-border bg-ivory pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-2 border-t border-border bg-ivory md:bottom-0 md:pb-[env(safe-area-inset-bottom)] lg:hidden">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}

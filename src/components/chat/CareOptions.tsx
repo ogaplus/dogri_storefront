@@ -24,14 +24,14 @@ interface RowProps {
 
 function OptionRow({ icon, title, hint, primary, href, external, onClick }: RowProps) {
   const className = cn(
-    "group flex w-full items-center gap-3 border px-3.5 py-3 text-left transition-colors",
+    "group flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors",
     primary
       ? "border-terracotta bg-terracotta text-ivory hover:bg-terracotta-dark"
       : "border-border bg-white text-charcoal hover:border-terracotta"
   );
   const body = (
     <>
-      <span className={cn("grid h-10 w-10 shrink-0 place-items-center", primary ? "bg-ivory/15" : "bg-sand text-terracotta")}>
+      <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full", primary ? "bg-ivory/15" : "bg-sand text-terracotta")}>
         {icon}
       </span>
       <span className="min-w-0 flex-1">

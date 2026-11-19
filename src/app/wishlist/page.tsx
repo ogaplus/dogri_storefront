@@ -6,14 +6,17 @@ import { useState } from "react";
 import { EmptyPanel, PageHeading, btnPrimary } from "@/components/commerce/ui";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { useProductLines } from "@/lib/dogri/use-product-lines";
-import { cn, formatPrice } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { cartItemId, useCartStore } from "@/store/cart-store";
 import { useWishlistStore } from "@/store/wishlist-store";
 import { useUIStore } from "@/store/ui-store";
 import type { SizeCode } from "@/types";
 import { useHydrated } from "@/lib/use-hydrated";
+import { useFormatPrice } from "@/lib/use-price";
+import { SuggestedProducts } from "@/components/product/SuggestedProducts";
 
 export default function WishlistPage() {
+  const formatPrice = useFormatPrice();
   const items = useWishlistStore((s) => s.items);
   const removeItem = useWishlistStore((s) => s.removeItem);
   const storeReady = useWishlistStore((s) => s.hydrated);
@@ -36,12 +39,14 @@ export default function WishlistPage() {
     return (
       <div className="container-premium py-10">
         <EmptyPanel
-          icon={<Heart className="h-11 w-11" strokeWidth={1.1} />}
+          icon={<Heart className="h-9 w-9" strokeWidth={1.2} />}
           title="Your wishlist is empty"
-          text="Save pieces you love and revisit them anytime."
+          text="Tap the heart on any piece you love and it will wait for you here."
           href="/collections/all"
-          label="Continue Shopping"
-        />
+          label="Discover the collection"
+        >
+          <SuggestedProducts title="Pieces to fall for" />
+        </EmptyPanel>
       </div>
     );
   }
@@ -52,7 +57,7 @@ export default function WishlistPage() {
         {items.length} {items.length === 1 ? "item" : "items"}
       </PageHeading>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-4 lg:grid-cols-4 lg:gap-x-[22px]">
+      <div className="grid grid-cols-2 gap-x-1 gap-y-9 md:gap-x-1.5 lg:grid-cols-4">
         {items.map((item) => {
           const line = lines.find((l) => l.handle === item.handle);
           const available = line?.options.filter((o) => o.availability === "In Stock") ?? [];
@@ -61,7 +66,7 @@ export default function WishlistPage() {
 
           return (
             <article key={item.handle} className="flex flex-col">
-              <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+              <div className="relative aspect-[4/5] img-skeleton overflow-hidden bg-sand">
                 <Link href={`/products/${item.handle}`} aria-label={item.title} className="relative block h-full w-full">
                   {(line?.image ?? item.image) && (
                     <StoreImage

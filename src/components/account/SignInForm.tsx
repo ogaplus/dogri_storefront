@@ -5,6 +5,7 @@ import { btnPrimary, fieldInput, fieldLabel } from "@/components/commerce/ui";
 import { ApiError, api } from "@/lib/account-api";
 import { useAccountStore } from "@/store/account-store";
 import type { Customer } from "@/types/account";
+import { revealFieldError } from "@/lib/field-error";
 
 const RESEND_SECONDS = 60;
 
@@ -29,6 +30,7 @@ export function SignInForm({
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -46,6 +48,7 @@ export function SignInForm({
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't send the code. Please try again.");
+      requestAnimationFrame(() => revealFieldError(emailRef.current));
     } finally {
       setBusy(false);
     }
@@ -64,6 +67,7 @@ export function SignInForm({
       onSignedIn?.(data.customer);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "That code isn't right. Please try again.");
+      requestAnimationFrame(() => revealFieldError(codeRef.current));
     } finally {
       setBusy(false);
     }
@@ -85,11 +89,16 @@ export function SignInForm({
           <label className="block">
             <span className={fieldLabel}>Email</span>
             <input
+              ref={emailRef}
               type="email"
               required
               autoComplete="email"
+              aria-invalid={error ? true : undefined}
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(null);
+              }}
               placeholder="you@example.com"
               className={fieldInput}
             />
@@ -134,8 +143,12 @@ export function SignInForm({
               pattern="[0-9]{6}"
               maxLength={6}
               required
+              aria-invalid={error ? true : undefined}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/\D/g, ""));
+                if (error) setError(null);
+              }}
               className="w-full border border-border bg-white px-3 py-3 text-[20px] tracking-[0.5em] outline-none transition-colors focus:border-terracotta"
             />
           </label>

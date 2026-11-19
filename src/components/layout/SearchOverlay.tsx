@@ -10,11 +10,12 @@ import { ProductThumb } from "@/components/search/ProductThumb";
 import { SearchDiscover } from "@/components/search/SearchDiscover";
 import { useSearchDiscover } from "@/components/search/use-search-discover";
 import { fetchCards } from "@/lib/dogri/use-product-lines";
-import { formatPrice } from "@/lib/utils";
 import { useUIStore } from "@/store/ui-store";
 import type { ProductCard } from "@/types";
+import { useFormatPrice } from "@/lib/use-price";
 
 export function SearchOverlay() {
+  const formatPrice = useFormatPrice();
   const open = useUIStore((s) => s.searchOpen);
   const setOpen = useUIStore((s) => s.setSearchOpen);
   const [query, setQuery] = useState("");
@@ -144,7 +145,7 @@ export function SearchOverlay() {
                           onClick={() => setOpen(false)}
                           className="group block"
                         >
-                          <div className="relative aspect-[3/4] overflow-hidden bg-sand">
+                          <div className="relative aspect-[3/4] img-skeleton overflow-hidden bg-sand">
                             <ProductThumb
                               image={product.image}
                               title={product.title}
