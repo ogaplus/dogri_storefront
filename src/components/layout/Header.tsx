@@ -1,8 +1,9 @@
 "use client";
 
+import { AccountMenu } from "@/components/layout/AccountMenu";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Heart, Menu, Search, ShoppingBag, User } from "lucide-react";
+import { ChevronDown, Heart, Menu, Search, ShoppingBag } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -261,9 +262,9 @@ export function Header({
 
           <div className="-mr-2 flex items-center justify-end lg:mr-0">
             <CurrencySwitcher className="mr-1 hidden md:block" />
-            <Link href="/account" aria-label="Account" className={cn(iconButton, "hidden md:grid")}>
-              <User {...iconProps} />
-            </Link>
+            <div className="hidden md:block">
+              <AccountMenu className={iconButton} iconProps={iconProps} />
+            </div>
             <Link href="/wishlist" aria-label={wishlistLabel} className={iconButton}>
               <Heart {...iconProps} />
               <Count value={savedCount} animate={countsLive} />
@@ -449,9 +450,9 @@ export function Header({
               <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className={compactButton}>
                 <Search {...iconProps} />
               </button>
-              <Link href="/account" aria-label="Account" className={cn(compactButton, "hidden xl:grid")}>
-                <User {...iconProps} />
-              </Link>
+              <div className="hidden xl:block">
+                <AccountMenu className={compactButton} iconProps={iconProps} />
+              </div>
               <Link href="/wishlist" aria-label={wishlistLabel} className={cn(compactButton, "hidden xl:grid")}>
                 <Heart {...iconProps} />
                 <Count value={savedCount} animate={countsLive} />

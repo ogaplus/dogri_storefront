@@ -1,5 +1,6 @@
 "use client";
 
+import { setName, sizeLabel, splitSize, useSizeOptions } from "@/lib/sizes";
 import Link from "next/link";
 import { Check, ChevronDown, CircleAlert, Clock3, Heart, Ruler } from "lucide-react";
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -12,10 +13,12 @@ import {
   optionBoxIdle,
   optionBoxOff,
   optionBoxOn,
+  optionNote,
   optionLabel,
   textAction,
 } from "@/components/commerce/ui";
 import { BodyPortal } from "@/components/product/BodyPortal";
+import { NotifyMe } from "@/components/product/NotifyMe";
 import { SizeGuideContent } from "@/components/product/SizeGuide";
 import { AskQuestion, DeliveryCheck, HelpCard, ShareRow } from "@/components/product/ProductExtras";
 import { Stars } from "@/components/product/ProductReviews";
@@ -44,6 +47,7 @@ import { useIsWishlisted, useWishlistStore } from "@/store/wishlist-store";
 import { useUIStore } from "@/store/ui-store";
 import type { ProductDetail, ProductOption, SizeCode } from "@/types";
 import { useFormatPrice } from "@/lib/use-price";
+import { useIsInternational, useListingPrice, useShipsToVisitor } from "@/lib/use-international";
 
 /** One accordion row: tracked caps title with a plus / minus, content grows smoothly. */
 function Disclosure({
@@ -114,6 +118,9 @@ export function ProductDetailsClient({
   rating: { average: number; count: number } | null;
 }) {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
+  const shipsToVisitor = useShipsToVisitor();
+  const international = useIsInternational();
   const [options, setOptions] = useState<ProductOption[]>(product.options);
   // A product sold in one size only needs no choice.
   const [size, setSize] = useState<SizeCode | null>(() => {
@@ -133,7 +140,19 @@ export function ProductDetailsClient({
   // Set options (other combinations, sizes 3XL-5XL): shown and selectable. Other combinations go in
   // the bag as demo lines; only the complete suit can be ordered until the Store API sells the rest.
   const [previewParam, setPreviewParam] = useState<string | null>(null);
-  const preview = isSetPreview(previewParam);
+  // Real set combinations from the Store ("M/no-dupatta"); when a product has them, the sample
+  // set preview is not used.
+  const realSets = useMemo(
+    () => [...new Set(options.map((o) => splitSize(o.code).set).filter(Boolean))],
+    [options]
+  );
+  const [setCode, setSetCode] = useState("");
+  const sizeNames = useSizeOptions();
+  const shownOptions = useMemo(
+    () => options.filter((o) => splitSize(o.code).set === setCode),
+    [options, setCode]
+  );
+  const preview = isSetPreview(previewParam) && realSets.length === 0;
   const [choice, setChoice] = useState<SetChoice>({});
   const uid = useId();
   const router = useRouter();
@@ -171,7 +190,7 @@ export function ProductDetailsClient({
   }, [product.handle]);
 
   const info = categoryInfo(product.attributes.category);
-  const slots = sizeSlots(options, preview);
+  const slots = sizeSlots(shownOptions, preview);
   // Piece groups ("With / Without Dupatta").
   const pieces = preview && info ? info.pieces : [];
   const activeChoice: SetChoice = preview ? choice : {};
@@ -187,7 +206,9 @@ export function ProductDetailsClient({
   const completePrice = selected?.price ?? product.priceFrom;
   const price = orderable ? completePrice : setPrice(completePrice, info, activeChoice);
   const compareAt = orderable ? (selected ? selected.compareAtPrice : product.compareAtPriceFrom) : null;
-  const discount = discountPercent(price, compareAt);
+  // Outside India the complete suit shows its outside-India price (no "was" price).
+  const shownPrice = orderable ? listingPrice(product.handle, price) : price;
+  const discount = shownPrice === price ? discountPercent(price, compareAt) : 0;
   const sizeCodes = options.map((o) => o.code);
   const notifyHref = soonSize
     ? whatsappChatHref(
@@ -208,7 +229,7 @@ export function ProductDetailsClient({
     const combo = orderable
       ? null
       : { key: setKey(info, activeChoice) ?? "set", label: setLabel(info, activeChoice), choice: activeChoice, price };
-    const result = addItem({ product, option: selected, quantity: qty, set: combo });
+    const result = addItem({ product, option: selected, quantity: qty, set: combo, allOptions: options });
     setSizeError(false);
     setNotice(
       result.capped
@@ -253,6 +274,9 @@ export function ProductDetailsClient({
               : ""
           }.`
         : "Shipping is calculated at checkout based on your delivery state.";
+  const shippingNote = international
+    ? "Shipping outside India is calculated at checkout by country."
+    : shippingText;
 
   const accordion = [
     (product.description.html || details.length > 0 || highlights.length > 0) && {
@@ -301,7 +325,7 @@ export function ProductDetailsClient({
       title: "Shipping & COD",
       content: (
         <div className="space-y-2">
-          <p>{shippingText}</p>
+          <p>{shippingNote}</p>
           <p>We ship worldwide from Jaipur. Cash on delivery is available on orders across India.</p>
           {shippingPageHref && (
             <Link href={shippingPageHref} className="inline-block underline underline-offset-4 hover:text-terracotta">
@@ -407,7 +431,7 @@ export function ProductDetailsClient({
           {!selected && prices.length > 1 ? (
             <span className="mr-2 text-[11px] font-normal uppercase tracking-[0.16em] text-muted">From</span>
           ) : null}
-          {formatPrice(price)}
+          {formatPrice(shownPrice)}
         </span>
         {discount > 0 && compareAt && (
           <>
@@ -417,6 +441,11 @@ export function ProductDetailsClient({
         )}
       </div>
       <p className="mt-1 text-[12px] text-muted">Tax included. Shipping calculated at checkout.</p>
+      {!shipsToVisitor(product.handle) && (
+        <p className="mt-2 border-l-2 border-terracotta bg-terracotta/[0.05] px-3 py-2 text-[12.5px] font-semibold text-terracotta">
+          Ships within India only. This piece can&apos;t be delivered outside India.
+        </p>
+      )}
 
       <div className="my-6 h-px bg-gradient-to-r from-terracotta/45 via-gold/40 to-transparent" />
 
@@ -435,7 +464,7 @@ export function ProductDetailsClient({
         <div className="mb-3 flex items-center justify-between gap-4">
           <p className={optionLabel}>
             <span id={`${uid}-size`}>{info?.mainPiece ?? "Size"}</span>
-            {selected ? <span className="ml-2 normal-case tracking-normal text-charcoal">{selected.code}</span> : null}
+            {selected ? <span className="ml-2 normal-case tracking-normal text-charcoal">{sizeLabel(selected.code, sizeNames)}</span> : null}
           </p>
           <button
             type="button"
@@ -491,7 +520,7 @@ export function ProductDetailsClient({
                 role="radio"
                 aria-checked={on}
                 disabled={unavailable}
-                aria-label={`${option.code}${unavailable ? " (sold out)" : ""}`}
+                aria-label={`${splitSize(option.code).size}${unavailable ? " (sold out)" : ""}`}
                 onClick={() => {
                   setSize(option.code);
                   setSoonSize(null);
@@ -504,7 +533,7 @@ export function ProductDetailsClient({
                   sizeError && !unavailable && !on && "attention-ring border-terracotta"
                 )}
               >
-                {option.code}
+                {splitSize(option.code).size}
               </button>
             );
           })}
@@ -528,7 +557,51 @@ export function ProductDetailsClient({
             </span>
           </p>
         )}
+        <NotifyMe
+          handle={product.handle}
+          soldOutSizes={options.filter((o) => o.availability === "Sold Out").map((o) => o.code)}
+        />
       </div>
+
+      {realSets.length > 0 && (
+        <div className="mb-6">
+          <p id={`${uid}-set`} className={cn(optionLabel, "mb-3")}>
+            Set
+          </p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby={`${uid}-set`}>
+            {["", ...realSets].map((code) => {
+              const on = setCode === code;
+              const from = options
+                .filter((o) => splitSize(o.code).set === code)
+                .reduce<number | null>((min, o) => (min === null || o.price < min ? o.price : min), null);
+              return (
+                <button
+                  key={code || "complete"}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => {
+                    setSetCode(code);
+                    if (size) {
+                      const base = splitSize(size).size;
+                      const key = code ? `${base}/${code}` : base;
+                      setSize(options.some((o) => o.code === key && o.availability === "In Stock") ? key : null);
+                    }
+                  }}
+                  className={cn(
+                    optionBox,
+                    "flex min-h-11 min-w-[8.5rem] flex-col items-center justify-center px-4 py-1.5",
+                    on ? optionBoxOn : optionBoxIdle
+                  )}
+                >
+                  <span>{setName(code, sizeNames)}</span>
+                  {from !== null && <span className={optionNote}>from {formatPrice(from)}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* One group per optional piece. Default is every piece (the complete suit). */}
       {pieces.map(({ piece, name }) => {

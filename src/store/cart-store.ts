@@ -28,9 +28,13 @@ interface CartState {
     quantity?: number;
     /** Demo only: a set combination (see CartItem.set) and its sample price. */
     set?: { key: string; label: string; choice: SetChoice; price: number } | null;
+    /** All the product's options, so the bag can offer a size change. */
+    allOptions?: ProductOption[];
   }) => AddResult;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
+  /** Switch a line to another size / set of the same product (price follows the new size). */
+  changeSize: (id: string, code: SizeCode) => void;
   /** Refresh display prices and availability from the latest product data. */
   syncLines: (lines: ProductLine[]) => void;
   /** Clear the price-change / sold-out notes after the shopper has seen them. */
@@ -85,7 +89,7 @@ export const useCartStore = create<CartState>()(
       setGiftWrap: (value) => set({ giftWrap: value }),
       hydrated: false,
       setHydrated: (value) => set({ hydrated: value }),
-      addItem: ({ product, option, quantity = 1, set: combo = null }) => {
+      addItem: ({ product, option, quantity = 1, set: combo = null, allOptions }) => {
         const id = cartItemId(product.handle, option.code, combo?.key);
         const price = combo ? combo.price : option.price;
         const compareAtPrice = combo ? null : option.compareAtPrice;
@@ -104,6 +108,7 @@ export const useCartStore = create<CartState>()(
                       price,
                       compareAtPrice,
                       availability: option.availability,
+                      options: allOptions ?? item.options,
                     }
                   : item
               ),
@@ -120,6 +125,7 @@ export const useCartStore = create<CartState>()(
             compareAtPrice,
             availability: option.availability,
             set: lineSet,
+            options: allOptions,
           };
           return { items: [...state.items, item] };
         });
@@ -142,6 +148,28 @@ export const useCartStore = create<CartState>()(
                 )
           )
         ),
+      changeSize: (id, code) =>
+        set((state) => {
+          const line = state.items.find((item) => item.id === id);
+          const option = line?.options?.find((o) => o.code === code);
+          if (!line || !option || line.set || code === line.size) return state;
+          const nextId = cartItemId(line.handle, code);
+          const merged = state.items.find((item) => item.id === nextId);
+          const updated: CartItem = {
+            ...line,
+            id: nextId,
+            size: code,
+            price: option.price,
+            compareAtPrice: option.compareAtPrice,
+            availability: option.availability,
+            quantity: Math.min((merged?.quantity ?? 0) + line.quantity, MAX_QUANTITY),
+            notice: null,
+          };
+          return withItems(
+            state,
+            state.items.filter((item) => item.id !== nextId).map((item) => (item.id === id ? updated : item))
+          );
+        }),
       syncLines: (lines) =>
         set((state) => {
           const byHandle = new Map(lines.map((line) => [line.handle, line]));
@@ -163,6 +191,12 @@ export const useCartStore = create<CartState>()(
               const nowSoldOut = option.availability === "Sold Out" && item.availability !== "Sold Out";
               return {
                 ...item,
+                options: line.options.map((o) => ({
+                  code: o.code,
+                  price: o.price,
+                  compareAtPrice: o.compareAtPrice,
+                  availability: o.availability,
+                })),
                 title: line.title,
                 image: line.image,
                 price,

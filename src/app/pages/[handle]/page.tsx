@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ContactForm } from "@/components/pages/ContactForm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Mail, Phone } from "lucide-react";
@@ -9,6 +10,7 @@ import { getPage, getPages } from "@/lib/dogri/catalog";
 import { isHandle } from "@/lib/dogri/links";
 import type { PageDetail } from "@/lib/dogri/types";
 import { BRAND } from "@/lib/constants";
+import { OG_BASE } from "@/lib/site";
 
 interface PageProps {
   params: Promise<{ handle: string }>;
@@ -21,12 +23,20 @@ async function loadPage(params: PageProps["params"]) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const page = await loadPage(params);
-  if (!page) return { title: "Page Not Found" };
+  if (!page) return { title: "Page Not Found", robots: { index: false } };
+  const description = page.seo.description || `${page.title} at ${BRAND.name}, ethnic wear from Jaipur.`;
+  const url = `/pages/${page.handle}`;
   return {
     title: page.seo.title,
-    description: page.seo.description || undefined,
-    alternates: { canonical: `/pages/${page.handle}` },
-    openGraph: { images: page.seo.image ? [page.seo.image.url] : [] },
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      ...OG_BASE,
+      title: page.seo.title,
+      description,
+      url,
+      ...(page.seo.image ? { images: [page.seo.image.url] } : {}),
+    },
   };
 }
 
@@ -91,7 +101,8 @@ export default async function ContentPage({ params }: PageProps) {
     const { html, toc } = textBody(page);
     const others = (await getPages().catch(() => [])).filter((p) => p.handle !== page.handle);
     const tel = `tel:${BRAND.phone.replace(/\s+/g, "")}`;
-    const hasToc = toc.length > 1;
+    const isContact = page.handle === "contact-us" || page.handle === "contact";
+    const hasToc = toc.length > 1 && !isContact;
 
     return (
       <div className="container-premium pb-20 pt-6 md:pb-28 md:pt-10">
@@ -100,9 +111,11 @@ export default async function ContentPage({ params }: PageProps) {
 
         <div
           className={
-            hasToc
-              ? "grid grid-cols-1 gap-12 border-t border-border pt-12 lg:grid-cols-[200px_minmax(0,720px)] lg:justify-center xl:gap-24"
-              : "border-t border-border pt-12"
+            isContact
+              ? "grid grid-cols-1 items-start gap-12 border-t border-border pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)] xl:gap-20"
+              : hasToc
+                ? "grid grid-cols-1 gap-12 border-t border-border pt-12 lg:grid-cols-[200px_minmax(0,720px)] lg:justify-center xl:gap-24"
+                : "border-t border-border pt-12"
           }
         >
           {/* On this page */}
@@ -120,10 +133,11 @@ export default async function ContentPage({ params }: PageProps) {
               "dogri-rich-text page-text text-[14.5px] leading-[1.9] tracking-[0.02em] text-charcoal/85 md:text-[15px] " +
               "[&>:first-child]:mt-0 [&_h2]:mt-12 [&_h2]:text-[clamp(1.2rem,1.05rem+0.5vw,1.5rem)] [&_h2]:leading-snug " +
               "[&_h3]:text-[1.1rem] [&_a]:text-terracotta [&_a]:decoration-terracotta/40 " +
-              (hasToc ? "max-w-[720px]" : "mx-auto max-w-[720px]")
+              (hasToc || isContact ? "max-w-[720px]" : "mx-auto max-w-[720px]")
             }
             dangerouslySetInnerHTML={{ __html: html }}
           />
+          {isContact && <ContactForm />}
         </div>
 
         {/* Help */}

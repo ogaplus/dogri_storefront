@@ -23,7 +23,7 @@ function haystack(product: ProductCard): string {
 }
 
 function sizeOrder(sizes: string[]): string[] {
-  return [...sizes].sort((a, b) => SIZE_CODES.indexOf(a as SizeCode) - SIZE_CODES.indexOf(b as SizeCode));
+  return [...sizes].sort((a, b) => (SIZE_CODES as readonly string[]).indexOf(a) - (SIZE_CODES as readonly string[]).indexOf(b));
 }
 
 export interface FoundProducts {
@@ -184,7 +184,7 @@ export async function getProductFacts(handle: string): Promise<ProductFacts | nu
   }
 
   const options = [...detail.options]
-    .sort((a, b) => SIZE_CODES.indexOf(a.code) - SIZE_CODES.indexOf(b.code))
+    .sort((a, b) => (SIZE_CODES as readonly string[]).indexOf(a.code) - (SIZE_CODES as readonly string[]).indexOf(b.code))
     .map((o) => ({
       size: o.code,
       price: o.price,

@@ -28,6 +28,7 @@ import type { PublicBanner } from "@/lib/dogri/types";
 import type { SizeCode } from "@/types";
 import { cn, formatPrice } from "@/lib/utils";
 import type { ProductCard as ProductCardData } from "@/types";
+import { Spinner } from "@/components/ui/Loader";
 
 type ListFilterKey = "category" | "fabric" | "colour";
 
@@ -353,7 +354,13 @@ export function CollectionListingClient({
                     onClick={() => navigate({ ...state, page: state.page + 1 })}
                     className={cn(btnOutline, "mt-1 h-11 px-10")}
                   >
-                    {pending ? "Loading…" : "Load More"}
+                    {pending ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Spinner /> Loading
+                      </span>
+                    ) : (
+                      "Load More"
+                    )}
                   </button>
                 </div>
               )}

@@ -6,10 +6,12 @@ import { textAction } from "@/components/commerce/ui";
 import { cn } from "@/lib/utils";
 import type { ProductCard } from "@/types";
 import { useFormatPrice } from "@/lib/use-price";
+import { useListingPrice } from "@/lib/use-international";
 
 /** "Pair it with": a swipeable row of real pieces that go with the bag. Sizes are picked on the product page. */
 export function PairItWith({ items, onNavigate }: { items: ProductCard[]; onNavigate: () => void }) {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="pair-it-with" className="border-t border-border pb-6 pt-5">
@@ -39,7 +41,7 @@ export function PairItWith({ items, onNavigate }: { items: ProductCard[]; onNavi
               <span className="mt-2.5 line-clamp-2 text-[10.5px] uppercase leading-snug tracking-[0.12em] transition-colors group-hover:text-terracotta">
                 {product.title}
               </span>
-              <span className="mt-1 block text-[11.5px] text-muted">From {formatPrice(product.priceFrom)}</span>
+              <span className="mt-1 block text-[11.5px] text-muted">From {formatPrice(listingPrice(product.handle, product.priceFrom))}</span>
               <span className={cn(textAction, "mt-2 inline-block")}>View</span>
             </Link>
           </li>

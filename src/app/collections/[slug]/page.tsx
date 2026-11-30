@@ -20,6 +20,8 @@ import {
 } from "@/lib/dogri/listing";
 import { categoryTiles } from "@/lib/dogri/menu";
 import type { PublicImage } from "@/types";
+import { BRAND } from "@/lib/constants";
+import { OG_BASE, clip, plainText } from "@/lib/site";
 
 /** `/collections/all` lists every published product ("Shop all"). */
 const ALL_HANDLE = "all";
@@ -62,11 +64,24 @@ async function loadHeader(slug: string): Promise<ListingHeader | null> {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const header = await loadHeader(slug);
-  if (!header) return { title: "Collection Not Found" };
+  if (!header) return { title: "Collection Not Found", robots: { index: false } };
+  // Studio's SEO description, else the collection's own text, else a generated line.
+  const description =
+    header.seoDescription ||
+    clip(plainText(header.descriptionHtml)) ||
+    `Shop ${header.title} at ${BRAND.name}: kurta sets and ethnic wear from Jaipur, delivered across India.`;
+  const url = `/collections/${slug}`;
   return {
     title: header.seoTitle,
-    description: header.seoDescription || undefined,
-    alternates: { canonical: `/collections/${slug}` },
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      ...OG_BASE,
+      title: header.seoTitle,
+      description,
+      url,
+      ...(header.image ? { images: [{ url: header.image.url, alt: header.image.alt || header.title }] } : {}),
+    },
   };
 }
 

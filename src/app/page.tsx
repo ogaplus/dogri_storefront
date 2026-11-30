@@ -20,15 +20,63 @@ import { spreadLookalikes } from "@/lib/spread";
 import type { CollectionCard, HeroSection } from "@/lib/dogri/types";
 import { BRAND } from "@/lib/constants";
 import { homepageReviews } from "@/lib/reviews";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { OG_BASE, absoluteUrl, siteUrl } from "@/lib/site";
 import type { ProductCard } from "@/types";
 
 export async function generateMetadata(): Promise<Metadata> {
   const homepage = await getHomepage().catch(() => null);
-  if (!homepage) return {};
+  const seo = homepage?.seo;
+  // Studio's SEO title only when someone actually set one (it falls back to the page title "Home").
+  const customTitle = seo?.title && seo.title !== homepage?.title ? seo.title : null;
+  const description = seo?.description || BRAND.description;
   return {
-    description: homepage.seo.description || undefined,
-    openGraph: { images: homepage.seo.image ? [homepage.seo.image.url] : [] },
+    ...(customTitle ? { title: { absolute: customTitle } } : {}),
+    description,
+    alternates: { canonical: "/" },
+    openGraph: {
+      ...OG_BASE,
+      url: "/",
+      description,
+      ...(seo?.image ? { images: [seo.image.url] } : {}),
+    },
   };
+}
+
+/** Who the shop is, for search engines' brand panel (name, logo, contact, address). */
+function storeJsonLd() {
+  const url = siteUrl();
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "OnlineStore",
+      "@id": `${url}/#store`,
+      name: BRAND.name,
+      url,
+      logo: absoluteUrl(BRAND.logo.src),
+      description: BRAND.description,
+      email: BRAND.email,
+      telephone: BRAND.phone,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "F-50/51, Nandpuri, F-Colony, Near Mangal Manch, Bais Godam",
+        addressLocality: "Jaipur",
+        addressRegion: "Rajasthan",
+        postalCode: "302006",
+        addressCountry: "IN",
+      },
+      ...(BRAND.socials.length > 0 ? { sameAs: BRAND.socials.map((s) => s.href) } : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${url}/#website`,
+      name: BRAND.name,
+      url,
+      inLanguage: "en-IN",
+      publisher: { "@id": `${url}/#store` },
+    },
+  ];
 }
 
 const inStock = (p: ProductCard) => p.availability === "In Stock" && p.image !== null;
@@ -104,7 +152,8 @@ export default async function HomePage() {
 
   return (
     <>
-      <h1 className="sr-only">{BRAND.name}</h1>
+      <JsonLd data={storeJsonLd()} />
+      <h1 className="sr-only">{BRAND.name}: kurta sets and ethnic wear from Jaipur</h1>
       <IntroCurtain />
       <ScrollFx />
       {slides.length > 0 && <HeroSlideshow slides={slides} />}

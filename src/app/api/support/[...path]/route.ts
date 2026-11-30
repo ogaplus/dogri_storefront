@@ -39,6 +39,17 @@ const sourcePath = z
   .regex(/^\/[A-Za-z0-9\-._~/%]*$/);
 
 const schemas = {
+  contact: z.object({
+    name: z.string().trim().min(1, "Enter your name.").max(80),
+    email,
+    phone: z.string().trim().max(20).optional(),
+    topic: z.enum(["order", "product", "sizing", "bulk", "feedback", "other"]).optional(),
+    orderNumber: z.string().trim().max(20).optional(),
+    message: z.string().trim().min(5, "Write a little more (at least 5 characters).").max(3000),
+    sourcePath: z.string().max(200).optional(),
+    // Honeypot: real people never fill it.
+    website: z.string().max(0).optional(),
+  }),
   requestCode: z.object({ email }),
   verifyCode: z.object({
     email,
@@ -89,6 +100,17 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
   const ip = clientIp(request);
 
   if (method === "POST" && !isSameOrigin(request)) return errorJson(403, "forbidden", "This request isn't allowed.");
+
+  if (method === "POST" && key === "contact") {
+    const blocked = limited(`support:contact:ip:${ip}`, 5, 60 * MINUTE);
+    if (blocked) return blocked;
+    const parsed = schemas.contact.safeParse(await readJson(request));
+    if (!parsed.success) return invalid(parsed.error);
+    const { website: _honeypot, ...form } = parsed.data;
+    void _honeypot;
+    const token = (await getSupportToken()) ?? undefined;
+    return relay(await supportFetch("POST", "/contact", form, token, ip), [201]);
+  }
 
   if (method === "POST" && key === "auth/request-code") {
     const parsed = schemas.requestCode.safeParse(await readJson(request));

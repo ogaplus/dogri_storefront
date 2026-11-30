@@ -1,19 +1,21 @@
 "use client";
 
+import { useProductLines } from "@/lib/dogri/use-product-lines";
+import { BagLineControls } from "@/components/cart/BagSizeSelect";
 import Link from "next/link";
 import { RotateCcw, ShieldCheck, ShoppingBag, Truck, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { GiftWrapCard } from "@/components/cart/GiftWrapCard";
 import { PairItWith } from "@/components/cart/PairItWith";
 import { usePairItWith } from "@/components/cart/use-pair-it-with";
-import { QtyStepper, btnPrimary, textAction } from "@/components/commerce/ui";
+import { btnPrimary, textAction } from "@/components/commerce/ui";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { cn, formatPrice as formatInr } from "@/lib/utils";
-import { MAX_QUANTITY, calculateCartTotals, useCartStore } from "@/store/cart-store";
+import { useCartStore } from "@/store/cart-store";
 import { useUIStore } from "@/store/ui-store";
 import { useFormatPrice, useIsConverted } from "@/lib/use-price";
+import { useCartTotals, useListingPrice } from "@/lib/use-international";
 import { BootiArt } from "@/components/ui/BootiArt";
 import { SuggestedProducts } from "@/components/product/SuggestedProducts";
 import { FreeShippingBar } from "@/components/cart/FreeShippingBar";
@@ -27,13 +29,20 @@ const TRUST = [
 /** Mini bag: slides in after "Add to Bag" and from the header bag icon. */
 export function CartDrawer() {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
   const converted = useIsConverted();
   const open = useUIStore((s) => s.cartDrawerOpen);
   const highlightedId = useUIStore((s) => s.highlightedItemId);
   const close = useUIStore((s) => s.closeCartDrawer);
   const items = useCartStore((s) => s.items);
-  const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
+  const syncLines = useCartStore((s) => s.syncLines);
+  // When the bag opens, refresh stock and prices so a sold-out size shows as sold out here too.
+  const syncHandles = useMemo(() => (open ? items.map((i) => i.handle) : []), [open, items]);
+  const { lines: freshLines, ready: freshReady } = useProductLines(syncHandles);
+  useEffect(() => {
+    if (open && freshReady) syncLines(freshLines);
+  }, [open, freshReady, freshLines, syncLines]);
   const reduce = useReducedMotion();
   const panelRef = useRef<HTMLElement>(null);
   const picks = usePairItWith(
@@ -57,7 +66,7 @@ export function CartDrawer() {
 
   // Newest first, so the line just added is at the top.
   const lines = [...items].reverse();
-  const totals = calculateCartTotals(items);
+  const totals = useCartTotals(items);
   const hasSoldOut = items.some((item) => item.availability === "Sold Out");
   const checkoutLabel = `Checkout · ${formatPrice(totals.subtotal)}`;
 
@@ -138,6 +147,11 @@ export function CartDrawer() {
                                 sizes="80px"
                               />
                             )}
+                            {soldOut && (
+                              <span className="absolute inset-x-0 bottom-0 bg-charcoal/85 py-1 text-center text-[9px] font-semibold uppercase tracking-[0.16em] text-ivory">
+                                Sold out
+                              </span>
+                            )}
                           </Link>
                           <div className="flex min-w-0 flex-1 flex-col gap-1">
                             {highlighted && (
@@ -150,30 +164,29 @@ export function CartDrawer() {
                                 className="line-clamp-2 text-[11px] uppercase leading-snug tracking-[0.14em] hover:text-terracotta"
                               >
                                 {item.title}
+                                {soldOut && (
+                                  <span className="ml-2 inline-block rounded-sm bg-terracotta px-1.5 py-0.5 align-middle text-[9px] font-bold tracking-[0.12em] text-white">
+                                    SOLD OUT
+                                  </span>
+                                )}
                               </Link>
                               <div className="shrink-0 text-right text-[12px]">
-                                <p className="font-semibold">{formatPrice(item.price * item.quantity)}</p>
-                                {item.compareAtPrice && item.compareAtPrice > item.price && (
+                                <p className="font-semibold">
+                                  {formatPrice(listingPrice(item.handle, item.price) * item.quantity)}
+                                </p>
+                                {listingPrice(item.handle, item.price) === item.price &&
+                                  item.compareAtPrice &&
+                                  item.compareAtPrice > item.price && (
                                   <p className="text-[11px] text-muted line-through">
                                     {formatPrice(item.compareAtPrice * item.quantity)}
                                   </p>
                                 )}
                               </div>
                             </div>
-                            <p className="text-[11.5px] text-muted">Size {item.size}</p>
+                            <BagLineControls item={item} soldOut={soldOut} className="mt-2" />
                             {item.set && <p className="text-[11px] text-muted">{item.set.label}</p>}
-                            {soldOut && <p className="text-[11.5px] text-terracotta">This size is sold out</p>}
-                            <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-                              {soldOut ? (
-                                <span />
-                              ) : (
-                                <QtyStepper
-                                  small
-                                  value={item.quantity}
-                                  max={MAX_QUANTITY}
-                                  onChange={(q) => updateQuantity(item.id, q)}
-                                />
-                              )}
+                            {soldOut && <p className="text-[11.5px] text-terracotta">This size is sold out — pick another size above</p>}
+                            <div className="mt-auto flex items-center justify-end gap-3 pt-3">
                               <button
                                 type="button"
                                 aria-label={`Remove ${item.title}, size ${item.size}`}
@@ -189,7 +202,6 @@ export function CartDrawer() {
                     })}
                   </ul>
                   <PairItWith items={picks} onNavigate={close} />
-                  <GiftWrapCard />
                 </div>
 
                 <div className="shrink-0 space-y-3 border-t border-border bg-ivory px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">

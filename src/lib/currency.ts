@@ -62,15 +62,30 @@ export function flagUrl(country: string): string {
 }
 
 /**
- * Units of each currency per 1 INR, used only when the live rates can't be fetched. Rough
- * late-2026 values; the live feed replaces them within the first request.
+ * Units of each currency per 1 INR, used only when no live feed can be reached. Last updated
+ * from open.er-api.com on 24 Nov 2026. Refresh these every few months.
  */
 export const FALLBACK_RATES: Record<string, number> = {
-  INR: 1, USD: 0.0113, EUR: 0.0098, GBP: 0.0086, CAD: 0.0158, AUD: 0.0174, SGD: 0.0147, AED: 0.0415,
-  SAR: 0.0424, QAR: 0.0411, KWD: 0.00347, OMR: 0.00435, BHD: 0.00426, NZD: 0.0193, CHF: 0.0091,
-  SEK: 0.107, NOK: 0.115, DKK: 0.073, JPY: 1.72, CNY: 0.081, HKD: 0.088, MYR: 0.049, THB: 0.37,
-  ZAR: 0.2, NPR: 1.6, BDT: 1.37, LKR: 3.35, MUR: 0.52,
+  INR: 1, USD: 0.01075, EUR: 0.009855, GBP: 0.008244, CAD: 0.01545, AUD: 0.01623, SGD: 0.0139,
+  AED: 0.03949, SAR: 0.04032, QAR: 0.03914, KWD: 0.003348, OMR: 0.004135, BHD: 0.004043,
+  NZD: 0.01974, CHF: 0.009052, SEK: 0.1105, NOK: 0.1058, DKK: 0.07348, JPY: 1.712, CNY: 0.072,
+  HKD: 0.0844, MYR: 0.04437, THB: 0.3659, ZAR: 0.1881, NPR: 1.6, BDT: 1.338, LKR: 3.582,
+  MUR: 0.5086,
 };
+
+/**
+ * A feed rate is trusted only within this factor of the fallback (0.5x to 2x). Protects the
+ * shop from a broken feed showing prices 100x off; real currency moves are far smaller.
+ */
+const MAX_DRIFT = 2;
+
+/** Keeps a feed rate only when it is a sane number close to the fallback; else the fallback. */
+export function saneRate(code: string, rate: unknown): number {
+  const fallback = FALLBACK_RATES[code];
+  if (code === BASE_CURRENCY) return 1;
+  if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return fallback;
+  return rate > fallback * MAX_DRIFT || rate < fallback / MAX_DRIFT ? fallback : rate;
+}
 
 /** Formats an INR amount in the chosen currency. INR keeps whole rupees; others show cents. */
 export function formatMoney(amountInr: number, currency: string, rates: Record<string, number>): string {

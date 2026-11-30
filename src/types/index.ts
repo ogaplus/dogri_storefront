@@ -18,7 +18,11 @@ export type {
 } from "@/lib/dogri/types";
 
 /** A product card plus its sizes, used wherever the browser needs to pick a size. */
-export type ProductLine = ProductCard & { options: ProductOption[] };
+export type ProductLine = ProductCard & {
+  options: ProductOption[];
+  /** Every gallery photo, in gallery order (for the card's hover slideshow). */
+  images?: PublicImage[];
+};
 
 /**
  * One line in the bag. Prices are display values only: DOGRI prices every order on its
@@ -44,6 +48,8 @@ export interface CartItem {
    * the account bag, the quote or an order, and checkout asks for them to be removed.
    */
   set?: { key: string; label: string; choice: SetChoice } | null;
+  /** Every size / set of this product as last seen, so the bag can switch size in place. */
+  options?: { code: SizeCode; price: number; compareAtPrice: number | null; availability: Availability }[];
 }
 
 export interface WishlistItem {

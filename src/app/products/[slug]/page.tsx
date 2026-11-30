@@ -17,6 +17,8 @@ import {
 } from "@/lib/dogri/catalog";
 import { isHandle } from "@/lib/dogri/links";
 import { BRAND } from "@/lib/constants";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { OG_BASE, absoluteUrl, clip, plainText } from "@/lib/site";
 import type { ProductCard as ProductCardData, ProductDetail } from "@/types";
 
 interface PageProps {
@@ -28,17 +30,36 @@ async function loadProduct(params: PageProps["params"]) {
   return isHandle(slug) ? getProduct(slug) : null;
 }
 
+/** Studio's SEO description, else the product description, else a line built from its details. */
+function productDescription(product: ProductDetail): string {
+  if (product.seo.description) return product.seo.description;
+  const fromCopy = plainText(product.description.html);
+  if (fromCopy) return clip(fromCopy);
+  const { colour, fabric, category } = product.attributes;
+  const kind = [colour, fabric, category].filter(Boolean).join(" ").toLowerCase();
+  return clip(
+    `${product.title}${product.subtitle ? `: ${product.subtitle}` : ""}. ${
+      kind ? `A ${kind} from ${BRAND.name}, Jaipur.` : `From ${BRAND.name}, Jaipur.`
+    } Shop online with delivery across India.`
+  );
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const product = await loadProduct(params);
-  if (!product) return { title: "Product Not Found" };
+  if (!product) return { title: "Product Not Found", robots: { index: false } };
+  const description = productDescription(product);
+  const url = `/products/${product.handle}`;
+  const image = product.seo.image ?? product.image;
   return {
     title: product.seo.title,
-    description: product.seo.description || undefined,
-    alternates: { canonical: `/products/${product.handle}` },
+    description,
+    alternates: { canonical: url },
     openGraph: {
+      ...OG_BASE,
       title: product.seo.title,
-      description: product.seo.description || undefined,
-      images: product.seo.image ? [product.seo.image.url] : [],
+      description,
+      url,
+      images: image ? [{ url: image.url, alt: image.alt || product.title }] : [],
     },
   };
 }
@@ -57,29 +78,42 @@ async function relatedProducts(product: ProductDetail): Promise<ProductCardData[
     .slice(0, 4);
 }
 
-/** schema.org Product data so search engines can show price and stock. */
-function productJsonLd(product: ProductDetail) {
-  const site = process.env.SITE_URL?.replace(/\/+$/, "") ?? "";
+/** schema.org Product data so search engines can show price, stock and (real) ratings. */
+function productJsonLd(product: ProductDetail, rating: { average: number; count: number } | null) {
+  const url = absoluteUrl(`/products/${product.handle}`);
   return {
     "@context": "https://schema.org",
     "@type": "Product",
+    "@id": `${url}#product`,
     name: product.title,
-    description: product.seo.description || product.subtitle || undefined,
+    url,
+    description: productDescription(product),
     image: product.images.map((img) => img.url),
     brand: { "@type": "Brand", name: BRAND.name },
     category: product.attributes.category ?? undefined,
     color: product.attributes.colour ?? undefined,
     material: product.attributes.fabric ?? undefined,
+    ...(rating
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: rating.average,
+            reviewCount: rating.count,
+          },
+        }
+      : {}),
     offers: product.options.map((option) => ({
       "@type": "Offer",
       name: `Size ${option.code}`,
       priceCurrency: product.currency,
       price: option.price,
+      itemCondition: "https://schema.org/NewCondition",
       availability:
         option.availability === "In Stock"
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
-      url: `${site}/products/${product.handle}`,
+      url,
+      seller: { "@type": "Organization", name: BRAND.name },
     })),
   };
 }
@@ -93,19 +127,15 @@ export default async function ProductPage({ params }: PageProps) {
     getPages().catch(() => []),
   ]);
   const shippingPage = pages.find((page) => page.handle.includes("shipping"));
-  const { reviews } = productReviews(product.handle, product.images.map((img) => img.url));
+  const { reviews, sample } = productReviews(product.handle, product.images.map((img) => img.url));
   const summary = ratingSummary(reviews);
+  // Only real reviews go into search data; sample text never does.
+  const realRating = !sample && summary.count > 0 ? { average: summary.average, count: summary.count } : null;
   const collection = product.collections[0];
 
   return (
     <div className="pb-safe-sticky">
-      <script
-        type="application/ld+json"
-        // JSON.stringify escapes quotes; "<" is escaped so the data can't close the tag.
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd(product)).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd data={productJsonLd(product, realRating)} />
       <div className="container-premium py-6 md:py-10">
         <Breadcrumb
           items={[
