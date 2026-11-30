@@ -17,10 +17,11 @@
 import type { ProductOption, SizeCode } from "@/lib/dogri/types";
 
 /**
- * Set options switch. ON by default (the client wants the options visible now). To hide them,
- * set NEXT_PUBLIC_SET_OPTIONS_PREVIEW=0 in .env.local and restart (or rebuild).
+ * Sample set-options preview (demo combinations + "Soon" sizes). OFF: real sizes and set
+ * combinations now come from Studio → Settings → Sizes & sets. To show the old demo again, set
+ * NEXT_PUBLIC_SET_OPTIONS_PREVIEW=1 and rebuild.
  */
-export const SET_OPTIONS_PREVIEW = process.env.NEXT_PUBLIC_SET_OPTIONS_PREVIEW !== "0";
+export const SET_OPTIONS_PREVIEW = process.env.NEXT_PUBLIC_SET_OPTIONS_PREVIEW === "1";
 
 /**
  * Preview for this page view: the env switch, or (development builds only) `?preview=sets` in the

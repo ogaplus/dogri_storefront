@@ -18,6 +18,18 @@ const ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^orders$/ },
   { method: "POST", pattern: /^orders$/ },
   { method: "GET", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}$/ },
+  { method: "POST", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}\/pay$/ },
+  { method: "POST", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}\/pay\/verify$/ },
+  { method: "POST", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}\/pay\/cancel$/ },
+  { method: "GET", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}\/invoice$/ },
+  { method: "POST", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}\/cancel$/ },
+  { method: "POST", pattern: /^orders\/[A-Z]{2,5}-[0-9]{1,12}\/concerns$/ },
+  { method: "GET", pattern: /^concerns$/ },
+  { method: "GET", pattern: /^concerns\/[A-Z]{2,5}-[0-9]{1,12}$/ },
+  { method: "POST", pattern: /^concerns\/[A-Z]{2,5}-[0-9]{1,12}\/messages$/ },
+  { method: "GET", pattern: /^restock$/ },
+  { method: "POST", pattern: /^restock$/ },
+  { method: "DELETE", pattern: /^restock\/[0-9a-f-]{36}$/ },
 ];
 
 type Context = { params: Promise<{ path: string[] }> };

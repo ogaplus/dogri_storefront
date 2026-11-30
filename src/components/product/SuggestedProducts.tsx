@@ -6,6 +6,7 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { fetchCards } from "@/lib/dogri/use-product-lines";
 import { useFormatPrice } from "@/lib/use-price";
+import { useListingPrice } from "@/lib/use-international";
 import type { ProductCard as ProductCardData } from "@/types";
 
 /**
@@ -26,6 +27,7 @@ export function SuggestedProducts({
 }) {
   const [items, setItems] = useState<ProductCardData[]>([]);
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,7 +61,7 @@ export function SuggestedProducts({
                   )}
                 </span>
                 <span className="mt-1.5 block truncate text-[10.5px] uppercase tracking-[0.12em] group-hover:text-terracotta">{p.title}</span>
-                <span className="block text-[12px] font-bold">{formatPrice(p.priceFrom)}</span>
+                <span className="block text-[12px] font-bold">{formatPrice(listingPrice(p.handle, p.priceFrom))}</span>
               </Link>
             </li>
           ))}

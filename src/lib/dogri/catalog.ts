@@ -16,6 +16,7 @@ import type {
   PublicBanner,
   PublicImage,
   SizeCode,
+  Sitemap,
 } from "./types";
 import type { ProductLine } from "@/types";
 
@@ -105,6 +106,12 @@ export const getPages = cache(async (): Promise<PageSummary[]> => {
   return data;
 });
 
+/** Every published product, collection and page handle, for sitemap.xml. Live content only. */
+export const getSitemap = cache(async (): Promise<Sitemap> => {
+  const { data } = await dogriGet<Sitemap>("/sitemap", {}, { live: true });
+  return data;
+});
+
 export const getPage = cache(async (handle: string): Promise<PageDetail | null> => {
   try {
     const { data } = await dogriGet<PageDetail>(`/pages/${encodeURIComponent(handle)}`);
@@ -174,6 +181,7 @@ export async function getProductLines(handles: string[]): Promise<ProductLine[]>
       currency: detail.currency,
       availability: detail.availability,
       image: detail.image,
+      images: detail.images,
       options: detail.options,
     }));
 }

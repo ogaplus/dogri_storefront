@@ -3,6 +3,7 @@
 import { Check, Truck } from "lucide-react";
 import { FREE_SHIPPING_ABOVE } from "@/lib/constants";
 import { useFormatPrice } from "@/lib/use-price";
+import { useIsInternational } from "@/lib/use-international";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,7 +13,9 @@ import { cn } from "@/lib/utils";
  */
 export function FreeShippingBar({ subtotal, className }: { subtotal: number; className?: string }) {
   const formatPrice = useFormatPrice();
-  if (FREE_SHIPPING_ABOVE === null || subtotal <= 0) return null;
+  const international = useIsInternational();
+  // The India free-shipping threshold doesn't apply to orders abroad.
+  if (international || FREE_SHIPPING_ABOVE === null || subtotal <= 0) return null;
   const remaining = Math.max(0, FREE_SHIPPING_ABOVE - subtotal);
   const done = remaining === 0;
   const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_ABOVE) * 100));

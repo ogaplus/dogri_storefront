@@ -23,6 +23,21 @@ async function loadLines(handles: string[]): Promise<ProductLine[]> {
   return lines;
 }
 
+/** PUT that survives the page closing (keepalive) and never throws. */
+async function putJson(path: string, body: unknown, keepalive: boolean): Promise<void> {
+  try {
+    await fetch(path, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      keepalive,
+    });
+  } catch {
+    // best effort; the next change saves again
+  }
+}
+
 // Demo set-combination lines stay on this device: the account bag only knows complete suits.
 const bagPayload = (items: CartItem[]) =>
   items.filter((item) => !item.set).map(({ handle, size, quantity }) => ({ handle, size, quantity }));
@@ -114,34 +129,59 @@ export function AccountSync() {
     })();
   }, [status, cartHydrated, wishHydrated]);
 
-  // Save changes while signed in.
+  // Save changes while signed in: quickly after each change, and flushed when the tab is hidden
+  // or closed (keepalive), so a change is never lost by leaving the page right away.
   useEffect(() => {
     if (status !== "signed-in") return;
     let bagTimer: ReturnType<typeof setTimeout> | undefined;
     let wishTimer: ReturnType<typeof setTimeout> | undefined;
+    let bagDirty = false;
+    let wishDirty = false;
+
+    const saveBag = (keepalive = false) => {
+      clearTimeout(bagTimer);
+      if (!bagDirty) return;
+      bagDirty = false;
+      void putJson("/api/account/bag", { items: bagPayload(useCartStore.getState().items) }, keepalive);
+    };
+    const saveWish = (keepalive = false) => {
+      clearTimeout(wishTimer);
+      if (!wishDirty) return;
+      wishDirty = false;
+      void putJson(
+        "/api/account/wishlist",
+        { handles: useWishlistStore.getState().items.map((w) => w.handle) },
+        keepalive
+      );
+    };
+
     const unsubCart = useCartStore.subscribe((state, prev) => {
       if (!merged.current || state.items === prev.items) return;
+      bagDirty = true;
       clearTimeout(bagTimer);
-      bagTimer = setTimeout(() => {
-        void api("PUT", "/api/account/bag", { items: bagPayload(useCartStore.getState().items) }).catch(
-          () => undefined
-        );
-      }, 800);
+      bagTimer = setTimeout(() => saveBag(), 300);
     });
     const unsubWish = useWishlistStore.subscribe((state, prev) => {
       if (!merged.current || state.items === prev.items) return;
+      wishDirty = true;
       clearTimeout(wishTimer);
-      wishTimer = setTimeout(() => {
-        void api("PUT", "/api/account/wishlist", {
-          handles: useWishlistStore.getState().items.map((w) => w.handle),
-        }).catch(() => undefined);
-      }, 800);
+      wishTimer = setTimeout(() => saveWish(), 300);
     });
+    const flush = () => {
+      saveBag(true);
+      saveWish(true);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       unsubCart();
       unsubWish();
-      clearTimeout(bagTimer);
-      clearTimeout(wishTimer);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flush();
     };
   }, [status]);
 

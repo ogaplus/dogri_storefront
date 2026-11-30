@@ -4,10 +4,12 @@ import Link from "next/link";
 import { StoreImage } from "@/components/ui/StoreImage";
 import type { ChatProductCard } from "@/lib/chat/types";
 import { useFormatPrice } from "@/lib/use-price";
+import { useListingPrice } from "@/lib/use-international";
 
 /** A product the bot found: photo, price and the sizes in stock, linking to its page. */
 export function ProductMiniCard({ product, onNavigate }: { product: ChatProductCard; onNavigate: () => void }) {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
   return (
     <li>
       <Link
@@ -29,7 +31,7 @@ export function ProductMiniCard({ product, onNavigate }: { product: ChatProductC
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-[13px] leading-snug text-charcoal">{product.title}</span>
           <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px]">
-            <span className="font-bold text-terracotta">{formatPrice(product.price)}</span>
+            <span className="font-bold text-terracotta">{formatPrice(listingPrice(product.handle, product.price))}</span>
             {product.compareAt && <s className="text-[12px] text-muted">{formatPrice(product.compareAt)}</s>}
           </span>
           <span className="mt-0.5 block text-[11px] tracking-wide text-muted">

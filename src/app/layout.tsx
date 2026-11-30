@@ -20,6 +20,7 @@ import {
 import { linkHref, toFooterColumns, toNavEntries } from "@/lib/dogri/links";
 import { buildShopByEntry, insertShopBy, withCollectionTiles } from "@/lib/dogri/menu";
 import type { CollectionCard, ProductCard } from "@/lib/dogri/types";
+import { isPrivatePreview, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 // Template 2 type: one family everywhere (Lato), the same face as the nav labels. Headings,
@@ -32,18 +33,26 @@ const body = Lato({
   display: "swap",
 });
 
+const DEFAULT_TITLE = `${BRAND.name} | Kurta Sets & Ethnic Wear from Jaipur`;
+
 export const metadata: Metadata = {
-  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
-  title: {
-    default: `${BRAND.name} | Kurta Sets & Ethnic Wear from Jaipur`,
-    template: `%s | ${BRAND.name}`,
-  },
+  metadataBase: new URL(siteUrl()),
+  title: { default: DEFAULT_TITLE, template: `%s | ${BRAND.name}` },
   description: BRAND.description,
+  applicationName: BRAND.name,
+  category: "fashion",
   openGraph: {
-    title: `${BRAND.name} | Kurta Sets & Ethnic Wear from Jaipur`,
-    description: BRAND.tagline,
+    title: DEFAULT_TITLE,
+    description: BRAND.description,
+    siteName: BRAND.name,
+    locale: "en_IN",
     type: "website",
   },
+  twitter: { card: "summary_large_image" },
+  // The private preview must never land in search results, even if a link leaks.
+  robots: isPrivatePreview()
+    ? { index: false, follow: false }
+    : { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

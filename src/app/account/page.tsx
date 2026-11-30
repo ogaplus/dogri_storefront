@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { MapPin, Package, User } from "lucide-react";
+import { ChevronDown, Headphones, MapPin, MessageSquareWarning, Package, User } from "lucide-react";
 import { AddressForm, AddressText } from "@/components/account/AddressForm";
 import { StatusPill } from "@/components/account/OrderStatus";
 import { SignInForm } from "@/components/account/SignInForm";
@@ -11,21 +11,56 @@ import { PageHeading, btnOutline, btnPrimary, fieldInput, fieldLabel, textAction
 import { ApiError, api } from "@/lib/account-api";
 import { cn, formatDate, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
-import type { Address, AddressInput, OrderRow } from "@/types/account";
+import { KIND_LABEL, STATUS_LABEL, STATUS_TONE, reasonLabel } from "@/lib/concerns";
+import type { Address, AddressInput, Concern, OrderRow } from "@/types/account";
+import { Loader } from "@/components/ui/Loader";
 
-type Tab = "orders" | "addresses" | "profile";
+type Tab = "orders" | "concerns" | "addresses" | "profile";
 const TABS: { id: Tab; label: string; icon: typeof Package }[] = [
-  { id: "orders", label: "Orders", icon: Package },
+  { id: "orders", label: "My Orders", icon: Package },
+  { id: "concerns", label: "Returns & concerns", icon: MessageSquareWarning },
   { id: "addresses", label: "Addresses", icon: MapPin },
-  { id: "profile", label: "Profile", icon: User },
+  { id: "profile", label: "Login & profile", icon: User },
 ];
+
+/** "My Account" tiles: everything about the account in one place. */
+const HUB: { title: string; note: string; href: string; icon: typeof Package }[] = [
+  { title: "My Orders", note: "Track, cancel, return or buy things again", href: "/account?tab=orders", icon: Package },
+  { title: "Returns & concerns", note: "Return or exchange items, raise a concern and see replies", href: "/account?tab=concerns", icon: MessageSquareWarning },
+  { title: "Login & profile", note: "Edit your name and mobile number", href: "/account?tab=profile", icon: User },
+  { title: "Your Addresses", note: "Edit addresses for orders and gifts", href: "/account?tab=addresses", icon: MapPin },
+  { title: "Contact us", note: "Talk to us by phone, email or chat", href: "/pages/contact-us", icon: Headphones },
+];
+
+function AccountHub() {
+  return (
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {HUB.map(({ title, note, href, icon: Icon }) => (
+        <li key={title}>
+          <Link
+            href={href}
+            className="flex h-full items-start gap-4 rounded-xl border border-border bg-white p-5 transition hover:border-charcoal/40 hover:bg-[#fbf8f5] hover:shadow-sm"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#ab3335]/10 text-[#ab3335]">
+              <Icon className="h-6 w-6" strokeWidth={1.5} aria-hidden />
+            </span>
+            <span>
+              <span className="block text-[16px] font-semibold text-charcoal">{title}</span>
+              <span className="mt-1 block text-[13px] leading-snug text-muted">{note}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function AccountPageInner() {
   const status = useAccountStore((s) => s.status);
   const customer = useAccountStore((s) => s.customer);
   const params = useSearchParams();
   const router = useRouter();
-  const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? "orders") as Tab;
+  const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? null) as Tab | null;
 
   if (status === "loading") {
     return <div className="container-premium py-16 text-center text-[13px] text-muted">Loading your account…</div>;
@@ -44,10 +79,19 @@ function AccountPageInner() {
 
   return (
     <div className="container-premium py-8 md:py-12">
-      <PageHeading title={`Hello${customer?.name ? `, ${customer.name.split(" ")[0]}` : ""}`}>
+      <PageHeading title={tab ? `Hello${customer?.name ? `, ${customer.name.split(" ")[0]}` : ""}` : "My Account"}>
         {customer?.email}
       </PageHeading>
 
+      {!tab ? (
+        <AccountHub />
+      ) : (
+      <>
+      <nav aria-label="Breadcrumb" className="-mt-2 mb-6 text-[12.5px]">
+        <Link href="/account" className="hover:text-terracotta hover:underline">My Account</Link>
+        <span className="mx-1.5 text-muted">›</span>
+        <span className="text-terracotta">{TABS.find((t) => t.id === tab)?.label}</span>
+      </nav>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[220px_1fr] lg:gap-12">
         <nav aria-label="Account" className="flex gap-2 overflow-x-auto lg:flex-col">
           {TABS.map(({ id, label, icon: Icon }) => (
@@ -67,27 +111,141 @@ function AccountPageInner() {
         </nav>
         <section>
           {tab === "orders" && <OrdersTab />}
+          {tab === "concerns" && <ConcernsTab />}
           {tab === "addresses" && <AddressesTab />}
           {tab === "profile" && <ProfileTab />}
         </section>
       </div>
+      </>
+      )}
     </div>
   );
 }
 
-function OrdersTab() {
-  const [orders, setOrders] = useState<OrderRow[] | null>(null);
+function ConcernsTab() {
+  const [rows, setRows] = useState<Concern[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<{ total: number; rows: OrderRow[] }>("GET", "/api/account/orders?limit=50")
-      .then((d) => setOrders(d.rows))
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load your orders."));
+    api<Concern[]>("GET", "/api/account/concerns")
+      .then(setRows)
+      .catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load your requests."));
   }, []);
 
   if (error) return <p className="text-[13px] text-terracotta">{error}</p>;
-  if (!orders) return <p className="text-[13px] text-muted">Loading orders…</p>;
-  if (orders.length === 0) {
+  if (!rows) return <Loader className="py-10" />;
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-xl border border-border bg-white/60 p-8 text-center">
+        <p className="mb-2 font-serif text-[20px] tracking-[0.04em]">No returns or concerns</p>
+        <p className="text-[13px] text-muted">
+          To return, exchange or report a problem, open the order in My Orders and choose what you need.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <ul className="space-y-3">
+      {rows.map((c) => (
+        <li key={c.number}>
+          <Link
+            href={`/account/concerns/${c.number}`}
+            className="flex flex-col gap-3 rounded-xl border border-border bg-white/60 p-4 transition-colors hover:border-terracotta/60 sm:flex-row sm:items-center"
+          >
+            <div className="flex -space-x-3">
+              {c.items.slice(0, 3).map((item, i) =>
+                item.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={i} src={item.imageUrl} alt="" className="h-[60px] w-12 border-2 border-ivory bg-sand object-cover" />
+                ) : null
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-semibold">
+                {KIND_LABEL[c.kind]} {c.number}
+                {c.unread && <span className="ml-2 rounded-full bg-terracotta px-2 py-0.5 text-[10.5px] font-semibold text-white">New reply</span>}
+              </p>
+              <p className="mt-0.5 text-[12px] text-muted">
+                Order {c.orderNumber} · {reasonLabel(c.kind, c.reason)} · {formatDate(c.createdAt)}
+              </p>
+            </div>
+            <span className={cn("self-start rounded-full px-3 py-1 text-[11.5px] font-semibold sm:self-center", STATUS_TONE[c.status])}>
+              {STATUS_LABEL[c.status]}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const ORDER_STATUS: { value: string; label: string }[] = [
+  { value: "all", label: "All orders" },
+  { value: "active", label: "In progress" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "returned", label: "Returned" },
+];
+const ORDERS_PER_PAGE = 10;
+
+/** "Placed in" options: last 30 days, last 3 months, then each year back to 2025. */
+function periodOptions(): { value: string; label: string; since?: string; until?: string }[] {
+  const now = new Date();
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86400000).toISOString().slice(0, 10);
+  const years: { value: string; label: string; since: string; until: string }[] = [];
+  for (let y = now.getFullYear(); y >= 2025; y--) {
+    years.push({ value: String(y), label: String(y), since: `${y}-01-01`, until: `${y + 1}-01-01` });
+  }
+  return [
+    { value: "any", label: "Any time" },
+    { value: "30d", label: "Last 30 days", since: daysAgo(30) },
+    { value: "90d", label: "Last 3 months", since: daysAgo(90) },
+    ...years,
+  ];
+}
+
+interface OrdersPage {
+  total: number;
+  rows: OrderRow[];
+  counts?: Record<string, number>;
+}
+
+function OrdersTab() {
+  const [status, setStatus] = useState("all");
+  const [period, setPeriod] = useState("any");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<OrdersPage | null>(null);
+  const key = `${status}|${period}|${page}`;
+  const [loadedKey, setLoadedKey] = useState("");
+  const loading = loadedKey !== key;
+  const [error, setError] = useState<string | null>(null);
+  const periods = periodOptions();
+
+  useEffect(() => {
+    const chosen = periods.find((p) => p.value === period);
+    const q = new URLSearchParams({
+      limit: String(ORDERS_PER_PAGE),
+      offset: String((page - 1) * ORDERS_PER_PAGE),
+      status,
+    });
+    if (chosen?.since) q.set("since", chosen.since);
+    if (chosen?.until) q.set("until", chosen.until);
+    let alive = true;
+    api<OrdersPage>("GET", `/api/account/orders?${q.toString()}`)
+      .then((d) => alive && (setData(d), setError(null)))
+      .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Couldn't load your orders."))
+      .finally(() => alive && setLoadedKey(`${status}|${period}|${page}`));
+    return () => {
+      alive = false;
+    };
+    // periods is rebuilt each render from the same date; period is the real input.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, period, page]);
+
+  if (error && !data) return <p className="text-[13px] text-terracotta">{error}</p>;
+  if (!data) return <p className="text-[13px] text-muted">Loading orders…</p>;
+  const noOrdersAtAll = (data.counts?.all ?? data.total) === 0 && status === "all" && period === "any";
+  if (noOrdersAtAll) {
     return (
       <div className="border border-border bg-white/50 p-8 text-center">
         <p className="mb-2 font-serif text-[20px] tracking-[0.04em]">No orders yet</p>
@@ -98,40 +256,155 @@ function OrdersTab() {
       </div>
     );
   }
+  const pages = Math.max(1, Math.ceil(data.total / ORDERS_PER_PAGE));
+  const from = data.total === 0 ? 0 : (page - 1) * ORDERS_PER_PAGE + 1;
+  const to = Math.min(page * ORDERS_PER_PAGE, data.total);
+
   return (
-    <ul className="space-y-4">
-      {orders.map((order) => (
-        <li key={order.number}>
-          <Link
-            href={`/account/orders/${order.number}`}
-            className="flex flex-col gap-4 border border-border bg-white/50 p-4 transition-colors hover:border-terracotta/60 sm:flex-row sm:items-center"
+    <div>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <div className="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 pb-1 lg:pb-0" role="tablist" aria-label="Order status">
+          {ORDER_STATUS.map((o) => {
+            const on = status === o.value;
+            const count = data.counts?.[o.value];
+            return (
+              <button
+                key={o.value}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => {
+                  setStatus(o.value);
+                  setPage(1);
+                }}
+                className={cn(
+                  "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-medium transition-colors",
+                  on
+                    ? "border-charcoal bg-charcoal text-ivory"
+                    : "border-charcoal/20 bg-white text-charcoal hover:border-charcoal"
+                )}
+              >
+                {o.label}
+                {count !== undefined && (
+                  <span
+                    className={cn(
+                      "min-w-5 rounded-full px-1.5 text-center text-[11px] font-semibold leading-5",
+                      on ? "bg-ivory/20 text-ivory" : "bg-charcoal/[0.07] text-charcoal"
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
+          <label className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-charcoal/20 bg-white pl-4 pr-3 text-[13px] hover:border-charcoal">
+            <span className="text-muted">Placed:</span>
+            <span className="font-semibold">{periods.find((p) => p.value === period)?.label}</span>
+            <ChevronDown className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+            <select
+              aria-label="Placed in"
+              className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+              value={period}
+              onChange={(e) => {
+                setPeriod(e.target.value);
+                setPage(1);
+              }}
+            >
+              {periods.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-[12.5px] text-muted" aria-live="polite">
+            {data.total === 0 ? "No orders" : `Showing ${from}–${to} of ${data.total}`}
+          </p>
+        </div>
+      </div>
+
+      {data.rows.length === 0 ? (
+        <div className="rounded-xl border border-border bg-white/50 p-8 text-center text-[13px] text-muted">
+          No orders match these filters.
+        </div>
+      ) : (
+        <ul className={cn("space-y-4 transition-opacity", loading && "opacity-60")}>
+          {data.rows.map((order) => (
+            <li key={order.number}>
+              <Link
+                href={`/account/orders/${order.number}`}
+                className="flex flex-col gap-4 border border-border bg-white/50 p-4 transition-colors hover:border-terracotta/60 sm:flex-row sm:items-center"
+              >
+                <div className="flex -space-x-3">
+                  {order.previews.slice(0, 3).map((p, i) =>
+                    p.imageUrl ? (
+                      // Order photos are snapshots taken when the order was placed.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={i} src={p.imageUrl} alt={p.title} className="w-14 h-[74px] object-cover border-2 border-ivory bg-sand" />
+                    ) : (
+                      <span key={i} className="w-14 h-[74px] bg-sand border-2 border-ivory" />
+                    )
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-bold tracking-[0.04em]">Order {order.number}</p>
+                  <p className="mt-0.5 text-[12px] text-muted">
+                    {formatDate(order.createdAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    <StatusPill kind="order" status={order.fulfilmentStatus} />
+                    <StatusPill kind="payment" status={order.paymentStatus} />
+                  </div>
+                </div>
+                <p className="text-[14px] font-semibold">{formatPrice(order.total)}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {pages > 1 && (
+        <nav aria-label="Order pages" className="mt-6 flex items-center justify-center gap-1.5">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+            className="h-9 rounded-md border border-charcoal/25 px-3 text-[13px] disabled:opacity-40"
           >
-            <div className="flex -space-x-3">
-              {order.previews.slice(0, 3).map((p, i) =>
-                p.imageUrl ? (
-                  // Order photos are snapshots taken when the order was placed.
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={p.imageUrl} alt={p.title} className="w-14 h-[74px] object-cover border-2 border-ivory bg-sand" />
-                ) : (
-                  <span key={i} className="w-14 h-[74px] bg-sand border-2 border-ivory" />
-                )
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-bold tracking-[0.04em]">Order {order.number}</p>
-              <p className="mt-0.5 text-[12px] text-muted">
-                {formatDate(order.createdAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
-              </p>
-              <div className="flex flex-wrap gap-2 mt-2">
-                <StatusPill kind="order" status={order.fulfilmentStatus} />
-                <StatusPill kind="payment" status={order.paymentStatus} />
-              </div>
-            </div>
-            <p className="text-[14px] font-semibold">{formatPrice(order.total)}</p>
-          </Link>
-        </li>
-      ))}
-    </ul>
+            ‹ Previous
+          </button>
+          {Array.from({ length: pages }, (_, i) => i + 1)
+            .filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1)
+            .map((n, i, list) => (
+              <span key={n} className="flex items-center gap-1.5">
+                {i > 0 && n - list[i - 1] > 1 && <span className="text-muted">…</span>}
+                <button
+                  type="button"
+                  aria-current={n === page ? "page" : undefined}
+                  onClick={() => setPage(n)}
+                  className={cn(
+                    "h-9 min-w-9 rounded-md border px-2 text-[13px]",
+                    n === page ? "border-charcoal bg-charcoal text-ivory" : "border-charcoal/25 hover:border-charcoal"
+                  )}
+                >
+                  {n}
+                </button>
+              </span>
+            ))}
+          <button
+            type="button"
+            disabled={page >= pages}
+            onClick={() => setPage(page + 1)}
+            className="h-9 rounded-md border border-charcoal/25 px-3 text-[13px] disabled:opacity-40"
+          >
+            Next ›
+          </button>
+        </nav>
+      )}
+    </div>
   );
 }
 
@@ -213,7 +486,7 @@ function AddressesTab() {
       </div>
       {error && <p className="mb-4 text-[13px] text-terracotta">{error}</p>}
       {!addresses ? (
-        <p className="text-[13px] text-muted">Loading…</p>
+        <Loader className="py-10" />
       ) : addresses.length === 0 ? (
         <p className="text-[13px] text-muted">No saved addresses yet. Addresses you use at checkout are saved here.</p>
       ) : (
@@ -250,13 +523,11 @@ function AddressesTab() {
 function ProfileTab() {
   const customer = useAccountStore((s) => s.customer);
   const updateName = useAccountStore((s) => s.updateName);
-  const signOut = useAccountStore((s) => s.signOut);
-  const router = useRouter();
   const [name, setName] = useState(customer?.name ?? "");
   const [message, setMessage] = useState<string | null>(null);
 
   return (
-    <div className="max-w-md space-y-8">
+    <div className="max-w-3xl space-y-8">
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -270,6 +541,7 @@ function ProfileTab() {
         className="space-y-4"
       >
         <h2 className="font-serif text-[22px] tracking-[0.04em]">Profile</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className={fieldLabel}>Name</span>
           <input
@@ -279,24 +551,24 @@ function ProfileTab() {
             className={fieldInput}
           />
         </label>
-        <p className="text-[13px]">
-          Email: <span className="font-bold">{customer?.email}</span>
-        </p>
+        <label className="block">
+          <span className={fieldLabel}>Email</span>
+          <input
+            value={customer?.email ?? ""}
+            readOnly
+            aria-readonly="true"
+            className={cn(fieldInput, "cursor-not-allowed bg-sand/50 text-charcoal/70")}
+          />
+          <span className="mt-1.5 block text-[11.5px] text-muted">
+            Your sign-in email can&apos;t be changed here.
+          </span>
+        </label>
+        </div>
         {message && <p className="text-[13px]" role="status">{message}</p>}
         <button type="submit" className={`${btnPrimary} h-11 px-8`}>
           Save
         </button>
       </form>
-      <button
-        type="button"
-        className={`${btnOutline} h-11 px-8`}
-        onClick={async () => {
-          await signOut();
-          router.push("/");
-        }}
-      >
-        Sign out
-      </button>
     </div>
   );
 }

@@ -78,7 +78,7 @@ export function parseListingParams(params: Params): ListingState {
       category: list(params.category),
       fabric: list(params.fabric),
       colour: list(params.colour),
-      size: SIZE_CODES.filter((code) => list(params.size).includes(code)),
+      size: list(params.size).filter((code) => /^[A-Z0-9]{1,6}$/.test(code)),
       inStock: (Array.isArray(params.stock) ? params.stock[0] : params.stock) === "1",
       priceMin: number(params.min),
       priceMax: number(params.max),
@@ -138,7 +138,7 @@ export function applyListing(
   const { filters, sort } = state;
   const hasSize = (p: ProductCard) =>
     filters.size.length === 0 ||
-    (sizes?.get(p.handle) ?? []).some((code) => filters.size.includes(code));
+    (sizes?.get(p.handle) ?? []).some((code) => filters.size.includes(code.split("/")[0]));
   const filtered = products.filter(
     (p) =>
       hasSize(p) &&
@@ -187,19 +187,31 @@ function facet(
 }
 
 /** Filter options for a listing, built from every product in it (before filtering). */
+/** Base sizes in stock (a set combination "M/no-dupatta" counts as M), known sizes first. */
+function sizeFacet(products: ProductCard[], sizes: SizeIndex) {
+  const base = (code: string) => code.split("/")[0];
+  const all = new Set<string>();
+  for (const p of products) for (const code of sizes.get(p.handle) ?? []) all.add(base(code));
+  const rank = (code: string) => {
+    const i = (SIZE_CODES as string[]).indexOf(code);
+    return i < 0 ? (code === "XS" ? -1 : 100) : i;
+  };
+  return [...all]
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+    .map((code) => ({
+      value: code,
+      label: code,
+      count: products.filter((p) => (sizes.get(p.handle) ?? []).some((c) => base(c) === code)).length,
+    }));
+}
+
 export function listingFacets(products: ProductCard[], sizes?: SizeIndex): ListingFacets {
   const prices = products.map((p) => p.priceFrom);
   return {
     category: facet(products, (p) => p.attributes.category, categoryLabel),
     fabric: facet(products, (p) => p.attributes.fabric),
     colour: facet(products, (p) => p.attributes.colour),
-    size: sizes
-      ? SIZE_CODES.map((code) => ({
-          value: code,
-          label: code,
-          count: products.filter((p) => sizes.get(p.handle)?.includes(code)).length,
-        }))
-      : [],
+    size: sizes ? sizeFacet(products, sizes) : [],
     priceMin: prices.length ? Math.min(...prices) : 0,
     priceMax: prices.length ? Math.max(...prices) : 0,
   };

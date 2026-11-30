@@ -1,27 +1,30 @@
 "use client";
 
+import { BagLineControls } from "@/components/cart/BagSizeSelect";
+import { sizeLabel } from "@/lib/sizes";
 import Link from "next/link";
 import { AlertCircle, Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { EmptyPanel, PageHeading, QtyStepper, SectionHeading, textAction } from "@/components/commerce/ui";
+import { EmptyPanel, PageHeading, SectionHeading, textAction } from "@/components/commerce/ui";
 import { OrderSummary } from "@/components/cart/OrderSummary";
 import { ProductCard } from "@/components/product/ProductCard";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { fetchCards, useProductLines } from "@/lib/dogri/use-product-lines";
 import { cn } from "@/lib/utils";
-import { MAX_QUANTITY, calculateCartTotals, useCartStore } from "@/store/cart-store";
+import { useCartStore } from "@/store/cart-store";
 import { useWishlistStore } from "@/store/wishlist-store";
 import type { ProductCard as ProductCardData } from "@/types";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useFormatPrice } from "@/lib/use-price";
+import { useCartTotals, useListingPrice } from "@/lib/use-international";
 
 export default function CartPage() {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
   const items = useCartStore((s) => s.items);
   const storeReady = useCartStore((s) => s.hydrated);
   // Browser storage loads before hydration: wait for both so the first render matches the server.
   const hydrated = useHydrated() && storeReady;
-  const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeItem = useCartStore((s) => s.removeItem);
   const syncLines = useCartStore((s) => s.syncLines);
   const dismissNotices = useCartStore((s) => s.dismissNotices);
@@ -47,7 +50,7 @@ export default function CartPage() {
     return () => controller.abort();
   }, [hydrated, handleKey]);
 
-  const totals = calculateCartTotals(items);
+  const totals = useCartTotals(items);
   const hasSoldOut = items.some((item) => item.availability === "Sold Out");
   const notices = items.filter((item) => item.notice);
 
@@ -112,7 +115,7 @@ export default function CartPage() {
             <ul className="space-y-0.5">
               {notices.map((item) => (
                 <li key={item.id}>
-                  {item.title} (Size {item.size}{item.set ? `, ${item.set.label}` : ""}): {item.notice}
+                  {item.title} (Size {sizeLabel(item.size)}{item.set ? `, ${item.set.label}` : ""}): {item.notice}
                 </li>
               ))}
             </ul>
@@ -128,7 +131,8 @@ export default function CartPage() {
           <ul className="divide-y divide-border border-y border-border">
             {items.map((item) => {
               const soldOut = item.availability === "Sold Out";
-              const onSale = item.compareAtPrice !== null && item.compareAtPrice > item.price;
+              const shownPrice = listingPrice(item.handle, item.price);
+              const onSale = shownPrice === item.price && item.compareAtPrice !== null && item.compareAtPrice > item.price;
               return (
                 <li key={item.id} className="flex gap-4 py-6 md:gap-6">
                   <Link
@@ -144,6 +148,11 @@ export default function CartPage() {
                         sizes="112px"
                       />
                     )}
+                    {soldOut && (
+                      <span className="absolute inset-x-0 bottom-0 bg-charcoal/85 py-1 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-ivory">
+                        Sold out
+                      </span>
+                    )}
                   </Link>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex justify-between gap-3">
@@ -153,21 +162,16 @@ export default function CartPage() {
                       >
                         {item.title}
                       </Link>
-                      <p className="shrink-0 text-[13px] font-semibold">{formatPrice(item.price * item.quantity)}</p>
+                      <p className="shrink-0 text-[13px] font-semibold">{formatPrice(shownPrice * item.quantity)}</p>
                     </div>
-                    <p className="text-[12px] text-muted">Size {item.size}</p>
-                    {item.set && <p className="text-[11px] text-muted">{item.set.label}</p>}
-                    {soldOut && <p className="text-[12px] text-terracotta">This size is sold out</p>}
                     <p className="text-[12px] text-muted">
-                      {formatPrice(item.price)}
+                      {formatPrice(shownPrice)} each
                       {onSale && <span className="ml-2 line-through">{formatPrice(item.compareAtPrice!)}</span>}
                     </p>
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-5 gap-y-3 pt-3">
-                      {!soldOut ? (
-                        <QtyStepper value={item.quantity} max={MAX_QUANTITY} onChange={(q) => updateQuantity(item.id, q)} />
-                      ) : (
-                        <span />
-                      )}
+                    <BagLineControls item={item} soldOut={soldOut} className="mt-2.5" />
+                    {item.set && <p className="text-[11px] text-muted">{item.set.label}</p>}
+                    {soldOut && <p className="text-[12px] text-terracotta">This size is sold out — pick another size above</p>}
+                    <div className="mt-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-3 pt-3">
                       <div className="flex items-center gap-5">
                         <button
                           type="button"

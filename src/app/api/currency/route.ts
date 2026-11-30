@@ -1,24 +1,41 @@
 import { noStoreJson } from "@/lib/chat/rate-limit";
-import { BASE_CURRENCY, CURRENCY_CODES, FALLBACK_RATES, currencyForCountry } from "@/lib/currency";
+import { BASE_CURRENCY, CURRENCY_CODES, FALLBACK_RATES, currencyForCountry, saneRate } from "@/lib/currency";
 
-/** Free daily reference rates (no key). Cached on the server for 12 hours. */
-const RATES_URL = `https://open.er-api.com/v6/latest/${BASE_CURRENCY}`;
+/** Free daily reference rates (no key), tried in order. Each is cached on the server for 12 hours. */
+const SOURCES: { url: string; read: (body: unknown) => Record<string, number> | null }[] = [
+  {
+    url: `https://open.er-api.com/v6/latest/${BASE_CURRENCY}`,
+    read: (body) => {
+      const b = body as { result?: string; rates?: Record<string, number> } | null;
+      return b?.result === "success" && b.rates ? b.rates : null;
+    },
+  },
+  {
+    // Backup feed; its currency codes are lowercase.
+    url: `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${BASE_CURRENCY.toLowerCase()}.json`,
+    read: (body) => {
+      const raw = (body as Record<string, Record<string, number> | undefined> | null)?.[BASE_CURRENCY.toLowerCase()];
+      if (!raw) return null;
+      return Object.fromEntries(Object.entries(raw).map(([code, rate]) => [code.toUpperCase(), rate]));
+    },
+  },
+];
 
 async function loadRates(): Promise<{ rates: Record<string, number>; live: boolean }> {
-  try {
-    const res = await fetch(RATES_URL, { next: { revalidate: 43_200 } });
-    if (!res.ok) throw new Error(String(res.status));
-    const body = (await res.json()) as { result?: string; rates?: Record<string, number> };
-    if (body.result !== "success" || !body.rates) throw new Error("bad payload");
-    const rates: Record<string, number> = {};
-    for (const code of CURRENCY_CODES) {
-      const rate = body.rates[code];
-      rates[code] = typeof rate === "number" && rate > 0 ? rate : FALLBACK_RATES[code];
+  for (const source of SOURCES) {
+    try {
+      const res = await fetch(source.url, { next: { revalidate: 43_200 }, signal: AbortSignal.timeout(4000) });
+      if (!res.ok) continue;
+      const feed = source.read(await res.json());
+      if (!feed) continue;
+      const rates: Record<string, number> = {};
+      for (const code of CURRENCY_CODES) rates[code] = saneRate(code, feed[code]);
+      return { rates, live: true };
+    } catch {
+      // Try the next source.
     }
-    return { rates, live: true };
-  } catch {
-    return { rates: FALLBACK_RATES, live: false };
   }
+  return { rates: FALLBACK_RATES, live: false };
 }
 
 /**

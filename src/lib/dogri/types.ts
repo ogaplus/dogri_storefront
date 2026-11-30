@@ -17,7 +17,8 @@ export type ApiVersion = "v1";
 export type Availability = "In Stock" | "Sold Out";
 
 /** The website sells single sizes. Each product offers one or more of these. */
-export type SizeCode = "S" | "M" | "L" | "XL" | "2XL";
+/** A Store size ("S", "XS", "3XL") or size + set combination ("M/no-dupatta"); see lib/sizes.ts. */
+export type SizeCode = string;
 
 /** ISO 8601 timestamp in UTC, e.g. "2026-11-04T10:30:00.000Z". */
 export type IsoDateTime = string;

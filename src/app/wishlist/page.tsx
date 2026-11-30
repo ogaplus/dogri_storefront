@@ -13,10 +13,12 @@ import { useUIStore } from "@/store/ui-store";
 import type { SizeCode } from "@/types";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useFormatPrice } from "@/lib/use-price";
+import { useListingPrice } from "@/lib/use-international";
 import { SuggestedProducts } from "@/components/product/SuggestedProducts";
 
 export default function WishlistPage() {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
   const items = useWishlistStore((s) => s.items);
   const removeItem = useWishlistStore((s) => s.removeItem);
   const storeReady = useWishlistStore((s) => s.hydrated);
@@ -98,7 +100,7 @@ export default function WishlistPage() {
                   {line?.title ?? item.title}
                 </span>
                 <span className="mt-1 block text-[11px] font-semibold sm:text-[12px]">
-                  {formatPrice(selected?.price ?? line?.priceFrom ?? item.price)}
+                  {formatPrice(listingPrice(item.handle, selected?.price ?? line?.priceFrom ?? item.price))}
                 </span>
               </Link>
 

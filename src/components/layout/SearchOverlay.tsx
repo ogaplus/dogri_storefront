@@ -13,9 +13,11 @@ import { fetchCards } from "@/lib/dogri/use-product-lines";
 import { useUIStore } from "@/store/ui-store";
 import type { ProductCard } from "@/types";
 import { useFormatPrice } from "@/lib/use-price";
+import { useListingPrice } from "@/lib/use-international";
 
 export function SearchOverlay() {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
   const open = useUIStore((s) => s.searchOpen);
   const setOpen = useUIStore((s) => s.setSearchOpen);
   const [query, setQuery] = useState("");
@@ -156,7 +158,7 @@ export function SearchOverlay() {
                           <p className="label-caps mt-3 text-[11px] leading-snug tracking-[0.12em] transition-colors group-hover:text-terracotta">
                             {product.title}
                           </p>
-                          <p className="mt-1 text-[12px] text-muted">{formatPrice(product.priceFrom)}</p>
+                          <p className="mt-1 text-[12px] text-muted">{formatPrice(listingPrice(product.handle, product.priceFrom))}</p>
                         </Link>
                       </li>
                     ))}

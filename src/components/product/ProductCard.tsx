@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, Heart, Plus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { StoreImage } from "@/components/ui/StoreImage";
@@ -12,19 +12,39 @@ import { useCartStore } from "@/store/cart-store";
 import { useIsWishlisted, useWishlistStore } from "@/store/wishlist-store";
 import { useReadyToShip } from "@/components/providers/ReadyToShip";
 import { ProductBadges } from "@/components/product/ProductBadges";
-import type { ProductCard as ProductCardData, ProductLine, ProductOption } from "@/types";
+import type { ProductCard as ProductCardData, ProductLine, ProductOption, PublicImage } from "@/types";
 import { useFormatPrice } from "@/lib/use-price";
+import { useListingPrice, useShipsToVisitor } from "@/lib/use-international";
+
+/** Videos never play in a card. */
+const isVideo = (url: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url);
+/** Hover slideshow: the second photo appears quickly, then each stays this long. */
+const FIRST_SLIDE_MS = 450;
+const SLIDE_MS = 1500;
+/** Photos a card cycles through at most. */
+const MAX_SLIDES = 6;
+const PHOTO_SIZES = "(max-width: 767px) 65vw, (max-width: 1535px) 40vw, 25vw";
 
 /**
  * Product tile in the calm editorial style: 4:5 photo, square tags, centred tracked title on one
  * line, then the price. "Quick Shop" slides up over the photo on hover (desktop) or after the
  * "+" button (touch): pick a size (required), then "Add to bag", and the photo flies into the bag.
+ * With a mouse, hovering also cycles through the product's other photos (loaded with the sizes).
  */
 export function ProductCard({ product }: { product: ProductCardData }) {
   const formatPrice = useFormatPrice();
+  const listingPrice = useListingPrice();
+  const shipsToVisitor = useShipsToVisitor();
   const [options, setOptions] = useState<ProductOption[] | null>(
     "options" in product ? (product as ProductLine).options : null
   );
+  const [gallery, setGallery] = useState<PublicImage[] | null>(
+    "images" in product ? ((product as ProductLine).images ?? null) : null
+  );
+  const [hovering, setHovering] = useState(false);
+  // Extra photos render only after the first hover, so a grid never downloads them up front.
+  const [warm, setWarm] = useState(false);
+  const [slide, setSlide] = useState(0);
   const [sizesOpen, setSizesOpen] = useState(false);
   const [error, setError] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -50,6 +70,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { items: ProductLine[] };
       setOptions(body.items[0]?.options ?? []);
+      setGallery(body.items[0]?.images ?? []);
       setError(false);
     } catch {
       setError(true);
@@ -58,7 +79,52 @@ export function ProductCard({ product }: { product: ProductCardData }) {
     }
   };
 
+  // The card photo first, then the rest of the gallery (no videos, no repeats).
+  const slides = useMemo(() => {
+    const out: PublicImage[] = product.image ? [product.image] : [];
+    for (const img of gallery ?? []) {
+      if (out.length >= MAX_SLIDES) break;
+      if (!isVideo(img.url) && !out.some((o) => o.url === img.url)) out.push(img);
+    }
+    return out;
+  }, [product.image, gallery]);
+
+  useEffect(() => {
+    if (!hovering || slides.length < 2) return;
+    // Reduced motion: one quiet swap to the second photo, no slideshow.
+    if (reduce) {
+      setSlide(1);
+      return;
+    }
+    let timer = window.setTimeout(function next() {
+      setSlide((i) => (i + 1) % slides.length);
+      timer = window.setTimeout(next, SLIDE_MS);
+    }, FIRST_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+  }, [hovering, slides.length, reduce]);
+
+  const slideDots =
+    hovering && slides.length > 1 ? (
+      <span aria-hidden className="pointer-events-none flex justify-center gap-1">
+        {slides.map((img, i) => (
+          <span
+            key={img.url}
+            className={cn(
+              "h-[3px] shadow-[0_0_3px_rgba(0,0,0,0.35)] transition-all duration-300",
+              i === slide ? "w-5 bg-ivory" : "w-2.5 bg-ivory/55"
+            )}
+          />
+        ))}
+      </span>
+    ) : null;
+
   const chosen = options?.find((o) => o.code === picked && o.availability === "In Stock") ?? null;
+
+  const basePrice = chosen ? chosen.price : product.priceFrom;
+  const comparePrice = chosen ? chosen.compareAtPrice : product.compareAtPriceFrom;
+  // Outside India a product has one flat price, whatever the size.
+  const shownPrice = listingPrice(product.handle, basePrice);
+  const showCompare = comparePrice != null && comparePrice > basePrice && shownPrice === basePrice;
 
   const add = () => {
     if (!chosen) {
@@ -79,22 +145,48 @@ export function ProductCard({ product }: { product: ProductCardData }) {
     <article
       className="group relative flex flex-col"
       onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") void loadSizes();
+        if (e.pointerType !== "mouse") return;
+        void loadSizes();
+        setWarm(true);
+        setHovering(true);
+      }}
+      onPointerLeave={() => {
+        setHovering(false);
+        setSlide(0);
       }}
       onFocus={() => void loadSizes()}
     >
       <div ref={photoRef} className="relative aspect-[4/5] img-skeleton overflow-hidden bg-sand">
         <Link href={href} className="relative block h-full w-full" aria-hidden tabIndex={-1}>
-          {product.image && (
-            <StoreImage
-              src={product.image.url}
-              alt={product.image.alt || product.title}
-              fill
-              sizes="(max-width: 767px) 65vw, (max-width: 1535px) 40vw, 25vw"
-              className="img-fashion transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]"
-            />
-          )}
+          <span className="absolute inset-0 transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]">
+            {product.image && (
+              <StoreImage
+                src={product.image.url}
+                alt={product.image.alt || product.title}
+                fill
+                sizes={PHOTO_SIZES}
+                className="img-fashion"
+              />
+            )}
+            {/* Other photos stack on top and fade in turn; one still loading stays see-through. */}
+            {warm &&
+              slides.slice(1).map((img, i) => (
+                <StoreImage
+                  key={img.url}
+                  src={img.url}
+                  alt=""
+                  fill
+                  sizes={PHOTO_SIZES}
+                  className={cn(
+                    "img-fashion transition-opacity duration-500 ease-out",
+                    slide === i + 1 ? "opacity-100" : "opacity-0"
+                  )}
+                />
+              ))}
+          </span>
         </Link>
+
+        {soldOut && slideDots && <div className="absolute inset-x-0 bottom-3 z-10">{slideDots}</div>}
 
         <ProductBadges
           handle={product.handle}
@@ -129,6 +221,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                   : "pointer-events-none translate-y-2 opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100"
               )}
             >
+              {slideDots && <div className="absolute inset-x-0 -top-4">{slideDots}</div>}
               {sizesOpen && (
                 <button
                   type="button"
@@ -250,13 +343,21 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         >
           {product.title}
         </span>
-        <span className="mt-1.5 flex items-baseline justify-center gap-1.5 sm:gap-2">
-          <span className="text-[10px] uppercase tracking-[0.16em] text-muted sm:text-[11px]">From</span>
-          <span className="text-[14px] font-bold tracking-[0.02em] sm:text-[16px]">{formatPrice(product.priceFrom)}</span>
-          {discount > 0 && product.compareAtPriceFrom && (
-            <span className="text-[12px] text-muted line-through sm:text-[13px]">{formatPrice(product.compareAtPriceFrom)}</span>
+        {/* Once a size is picked, the price is that size's price (sizes can cost different amounts). */}
+        <span className="mt-1.5 flex items-baseline justify-center gap-1.5 sm:gap-2" aria-live="polite">
+          <span className="text-[10px] uppercase tracking-[0.16em] text-muted sm:text-[11px]">
+            {chosen ? `Size ${chosen.code}` : "From"}
+          </span>
+          <span className="text-[14px] font-bold tracking-[0.02em] sm:text-[16px]">{formatPrice(shownPrice)}</span>
+          {showCompare && (
+            <span className="text-[12px] text-muted line-through sm:text-[13px]">{formatPrice(comparePrice!)}</span>
           )}
         </span>
+        {!shipsToVisitor(product.handle) && (
+          <span className="mt-1 block text-center text-[10px] uppercase tracking-[0.14em] text-terracotta sm:text-[11px]">
+            Ships within India only
+          </span>
+        )}
       </Link>
     </article>
   );
