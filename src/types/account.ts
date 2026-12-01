@@ -104,6 +104,13 @@ export interface OrderRow {
   total: number;
   itemCount: number;
   previews: { title: string; imageUrl: string }[];
+  /** Order cards (migration 20261201140000); missing on older Store APIs. */
+  paymentMethod?: "" | "prepaid" | "cod";
+  shipTo?: Partial<Omit<Address, "id" | "isDefault">>;
+  courierName?: string;
+  trackingUrl?: string;
+  items?: { lineNumber: number; title: string; handle: string | null; size: string; imageUrl: string; quantity: number }[];
+  actions?: OrderActions | null;
 }
 
 export interface OrderDetail {
@@ -230,4 +237,23 @@ export interface TaxDetail {
   sgst: number;
   igst: number;
   total: number;
+}
+
+/** Website bell (store-account /notifications, mig 20261201230000). */
+export type NotificationKind = "concern_reply" | "support_reply" | "restock" | "order";
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  /** "/account/orders/DGR-00012", "/products/slug", "#chat" (opens the chat) or "". */
+  link: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface NotificationFeed {
+  unread: number;
+  items: AppNotification[];
 }

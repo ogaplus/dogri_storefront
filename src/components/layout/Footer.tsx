@@ -103,7 +103,7 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
         {PROMISES.map(({ icon: Icon, title, note, link }) => (
           <li
             key={title}
-            className="inset-card group flex items-center gap-4 rounded-2xl px-5 py-5 md:gap-5 md:px-6 md:py-6"
+            className="neu-card group flex items-center gap-4 rounded-2xl px-5 py-5 md:gap-5 md:px-6 md:py-6"
           >
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-terracotta text-ivory ring-1 ring-gold/60 ring-offset-[3px] ring-offset-sand transition-transform duration-300 group-hover:scale-105">
               <Icon className="h-[21px] w-[21px]" strokeWidth={1.4} aria-hidden />
@@ -129,7 +129,7 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
 
       {/* The main panel, pressed into the frame */}
       <div className="px-3 py-6 sm:px-6 md:px-10 md:pb-12 md:pt-6">
-        <div className="inset-panel mx-auto max-w-[1440px] rounded-[20px] bg-ivory">
+        <div className="neu-panel mx-auto max-w-[1440px] rounded-[20px] bg-ivory">
           <div
             className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,var(--links-fr))_minmax(0,1fr)]"
             style={{ "--links-fr": `${Math.max(columns.length, 1) * 0.75}fr` } as React.CSSProperties}

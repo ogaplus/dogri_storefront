@@ -47,7 +47,7 @@ export function ListingBanner({
           "absolute inset-0",
           light
             ? "bg-[linear-gradient(0deg,rgba(40,22,24,0.74)_0%,rgba(40,22,24,0.34)_55%,rgba(40,22,24,0.1)_100%)]"
-            : "bg-[linear-gradient(0deg,rgba(248,244,238,0.92)_0%,rgba(248,244,238,0.55)_55%,rgba(248,244,238,0.2)_100%)]"
+            : "bg-[linear-gradient(0deg,rgba(255,255,255,0.92)_0%,rgba(255,255,255,0.55)_55%,rgba(255,255,255,0.2)_100%)]"
         )}
       />
       <div className="relative z-10 mt-auto flex w-full flex-col items-center p-6 text-center md:p-8">

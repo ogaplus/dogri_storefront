@@ -11,6 +11,7 @@ import { OrderProgress, StatusPill } from "@/components/account/OrderStatus";
 import { SignInForm } from "@/components/account/SignInForm";
 import { btnPrimary, eyebrow, textAction } from "@/components/commerce/ui";
 import { ApiError, api } from "@/lib/account-api";
+import { useRefreshTick } from "@/lib/use-refresh-tick";
 import { payForOrder } from "@/lib/razorpay";
 import { BRAND } from "@/lib/constants";
 import { formatDate, formatPrice } from "@/lib/utils";
@@ -50,12 +51,14 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
     }
   };
 
+  // Re-read when the shopper comes back to the tab (status changed in the admin panel).
+  const refreshTick = useRefreshTick();
   useEffect(() => {
     if (status !== "signed-in") return;
     api<OrderDetail>("GET", `/api/account/orders/${encodeURIComponent(number)}`)
       .then(setOrder)
       .catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load this order."));
-  }, [status, number]);
+  }, [status, number, refreshTick]);
 
   if (status === "loading") return <PageLoader />;
   if (status === "guest") {

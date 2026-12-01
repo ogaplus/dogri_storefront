@@ -19,6 +19,7 @@ import {
 } from "@/components/commerce/ui";
 import { BodyPortal } from "@/components/product/BodyPortal";
 import { NotifyMe } from "@/components/product/NotifyMe";
+import { GiftWrapToggle } from "@/components/product/GiftWrapToggle";
 import { SizeGuideContent } from "@/components/product/SizeGuide";
 import { AskQuestion, DeliveryCheck, HelpCard, ShareRow } from "@/components/product/ProductExtras";
 import { Stars } from "@/components/product/ProductReviews";
@@ -130,6 +131,8 @@ export function ProductDetailsClient({
   const [notice, setNotice] = useState<string | null>(null);
   const sizeRef = useRef<HTMLDivElement>(null);
   const [qty, setQty] = useState(1);
+  // "Make it a gift": the bag line is marked for gift wrap; checkout opens with it ticked.
+  const [giftWrap, setGiftWrap] = useState(false);
   const [sizeError, setSizeError] = useState(false);
   // A planned size (3XL-5XL) the shopper picked before it is in stock: offer a WhatsApp alert.
   const [soonSize, setSoonSize] = useState<PlannedSize | null>(null);
@@ -229,7 +232,7 @@ export function ProductDetailsClient({
     const combo = orderable
       ? null
       : { key: setKey(info, activeChoice) ?? "set", label: setLabel(info, activeChoice), choice: activeChoice, price };
-    const result = addItem({ product, option: selected, quantity: qty, set: combo, allOptions: options });
+    const result = addItem({ product, option: selected, quantity: qty, set: combo, allOptions: options, giftWrap: giftWrap && !combo });
     setSizeError(false);
     setNotice(
       result.capped
@@ -658,7 +661,6 @@ export function ProductDetailsClient({
         </button>
       </div>
 
-
       {soonSize ? (
         <div className="mt-6 hidden grid-cols-[1fr_auto] gap-3 md:grid">
           <a href={notifyHref} target="_blank" rel="noopener noreferrer" className={cn(btnPrimary, "h-[52px] gap-2.5 px-3 text-[12px] tracking-[0.2em]")}>
@@ -688,6 +690,20 @@ export function ProductDetailsClient({
         </button>
         {wishlistButton("h-[52px] w-[52px]", "h-5 w-5")}
       </div>
+      )}
+
+      {inStock && !soonSize && orderable && (
+        <GiftWrapToggle
+          checked={giftWrap}
+          onChange={(on) => {
+            setGiftWrap(on);
+            // Already in the bag in this size: update that line too.
+            if (selected) {
+              const id = cartItemId(product.handle, selected.code);
+              if (useCartStore.getState().items.some((i) => i.id === id)) useCartStore.getState().setLineGiftWrap(id, on);
+            }
+          }}
+        />
       )}
 
       <div className="mt-7">

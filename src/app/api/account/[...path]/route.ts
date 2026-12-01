@@ -30,6 +30,8 @@ const ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^restock$/ },
   { method: "POST", pattern: /^restock$/ },
   { method: "DELETE", pattern: /^restock\/[0-9a-f-]{36}$/ },
+  { method: "GET", pattern: /^notifications$/ },
+  { method: "POST", pattern: /^notifications\/read$/ },
 ];
 
 type Context = { params: Promise<{ path: string[] }> };

@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LogIn, LogOut, MapPin, MessageSquareWarning, Package, User, UserRound } from "lucide-react";
+import { Bell, LogIn, LogOut, MapPin, MessageSquareWarning, Package, User, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
+import { useNotificationStore } from "@/store/notification-store";
 
 const LINKS = [
   { href: "/account", label: "My Account", icon: UserRound },
   { href: "/account?tab=orders", label: "My Orders", icon: Package },
   { href: "/account?tab=concerns", label: "Returns & concerns", icon: MessageSquareWarning },
+  { href: "/account/notifications", label: "Notifications", icon: Bell },
   { href: "/account?tab=addresses", label: "Addresses", icon: MapPin },
 ];
 
@@ -22,6 +24,7 @@ export function AccountMenu({ className, iconProps }: { className: string; iconP
   const status = useAccountStore((s) => s.status);
   const customer = useAccountStore((s) => s.customer);
   const signOut = useAccountStore((s) => s.signOut);
+  const unread = useNotificationStore((s) => s.unread);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,6 +81,11 @@ export function AccountMenu({ className, iconProps }: { className: string; iconP
                     >
                       <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden />
                       {label}
+                      {href === "/account/notifications" && unread > 0 && (
+                        <span className="ml-auto rounded-full bg-[#ab3335] px-1.5 py-px text-[10.5px] font-bold text-white">
+                          {unread > 9 ? "9+" : unread}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 ))}

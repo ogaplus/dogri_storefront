@@ -1,21 +1,28 @@
 "use client";
 
-import { sizeLabel } from "@/lib/sizes";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Check, Gift, Minus, Plus, X } from "lucide-react";
-import { AddressForm, AddressText } from "@/components/account/AddressForm";
-import { SignInForm } from "@/components/account/SignInForm";
-import { PageHeading, btnOutline, fieldInput, textAction } from "@/components/commerce/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, Gift, Lock, Minus, Plus, RotateCcw, ShoppingBag, Tag, Trash2, Truck, X } from "lucide-react";
+import { validateAddress } from "@/components/account/AddressForm";
+import { CheckoutContact, type CheckoutContactHandle } from "@/components/checkout/CheckoutContact";
+import { AddressFields, CheckRow, Dot, EMPTY_ADDRESS, FieldError, FloatInput } from "@/components/checkout/fields";
+import { gstinAddressError } from "@/lib/gstin-state";
+import { PaymentIcons } from "@/components/ui/PaymentIcons";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { ApiError, api } from "@/lib/account-api";
+import { BRAND } from "@/lib/constants";
+import { firstInvalidField, revealFieldError } from "@/lib/field-error";
+import { giftLinePrice, giftOptionPrice, giftWrapEstimate, useGiftWrap } from "@/lib/gift-wrap";
 import { payForOrder } from "@/lib/razorpay";
+import { sizeLabel } from "@/lib/sizes";
+import { useCartTotals } from "@/lib/use-international";
 import { cn, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
-import { useInternationalStore } from "@/store/international-store";
 import { useCartStore } from "@/store/cart-store";
-import { useCartTotals } from "@/lib/use-international";
+import { useInternationalStore } from "@/store/international-store";
+import type { CartItem } from "@/types";
 import type { Address, AddressInput, GiftWrapOption, OrderDetail, Quote } from "@/types/account";
 
 interface ChosenAddress {
@@ -34,37 +41,91 @@ interface BoxDraft {
 
 const MAX_COUPONS = 2;
 const GSTIN_RE = /^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]Z[0-9A-Z]$/;
+const sectionTitle = "text-[19px] font-semibold tracking-[-0.01em]";
+const subTitle = "mb-3 text-[15px] font-semibold";
+/** Bordered group of selectable rows (addresses, shipping, payment, billing). */
+const group = "overflow-hidden rounded-lg border border-[#e3dfd9] bg-white";
+const groupPanel = "border-t border-[#e7e2dc] bg-[#f7f6f4] px-4 py-4";
 
-/** "₹50 per piece" style label for a gift wrap option. */
-function giftOptionPrice(o: GiftWrapOption): string {
-  if (o.price <= 0) return "Free";
-  if (o.chargeMode === "per_item") return `${formatPrice(o.price)} per piece`;
-  if (o.chargeMode === "per_box") {
-    return `${formatPrice(o.price)} per box${o.boxCapacity ? ` · up to ${o.boxCapacity} pieces each` : ""}`;
-  }
-  return formatPrice(o.price);
+/** A value that only settles after the shopper stops typing (so the quote isn't asked per key). */
+function useDebounced<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return settled;
 }
 
+function stripAddress(a: Address): AddressInput {
+  return { name: a.name, phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode };
+}
+
+function cleanAddress(a: AddressInput): AddressInput {
+  const clean: AddressInput = {
+    name: a.name.trim(),
+    phone: a.phone.trim(),
+    line1: a.line1.trim(),
+    line2: a.line2.trim(),
+    city: a.city.trim(),
+    state: a.state.trim(),
+    pincode: a.pincode.trim(),
+  };
+  if (a.country && a.country !== "IN") clean.country = a.country;
+  return clean;
+}
+
+const isBlank = (a: AddressInput) => !a.name && !a.phone && !a.line1 && !a.line2 && !a.city && !a.pincode;
+const oneLine = (a: AddressInput) =>
+  [a.line1, a.line2, a.city, [a.state, a.pincode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+
 /**
- * Checkout: 1) sign in with an email code, 2) choose or add a delivery address,
- * 3) review the server's prices (shipping by state, coupons, gift wrap), choose how to pay and
- * place the order. Online payment is collected by DOGRI after the order until a gateway is added.
+ * Checkout, one page: Contact (email code) · Delivery · Shipping method · Gift wrap ·
+ * Payment · Billing, with the order summary on the right (a collapsible bar on phones).
  */
 export default function CheckoutPage() {
   const router = useRouter();
   const items = useCartStore((s) => s.items);
   const hydrated = useCartStore((s) => s.hydrated);
+  const [placing, setPlacing] = useState(false);
+
+  useEffect(() => {
+    if (hydrated && items.length === 0 && !placing) router.replace("/cart");
+  }, [hydrated, items.length, placing, router]);
+
+  if (!hydrated || items.length === 0) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center bg-white text-[13px] text-muted" role="status">
+        {placing ? "Order placed! Taking you to your order…" : "Preparing checkout…"}
+      </div>
+    );
+  }
+  return <Checkout placing={placing} setPlacing={setPlacing} />;
+}
+
+function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: boolean) => void }) {
+  const router = useRouter();
+  const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
   const status = useAccountStore((s) => s.status);
+  const customer = useAccountStore((s) => s.customer);
   const intlEnabled = useInternationalStore((s) => s.enabled);
   const intlCountries = useInternationalStore((s) => s.countries);
   // Countries offered in the address form (outside India), only when the store sells abroad.
   const deliveryCountries = intlEnabled ? intlCountries : undefined;
-  const customer = useAccountStore((s) => s.customer);
+  const signedIn = status === "signed-in";
 
+  const contactRef = useRef<CheckoutContactHandle>(null);
+  const formRef = useRef<HTMLDivElement>(null);
+
+  // Delivery: a saved address (its id) or the inline new-address fields ("new").
   const [addresses, setAddresses] = useState<Address[] | null>(null);
-  const [selectedId, setSelectedId] = useState<string | "new" | null>(null);
-  const [chosen, setChosen] = useState<ChosenAddress | null>(null);
+  const [selectedId, setSelectedId] = useState<string>("new");
+  const [draft, setDraft] = useState<AddressInput>(EMPTY_ADDRESS);
+  const [saveDraft, setSaveDraft] = useState(true);
+  // Field errors show once the shopper presses Pay with something missing.
+  const [attempted, setAttempted] = useState(false);
+
   // The quote (or error) for one set of inputs; a different key means a new quote is loading.
   const [quoted, setQuoted] = useState<{
     key: string;
@@ -73,23 +134,28 @@ export default function CheckoutPage() {
     code: string | null;
   }>({ key: "", quote: null, error: null, code: null });
   const [couponError, setCouponError] = useState<string | null>(null);
-  const [couponInput, setCouponInput] = useState("");
   const [coupons, setCoupons] = useState<string[]>([]);
   const [payment, setPayment] = useState<PaymentChoice>("prepaid");
-  const [giftWrap, setGiftWrap] = useState(false);
+
+  // Gift wrap lives on the bag lines (CartItem.giftWrap), so the bag, the summary here and the
+  // gift wrap section always agree. Only the extras (pieces, wrap, note per line) live here.
+  const setLineGiftWrap = useCartStore((s) => s.setLineGiftWrap);
+  const setAllGiftWrap = useCartStore((s) => s.setAllGiftWrap);
   const [giftOptionId, setGiftOptionId] = useState("");
   const [giftMessage, setGiftMessage] = useState("");
   const [planBoxes, setPlanBoxes] = useState(false);
   const [boxes, setBoxes] = useState<BoxDraft[]>([{ qty: {}, message: "" }]);
-  // Gift wrap item by item: which bag lines (1-based), how many pieces, which wrap and a note each.
-  const [wrapMode, setWrapMode] = useState<"all" | "pick">("all");
-  const [picks, setPicks] = useState<Record<number, { qty: number; optionId: string; message: string }>>({});
+  // Gift wrap item by item: per bag line id, how many pieces, which wrap and a note.
+  const [wrapPref, setWrapPref] = useState<"all" | "pick">("all");
+  const [pickExtras, setPickExtras] = useState<Record<string, { qty: number; optionId: string; message: string }>>({});
+
   const [billingSame, setBillingSame] = useState(true);
-  const [billing, setBilling] = useState<AddressInput | null>(null);
+  const [billingDraft, setBillingDraft] = useState<AddressInput>(EMPTY_ADDRESS);
+  const [showGstin, setShowGstin] = useState(false);
   const [gstin, setGstin] = useState("");
-  const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
-  // One id per checkout visit: retrying "Place order" can never create two orders.
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  // One id per checkout visit: retrying "Pay now" can never create two orders.
   const [requestId, setRequestId] = useState(() => crypto.randomUUID().replace(/-/g, ""));
   // Set when the payment window was closed or failed: the bag is kept and nothing was ordered.
   const [payNotice, setPayNotice] = useState<string | null>(null);
@@ -102,30 +168,62 @@ export default function CheckoutPage() {
   };
   const localTotals = useCartTotals(items);
   const orderLines = items.filter((i) => !i.set);
+  const wrappedLines = orderLines.filter((i) => i.giftWrap);
+  const giftWrap = wrappedLines.length > 0;
+  const setGiftWrap = (on: boolean) => setAllGiftWrap(on);
+  // Every line ticked = "Wrap every item" (unless the shopper chose to pick); otherwise pick.
+  const wrapMode: "all" | "pick" = giftWrap && wrappedLines.length === orderLines.length ? wrapPref : "pick";
+  const setWrapMode = (mode: "all" | "pick") => {
+    setWrapPref(mode);
+    if (mode === "all") setAllGiftWrap(true);
+  };
+  /** Take a line out of the bag right here (e.g. one that is no longer available). */
+  const removeLine = (id: string) => {
+    useCartStore.getState().removeItem(id);
+    setBoxes([{ qty: {}, message: "" }]); // box plans use line numbers, which just shifted
+  };
 
+  // Saved addresses once signed in: pick the default, unless the shopper already started typing one.
+  const draftRef = useRef(draft);
   useEffect(() => {
-    if (hydrated && items.length === 0 && !placing) router.replace("/cart");
-  }, [hydrated, items.length, placing, router]);
-
-  // Saved addresses once signed in; pick the default one.
+    draftRef.current = draft;
+  }, [draft]);
   useEffect(() => {
     if (status !== "signed-in") return;
+    let alive = true;
     api<Address[]>("GET", "/api/account/addresses")
       .then((list) => {
+        if (!alive) return;
         setAddresses(list);
         const preferred = list.find((a) => a.isDefault) ?? list[0];
-        if (preferred) {
-          setSelectedId(preferred.id);
-          setChosen({ address: stripAddress(preferred), save: false, isDefault: false });
-        } else {
-          setSelectedId("new");
+        if (preferred && isBlank(draftRef.current)) setSelectedId(preferred.id);
+        if (!preferred && !draftRef.current.name && customer?.name) {
+          setDraft((d) => ({ ...d, name: customer.name }));
         }
       })
-      .catch(() => {
-        setAddresses([]);
-        setSelectedId("new");
-      });
+      .catch(() => alive && setAddresses([]));
+    return () => {
+      alive = false;
+    };
+    // customer.name only seeds an empty name once the list loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
+
+  const savedList = signedIn ? (addresses ?? []) : [];
+  const savedChosen = savedList.find((a) => a.id === selectedId) ?? null;
+  const usingNew = !savedChosen;
+  const draftErrors = validateAddress(draft);
+  const draftValid = Object.keys(draftErrors).length === 0;
+  const draftAbroad = Boolean(draft.country && draft.country !== "IN");
+  const chosen: ChosenAddress | null = savedChosen
+    ? { address: stripAddress(savedChosen), save: false, isDefault: false }
+    : draftValid
+      ? {
+          address: cleanAddress(draft),
+          save: signedIn && saveDraft && !draftAbroad,
+          isDefault: savedList.length === 0 && saveDraft && !draftAbroad,
+        }
+      : null;
 
   const lineItems = useCallback(
     () =>
@@ -141,8 +239,11 @@ export default function CheckoutPage() {
 
   // The gift wrap the customer picked (first option until they choose).
   const lastQuote = quoted.quote;
-  const giftOptions = lastQuote?.giftWrapOptions ?? [];
-  const giftAvailable = Boolean(lastQuote?.giftWrapOption?.available) && giftOptions.length > 0;
+  // Before the first quote (or when it fails) the store's published gift wrap settings stand in.
+  const giftInfo = useGiftWrap();
+  const giftOptions = lastQuote?.giftWrapOptions?.length ? lastQuote.giftWrapOptions : (giftInfo?.options ?? []);
+  const giftMeta = lastQuote?.giftWrapOption ?? giftInfo;
+  const giftAvailable = Boolean(giftMeta?.available) && giftOptions.length > 0;
   const giftOption = giftOptions.find((o) => o.id === giftOptionId) ?? giftOptions[0] ?? null;
   const pickActive = giftWrap && wrapMode === "pick";
   const boxPlanActive = giftWrap && !pickActive && planBoxes && giftOption?.chargeMode === "per_box";
@@ -156,15 +257,20 @@ export default function CheckoutPage() {
     .filter((b) => b.items.length > 0);
   // No box filled yet = let the store count the boxes from "pieces per box".
   const boxesPayload = boxPlanActive && plannedBoxes.length > 0 ? plannedBoxes : undefined;
-  // Lines that left the bag drop out; pieces never exceed what the bag line holds now.
-  const pickedItems = Object.entries(picks)
-    .filter(([line]) => orderLines[Number(line) - 1])
-    .map(([line, p]) => ({
-      line: Number(line),
-      quantity: Math.min(p.qty, orderLines[Number(line) - 1].quantity),
-      optionId: p.optionId || undefined,
-      message: p.message.trim(),
-    }));
+  // The ticked lines; pieces never exceed what the bag line holds now.
+  const pickOf = (item: CartItem) => {
+    const x = pickExtras[item.id];
+    return { qty: Math.min(x?.qty ?? item.quantity, item.quantity), optionId: x?.optionId ?? "", message: x?.message ?? "" };
+  };
+  const setPick = (item: CartItem, patch: Partial<{ qty: number; optionId: string; message: string }>) =>
+    setPickExtras((prev) => ({ ...prev, [item.id]: { ...pickOf(item), ...patch } }));
+  const pickedItems = orderLines
+    .map((item, i) => ({ item, line: i + 1 }))
+    .filter(({ item }) => item.giftWrap)
+    .map(({ item, line }) => {
+      const p = pickOf(item);
+      return { line, quantity: p.qty, optionId: p.optionId || undefined, message: p.message.trim() };
+    });
 
   /** What changes the price, so it is part of the quote key (notes are not). */
   const priced = {
@@ -173,19 +279,25 @@ export default function CheckoutPage() {
     giftWrap: giftWrap && giftAvailable && (!pickActive || pickedItems.length > 0),
     giftWrapOptionId: giftWrap && giftOption ? giftOption.id : undefined,
     giftBoxes: boxesPayload?.map((b) => ({ items: b.items })),
-    // Notes don't change the price, so they are left out of the quote key.
     giftItems: pickActive && pickedItems.length > 0
       ? pickedItems.map(({ line, quantity, optionId }) => ({ line, quantity, optionId }))
       : undefined,
   };
 
   // Server quote whenever the bag, the delivery state, coupons, payment or gift wrap change.
-  const state = chosen?.address.state ?? "";
-  const phone = chosen?.address.phone ?? "";
-  const country = chosen?.address.country ?? "IN";
+  // Typing an address only re-quotes once the shopper pauses.
+  const whereKey = useDebounced(
+    chosen ? JSON.stringify([chosen.address.state, chosen.address.phone, chosen.address.country ?? "IN"]) : "",
+    savedChosen ? 0 : 450
+  );
+  const where = whereKey ? (JSON.parse(whereKey) as [string, string, string]) : null;
+  const state = where?.[0] ?? "";
+  const phone = where?.[1] ?? "";
+  const country = where?.[2] ?? "IN";
   const bagKey = orderLines.map((i) => `${i.id}x${i.quantity}`).join("|");
   const pricedKey = JSON.stringify(priced);
-  const quoteKey = status === "signed-in" && state && bagKey ? `${country}|${state}|${phone}|${pricedKey}|${bagKey}` : "";
+  const quoteKey =
+    signedIn && where && (state || country !== "IN") && bagKey ? `${country}|${state}|${phone}|${pricedKey}|${bagKey}` : "";
   useEffect(() => {
     if (!quoteKey) return;
     let cancelled = false;
@@ -197,12 +309,12 @@ export default function CheckoutPage() {
       .catch((e) => {
         if (cancelled) return;
         if (e instanceof ApiError && e.code === "invalid_coupon") {
-          setCouponError(e.message || "That coupon can't be used.");
-          setCoupons((list) => list.slice(0, -1)); // re-quotes without the last coupon
+          setCouponError(e.message || "That code can't be used.");
+          setCoupons((list) => list.slice(0, -1)); // re-quotes without the last code
           return;
         }
         if (e instanceof ApiError && e.code === "gift_wrap_unavailable") {
-          setGiftWrap(false);
+          useCartStore.getState().setAllGiftWrap(false);
         }
         setQuoted((prev) => ({
           key: quoteKey,
@@ -224,8 +336,14 @@ export default function CheckoutPage() {
   const codBlocked = payment === "cod" && cod !== null && !cod.codAvailable;
 
   const gstinClean = gstin.trim().toUpperCase();
-  const gstinError = gstinClean && !GSTIN_RE.test(gstinClean) ? "Enter a valid 15 character GSTIN, or leave it blank." : null;
-  const billingReady = billingSame || billing !== null;
+  // Format first, then the GSTIN must belong to the billing address's state and PIN code.
+  const gstinError = !gstinClean
+    ? null
+    : !GSTIN_RE.test(gstinClean)
+      ? "Enter a valid 15 character GSTIN, or leave it blank."
+      : gstinAddressError(gstinClean, billingSame ? (chosen?.address ?? draft) : billingDraft);
+  const billingErrors = billingSame ? {} : validateAddress(billingDraft);
+  const billingValid = Object.keys(billingErrors).length === 0;
 
   /** Server messages say "Item 2 …"; show the product's name (and size) instead. */
   const nameItems = (message: string) =>
@@ -238,6 +356,7 @@ export default function CheckoutPage() {
     if (!chosen) return;
     setPlacing(true);
     setPlaceError(null);
+    setPayNotice(null);
     try {
       const order = await api<OrderDetail>("POST", "/api/account/orders", {
         requestId,
@@ -253,7 +372,7 @@ export default function CheckoutPage() {
           ? pickedItems.map((p) => ({ ...p, message: p.message || undefined }))
           : undefined,
         billingSameAsShipping: billingSame,
-        billingAddress: billingSame ? undefined : billing,
+        billingAddress: billingSame ? undefined : cleanAddress(billingDraft),
         gstin: gstinClean || undefined,
         saveAddress: chosen.save,
         addressDefault: chosen.save ? chosen.isDefault : undefined,
@@ -290,664 +409,1121 @@ export default function CheckoutPage() {
     }
   };
 
-  if (!hydrated || items.length === 0) {
-    return (
-      <div className="container-premium py-16 text-center text-[13px] text-muted" role="status">
-        {placing ? "Order placed! Taking you to your order…" : "Preparing checkout…"}
-      </div>
-    );
-  }
+  /** Pay now: point at whatever is still missing, otherwise place the order. */
+  const submit = () => {
+    setAttempted(true);
+    if (!signedIn) {
+      contactRef.current?.focus("Enter your email to continue — we'll send a 6-digit code.");
+      return;
+    }
+    const needsFix = !chosen || !billingValid || Boolean(gstinError);
+    if (needsFix) {
+      requestAnimationFrame(() => revealFieldError(firstInvalidField(formRef.current)));
+      return;
+    }
+    if (!quote || quoting || hasSoldOut || demoLines.length > 0 || codBlocked) return;
+    void placeOrder();
+  };
 
-  const signedIn = status === "signed-in";
-  const addressDone = signedIn && chosen !== null && selectedId !== "new";
   const autoCoupons = (quote?.coupons ?? []).filter((c) => c.auto);
   const codeCoupons = (quote?.coupons ?? []).filter((c) => !c.auto);
+  // Gift wrap cost: the server's figure once quoted, else an estimate from the chosen wrap.
+  const giftEstimate =
+    giftWrap && giftAvailable
+      ? giftWrapEstimate(
+          giftOption,
+          orderLines.map((l) => (l.giftWrap ? { ...l, quantity: pickActive ? pickOf(l).qty : l.quantity } : l))
+        )
+      : null;
+  const giftCost: GiftCost | null = quote?.giftWrap
+    ? {
+        amount: quote.giftWrapAmount ?? 0,
+        pieces: quote.giftWrapDetail?.wrappedPieces ?? giftEstimate?.pieces ?? 0,
+        units: quote.giftWrapDetail?.units ?? giftEstimate?.units ?? 0,
+        unitPrice: quote.giftWrapDetail?.unitPrice ?? giftOption?.price ?? 0,
+        chargeMode: quote.giftWrapDetail?.chargeMode ?? giftOption?.chargeMode ?? "per_item",
+        estimate: false,
+      }
+    : giftEstimate && giftOption
+      ? { ...giftEstimate, unitPrice: giftOption.price, chargeMode: giftOption.chargeMode, estimate: true }
+      : null;
+  const total = quote?.total ?? localTotals.subtotal + (giftCost?.amount ?? 0);
+  // Lines the server says can't be ordered ("Item 2 … no longer available"), to mark in the summary.
+  const unavailableIds =
+    quoteError && (quoteErrorCode === "invalid_items" || quoteErrorCode === "out_of_stock" || quoteErrorCode === "not_shippable")
+      ? [...quoteError.matchAll(/\bItem (\d+)\b/g)].map((m) => orderLines[Number(m[1]) - 1]?.id).filter((id): id is string => Boolean(id))
+      : [];
+  const noWrapIds = quote ? orderLines.filter((_, i) => quote.items[i]?.giftWrapAllowed === false).map((l) => l.id) : [];
+  const payLabel = placing
+    ? payment === "cod" && !(cod && cod.advanceAmount > 0)
+      ? "Placing your order…"
+      : "Processing…"
+    : payment === "cod"
+      ? cod && cod.codAvailable && cod.advanceAmount > 0
+        ? "Pay advance & place order"
+        : "Place order"
+      : "Pay now";
+
+  const discount = (
+    <DiscountBox
+      coupons={coupons}
+      codeCoupons={codeCoupons}
+      autoCoupons={autoCoupons}
+      error={couponError}
+      busy={quoting}
+      onApply={(code) => {
+        setCouponError(null);
+        if (!signedIn) {
+          setCouponError("Sign in with your email first, then apply the code.");
+          return;
+        }
+        if (!chosen) {
+          setCouponError("Add your delivery address first, then apply the code.");
+          return;
+        }
+        if (!coupons.includes(code)) setCoupons((list) => [...list, code]);
+      }}
+      onRemove={(code) => setCoupons((list) => list.filter((x) => x !== code))}
+    />
+  );
+
+  const summary = (
+    <Summary
+      items={items}
+      quote={quote}
+      subtotal={quote?.subtotal ?? localTotals.subtotal}
+      total={total}
+      hasAddress={Boolean(chosen)}
+      quoting={quoting}
+      payment={payment}
+      cod={cod}
+      priceChanged={Boolean(quote && quote.subtotal !== localTotals.subtotal)}
+      discount={discount}
+      gift={giftAvailable ? giftOption : null}
+      giftCost={giftCost}
+      giftQtyOf={(item) => (pickActive ? pickOf(item).qty : item.quantity)}
+      unavailableIds={unavailableIds}
+      noWrapIds={noWrapIds}
+      onToggleGift={setLineGiftWrap}
+      onRemove={removeLine}
+    />
+  );
 
   return (
-    <div className="container-premium py-8 md:py-12">
-      <PageHeading title="Checkout" />
-
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_380px] lg:gap-14">
-        <div className="space-y-5">
-          {/* 1. Account */}
-          <Step number={1} title="Account" done={signedIn}>
-            {status === "loading" ? (
-              <p className="text-[13px] text-muted">Checking your account…</p>
-            ) : signedIn ? (
-              <p className="text-[13px]">
-                Signed in as <span className="font-bold">{customer?.email}</span>
-              </p>
-            ) : (
-              <SignInForm
-                title="Sign in to check out"
-                subtitle="Enter your email and we'll send you a 6-digit code. Your order and addresses are saved to your account."
+    <div className="bg-white text-charcoal">
+      {/* Distraction-free header: logo and the way back to the bag */}
+      <header className="border-b border-[#e7e2dc] bg-white lg:grid lg:grid-cols-[minmax(0,calc(50%_+_50px))_minmax(0,1fr)]">
+        <div className="flex h-16 items-center px-4 sm:px-8 lg:justify-end lg:pr-12">
+          <div className="flex w-full max-w-[540px] items-center justify-between">
+            <Link href="/" aria-label={`${BRAND.name} home`} className="block">
+              <Image
+                src={BRAND.logo.src}
+                alt={BRAND.name}
+                width={BRAND.logo.width}
+                height={BRAND.logo.height}
+                priority
+                className="h-9 w-auto"
               />
-            )}
-          </Step>
+            </Link>
+            <BagLink className="lg:hidden" />
+          </div>
+        </div>
+        <div className="hidden items-center pl-12 pr-8 lg:flex">
+          <div className="flex w-full max-w-[440px] justify-end">
+            <BagLink />
+          </div>
+        </div>
+      </header>
 
-          {/* 2. Address */}
-          <Step number={2} title="Delivery address" done={addressDone} disabled={!signedIn}>
-            {signedIn &&
-              (addresses === null ? (
-                <p className="text-[13px] text-muted">Loading your addresses…</p>
-              ) : (
-                <div className="space-y-3">
-                  {addresses.map((a) => (
-                    <label
-                      key={a.id}
-                      className={cn(
-                        "flex cursor-pointer gap-3 border p-4 transition-colors",
-                        selectedId === a.id ? "border-terracotta bg-sand/50" : "border-border bg-white/50 hover:border-charcoal/40"
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="address"
-                        checked={selectedId === a.id}
-                        onChange={() => {
-                          setSelectedId(a.id);
-                          setChosen({ address: stripAddress(a), save: false, isDefault: false });
-                        }}
-                        className="mt-1 accent-terracotta"
-                      />
-                      <AddressText address={a} />
-                    </label>
-                  ))}
-                  {selectedId === "new" ? (
-                    <div className="border border-border bg-white/50 p-4">
-                      <p className="mb-4 text-[11px] uppercase tracking-[0.2em]">New address</p>
-                      <AddressForm
-                        submitLabel="Deliver here"
-                        countries={deliveryCountries}
-                        showSave
-                        onSubmit={(address, { save, isDefault }) => {
-                          setChosen({ address, save, isDefault: isDefault || (addresses.length === 0 && save) });
-                          setSelectedId(`new:${Date.now()}`);
-                        }}
-                        onCancel={addresses.length ? () => setSelectedId(addresses[0].id) : undefined}
-                      />
-                    </div>
-                  ) : (
-                    <>
-                      {selectedId?.startsWith("new:") && chosen && (
-                        <div className="flex gap-3 border border-terracotta bg-sand/50 p-4">
-                          <Check className="mt-1 h-4 w-4 text-terracotta" aria-hidden />
-                          <AddressText address={chosen.address} />
-                        </div>
-                      )}
-                      <button type="button" onClick={() => setSelectedId("new")} className={textAction}>
-                        + Add a new address
-                      </button>
-                    </>
-                  )}
+      {/* Phones: the order summary folds into a bar under the header */}
+      <div className="border-b border-[#e7e2dc] bg-[#f7f6f4] lg:hidden">
+        <button
+          type="button"
+          aria-expanded={summaryOpen}
+          onClick={() => setSummaryOpen((o) => !o)}
+          className="flex w-full items-center justify-between px-4 py-4 text-[14px] sm:px-8"
+        >
+          <span className="inline-flex items-center gap-1.5 text-terracotta">
+            {summaryOpen ? "Hide order summary" : "Order summary"}
+            <ChevronDown className={cn("h-4 w-4 transition-transform", summaryOpen && "rotate-180")} aria-hidden />
+          </span>
+          <span className="text-[17px] font-semibold">{formatPrice(total)}</span>
+        </button>
+        {summaryOpen && <div className="border-t border-[#e7e2dc] px-4 pb-6 pt-5 sm:px-8">{summary}</div>}
+      </div>
 
-                  {/* Billing address */}
-                  {addressDone && (
-                    <div className="space-y-3 border-t border-border pt-4">
-                      <label className="flex cursor-pointer items-center gap-2.5 text-[13px]">
-                        <input
-                          type="checkbox"
-                          checked={billingSame}
-                          onChange={(e) => setBillingSame(e.target.checked)}
-                          className="accent-terracotta"
-                        />
-                        Billing address is the same as delivery
-                      </label>
-                      {!billingSame &&
-                        (billing ? (
-                          <div className="flex items-start justify-between gap-3 border border-border bg-white/50 p-4">
-                            <div>
-                              <p className="mb-1 text-[10px] uppercase tracking-[0.2em] text-muted">Billing address</p>
-                              <AddressText address={billing} />
-                            </div>
-                            <button type="button" className={textAction} onClick={() => setBilling(null)}>
-                              Change
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="border border-border bg-white/50 p-4">
-                            <p className="mb-4 text-[11px] uppercase tracking-[0.2em]">Billing address</p>
-                            <AddressForm
-                              submitLabel="Use for billing"
-                              countries={deliveryCountries}
-                              onSubmit={(address) => setBilling(address)}
-                            />
-                          </div>
-                        ))}
-                      <div>
-                        <label htmlFor="checkout-gstin" className="mb-1.5 block text-[10px] uppercase tracking-[0.2em] text-muted">
-                          GSTIN (optional, for a business invoice)
-                        </label>
-                        <input
-                          id="checkout-gstin"
-                          value={gstin}
-                          maxLength={15}
-                          onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))}
-                          placeholder="e.g. 08ABCDE1234F1Z5"
-                          className={`${fieldInput} w-full font-mono`}
-                          aria-invalid={gstinError ? true : undefined}
-                        />
-                        {gstinError && (
-                          <p className="mt-1.5 text-[12.5px] text-terracotta" role="alert">
-                            {gstinError}
-                          </p>
+      <div className="lg:grid lg:min-h-[calc(100vh-64px)] lg:grid-cols-[minmax(0,calc(50%_+_50px))_minmax(0,1fr)]">
+        <div className="flex px-4 pb-14 pt-7 sm:px-8 lg:justify-end lg:py-11 lg:pr-12">
+          <div ref={formRef} className="w-full max-w-[540px] space-y-10">
+            <CheckoutContact ref={contactRef} />
+
+            {/* Delivery */}
+            <section aria-labelledby="co-delivery">
+              <h2 id="co-delivery" className={cn(sectionTitle, "mb-3")}>
+                Delivery
+              </h2>
+              {signedIn && addresses === null ? (
+                <div className="h-[160px] animate-pulse rounded-md bg-[#efede9]" aria-label="Loading your addresses" />
+              ) : savedList.length > 0 ? (
+                <div className={group} role="radiogroup" aria-label="Delivery address">
+                  {savedList.map((a, i) => {
+                    const on = selectedId === a.id;
+                    return (
+                      <label
+                        key={a.id}
+                        className={cn(
+                          // Corners follow the rounded list (8px − 1px border) so the ring isn't clipped.
+                          "relative flex cursor-pointer items-start gap-3 px-4 py-3.5 transition-colors first:rounded-t-[7px]",
+                          i > 0 && "border-t border-[#e7e2dc]",
+                          on
+                            ? "z-[1] bg-[#a0241e]/[0.04] shadow-[inset_0_0_0_1.5px_var(--wine)]"
+                            : "hover:bg-[#fafaf9]"
                         )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-          </Step>
-
-          {/* 3. Review & payment */}
-          <Step number={3} title="Review & place order" disabled={!addressDone}>
-            {addressDone && (
-              <div className="space-y-6">
-                {/* Payment */}
-                <div>
-                  <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted">Payment</p>
-                  <div className="space-y-2">
-                    <PaymentRadio
-                      checked={payment === "prepaid"}
-                      onChange={() => setPayment("prepaid")}
-                      title="Pay online"
-                      text="UPI, cards, net banking or wallets."
-                    />
-                    <PaymentRadio
-                      checked={payment === "cod"}
-                      onChange={() => setPayment("cod")}
-                      title="Cash on delivery"
-                      disabled={cod !== null && !cod.codAvailable}
-                      text={
-                        cod && !cod.codAvailable
-                          ? cod.message
-                          : cod && cod.advanceAmount > 0
-                            ? `Pay ${formatPrice(cod.advanceAmount)} online before we ship (${cod.advancePercent}% advance), and ${formatPrice(cod.payOnDelivery)} in cash on delivery.`
-                            : "Pay in cash when your order arrives."
-                      }
-                    />
-                  </div>
-                </div>
-
-                {/* Gift wrap */}
-                {giftAvailable && (
-                  <div>
-                    <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted">Gift wrap</p>
-                    <label className="flex cursor-pointer items-start gap-2.5 text-[13px]">
-                      <input
-                        type="checkbox"
-                        checked={giftWrap}
-                        onChange={(e) => setGiftWrap(e.target.checked)}
-                        className="mt-0.5 accent-terracotta"
-                      />
-                      <span>
-                        <span className="inline-flex items-center gap-1.5 font-semibold">
-                          <Gift className="h-4 w-4 text-terracotta" strokeWidth={1.6} aria-hidden />
-                          {lastQuote?.giftWrapOption?.title || "Gift wrap"}
+                      >
+                        <input
+                          type="radio"
+                          name="co-address"
+                          className="sr-only"
+                          checked={on}
+                          onChange={() => setSelectedId(a.id)}
+                        />
+                        <span className="mt-0.5">
+                          <Dot on={on} />
                         </span>
-                        {lastQuote?.giftWrapOption?.description && (
-                          <span className="block text-[12.5px] text-muted">{lastQuote.giftWrapOption.description}</span>
-                        )}
-                      </span>
-                    </label>
-                    {giftWrap && (
-                      <div className="mt-3 space-y-3 border border-border bg-white/50 p-4">
-                        {giftOptions.length > 1 &&
-                          giftOptions.map((o) => (
-                            <label key={o.id} className="flex cursor-pointer items-start gap-2.5 text-[13px]">
-                              <input
-                                type="radio"
-                                name="gift-option"
-                                checked={giftOption?.id === o.id}
-                                onChange={() => setGiftOptionId(o.id)}
-                                className="mt-0.5 accent-terracotta"
-                              />
-                              <span>
-                                <span className="font-semibold">{o.title}</span> · {giftOptionPrice(o)}
-                                {o.description && <span className="block text-[12.5px] text-muted">{o.description}</span>}
+                        <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
+                          <span className="flex items-center gap-2">
+                            <span className="font-medium">{a.name}</span>
+                            {a.isDefault && (
+                              <span className="rounded-full bg-[#efede9] px-2 py-0.5 text-[10.5px] font-semibold text-[#5f5552]">
+                                Default
                               </span>
-                            </label>
-                          ))}
-                        {giftOptions.length === 1 && giftOption && (
-                          <p className="text-[13px]">
-                            <span className="font-semibold">{giftOption.title}</span> · {giftOptionPrice(giftOption)}
-                          </p>
-                        )}
-
-                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="What to wrap">
-                          {(
-                            [
-                              ["all", "Wrap every item"],
-                              ["pick", "Choose items to wrap"],
-                            ] as const
-                          ).map(([mode, label]) => (
-                            <button
-                              key={mode}
-                              type="button"
-                              role="radio"
-                              aria-checked={wrapMode === mode}
-                              onClick={() => setWrapMode(mode)}
-                              className={`rounded-full border px-4 py-1.5 text-[12.5px] font-semibold transition ${
-                                wrapMode === mode
-                                  ? "border-terracotta bg-terracotta text-white"
-                                  : "border-border bg-white hover:border-charcoal"
-                              }`}
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                        {pickActive && (
-                          <ul className="divide-y divide-border rounded-lg border border-border bg-white">
-                            {orderLines.map((item, i) => {
-                              const line = i + 1;
-                              const allowed = quote?.items[i]?.giftWrapAllowed !== false;
-                              const pick = picks[line];
-                              return (
-                                <li key={item.id} className={`p-3 text-[13px] ${allowed ? "" : "opacity-50"}`}>
-                                  <label className="flex cursor-pointer items-start gap-2.5">
-                                    <input
-                                      type="checkbox"
-                                      className="mt-0.5 accent-terracotta"
-                                      disabled={!allowed}
-                                      checked={Boolean(pick)}
-                                      onChange={(e) =>
-                                        setPicks((prev) => {
-                                          const next = { ...prev };
-                                          if (e.target.checked) next[line] = { qty: item.quantity, optionId: "", message: "" };
-                                          else delete next[line];
-                                          return next;
-                                        })
-                                      }
-                                    />
-                                    <span className="flex-1">
-                                      <span className="font-medium">{item.title}</span>
-                                      <span className="block text-[12px] text-muted">
-                                        Size {sizeLabel(item.size)} · Qty {item.quantity}
-                                        {!allowed ? " · can't be gift wrapped" : ""}
-                                      </span>
-                                    </span>
-                                  </label>
-                                  {pick && (
-                                    <div className="mt-2 grid gap-2 pl-6 sm:grid-cols-2">
-                                      {item.quantity > 1 && (
-                                        <label className="text-[12px] text-muted">
-                                          Pieces to wrap
-                                          <select
-                                            className={`${fieldInput} mt-1 h-11 py-0 leading-normal`}
-                                            value={pick.qty}
-                                            onChange={(e) =>
-                                              setPicks((prev) => ({ ...prev, [line]: { ...pick, qty: Number(e.target.value) } }))
-                                            }
-                                          >
-                                            {Array.from({ length: item.quantity }, (_, n) => n + 1).map((n) => (
-                                              <option key={n} value={n}>
-                                                {n}
-                                              </option>
-                                            ))}
-                                          </select>
-                                        </label>
-                                      )}
-                                      {giftOptions.length > 1 && (
-                                        <label className="text-[12px] text-muted">
-                                          Wrap
-                                          <select
-                                            className={`${fieldInput} mt-1 h-11 py-0 leading-normal`}
-                                            value={pick.optionId || giftOption?.id || ""}
-                                            onChange={(e) =>
-                                              setPicks((prev) => ({ ...prev, [line]: { ...pick, optionId: e.target.value } }))
-                                            }
-                                          >
-                                            {giftOptions.map((o) => (
-                                              <option key={o.id} value={o.id}>
-                                                {o.title} · {giftOptionPrice(o)}
-                                              </option>
-                                            ))}
-                                          </select>
-                                        </label>
-                                      )}
-                                      {lastQuote?.giftWrapOption?.allowMessage && (
-                                        <label className="text-[12px] text-muted sm:col-span-2">
-                                          Note for this gift (optional)
-                                          <input
-                                            className={`${fieldInput} mt-1 h-11 py-0 leading-normal`}
-                                            maxLength={250}
-                                            value={pick.message}
-                                            onChange={(e) =>
-                                              setPicks((prev) => ({ ...prev, [line]: { ...pick, message: e.target.value } }))
-                                            }
-                                          />
-                                        </label>
-                                      )}
-                                    </div>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                        {pickActive && pickedItems.length === 0 && (
-                          <p className="text-[12px] text-terracotta">Tick the items you want gift wrapped.</p>
-                        )}
-
-                        {giftOption?.chargeMode === "per_box" && !pickActive && (
-                          <div className="space-y-3">
-                            <label className="flex cursor-pointer items-center gap-2.5 text-[13px]">
-                              <input
-                                type="checkbox"
-                                checked={planBoxes}
-                                onChange={(e) => setPlanBoxes(e.target.checked)}
-                                className="accent-terracotta"
-                              />
-                              Choose which items go in each box
-                            </label>
-                            {planBoxes && (
-                              <BoxPlanner
-                                lines={orderLines.map((l, i) => ({
-                                  line: i + 1,
-                                  title: l.title,
-                                  size: l.size,
-                                  quantity: l.quantity,
-                                  allowed: quote?.items[i]?.giftWrapAllowed !== false,
-                                }))}
-                                boxes={boxes}
-                                capacity={giftOption.boxCapacity}
-                                allowMessage={Boolean(lastQuote?.giftWrapOption?.allowMessage)}
-                                onChange={setBoxes}
-                              />
                             )}
-                          </div>
-                        )}
-
-                        {lastQuote?.giftWrapOption?.allowMessage && !boxPlanActive && !pickActive && (
-                          <div>
-                            <label htmlFor="gift-note" className="mb-1.5 block text-[10px] uppercase tracking-[0.2em] text-muted">
-                              Gift note (optional)
-                            </label>
-                            <textarea
-                              id="gift-note"
-                              value={giftMessage}
-                              maxLength={250}
-                              rows={3}
-                              onChange={(e) => setGiftMessage(e.target.value)}
-                              className={`${fieldInput} w-full resize-none py-2`}
-                            />
-                          </div>
-                        )}
-                        {(quote?.giftWrapDetail?.notWrappedPieces ?? 0) > 0 && (
-                          <p className="text-[12px] text-muted">
-                            {quote?.giftWrapDetail?.notWrappedPieces} piece(s) can&apos;t be gift wrapped and will be packed
-                            normally.
-                          </p>
-                        )}
-                      </div>
+                          </span>
+                          <span className="mt-0.5 block text-[13px] text-[#6f6461]">
+                            {oneLine(a)} · {a.phone}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                  <label
+                    className={cn(
+                      "relative flex cursor-pointer items-center gap-3 border-t border-[#e7e2dc] px-4 py-3.5 text-[13.5px] font-medium last:rounded-b-[7px]",
+                      usingNew
+                        ? "z-[1] bg-[#a0241e]/[0.04] shadow-[inset_0_0_0_1.5px_var(--wine)]"
+                        : "hover:bg-[#fafaf9]"
                     )}
+                  >
+                    <input
+                      type="radio"
+                      name="co-address"
+                      className="sr-only"
+                      checked={usingNew}
+                      onChange={() => setSelectedId("new")}
+                    />
+                    <Dot on={usingNew} />
+                    Use a new address
+                  </label>
+                  {usingNew && (
+                    <div className={groupPanel}>
+                      <AddressFields
+                        value={draft}
+                        onChange={setDraft}
+                        errors={attempted ? draftErrors : {}}
+                        countries={deliveryCountries}
+                      />
+                      {!draftAbroad && (
+                        <CheckRow checked={saveDraft} onChange={setSaveDraft} className="mt-3.5">
+                          Save this address for next time
+                        </CheckRow>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <AddressFields
+                    value={draft}
+                    onChange={setDraft}
+                    errors={attempted ? draftErrors : {}}
+                    countries={deliveryCountries}
+                  />
+                  {draftAbroad ? (
+                    <p className="mt-3 text-[12.5px] text-[#6f6461]">
+                      Addresses outside India are used for this order only and aren&apos;t saved.
+                    </p>
+                  ) : (
+                    <CheckRow checked={saveDraft} onChange={setSaveDraft} className="mt-3.5">
+                      Save this information for next time
+                    </CheckRow>
+                  )}
+                </>
+              )}
+            </section>
+
+            {/* Shipping method */}
+            <section aria-labelledby="co-shipping">
+              <h2 id="co-shipping" className={subTitle}>
+                Shipping method
+              </h2>
+              {!chosen || !signedIn ? (
+                <p className="rounded-lg bg-[#f5f4f2] px-4 py-4 text-center text-[13.5px] text-[#6f6461]">
+                  {signedIn
+                    ? "Enter your shipping address to view available shipping methods."
+                    : "Confirm your email and enter your address to see shipping."}
+                </p>
+              ) : quote ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-charcoal bg-[#f7f6f4] px-4 py-3.5">
+                  <span className="flex items-center gap-3">
+                    <Dot on />
+                    <span>
+                      <span className="block text-[14px] font-medium">
+                        {country !== "IN" ? "International shipping" : "Standard shipping"}
+                      </span>
+                      <span className="block text-[12.5px] text-[#6f6461]">
+                        Tracked delivery to {chosen.address.city || chosen.address.state}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="text-[14px] font-semibold">
+                    {quote.shippingAmount === 0 ? "FREE" : formatPrice(quote.shippingAmount)}
+                  </span>
+                </div>
+              ) : quoteError ? (
+                <p className="rounded-md border border-terracotta/30 bg-terracotta/5 px-4 py-3.5 text-[13.5px] text-terracotta" role="alert">
+                  {nameItems(quoteError)}{" "}
+                  {quoteErrorCode === "invalid_items" || quoteErrorCode === "out_of_stock" || quoteErrorCode === "not_shippable" ? (
+                    <Link href="/cart" className="font-semibold underline underline-offset-4">
+                      Update your bag
+                    </Link>
+                  ) : null}
+                </p>
+              ) : (
+                <div className="flex items-center gap-3 rounded-md bg-[#f5f4f2] px-4 py-4 text-[13.5px] text-[#5f5552]">
+                  <Truck className="h-4 w-4 animate-pulse" aria-hidden /> Finding shipping for your address…
+                </div>
+              )}
+            </section>
+
+            {/* Gift wrap */}
+            {giftAvailable && (
+              <section aria-labelledby="co-gift">
+                <h2 id="co-gift" className={subTitle}>
+                  Gift wrap
+                </h2>
+                <div className={group}>
+                  <label className={cn("flex cursor-pointer items-start gap-3 px-4 py-3.5", giftWrap && "bg-[#f7f6f4]")}>
+                    <input type="checkbox" className="sr-only" checked={giftWrap} onChange={(e) => setGiftWrap(e.target.checked)} />
+                    <span className="mt-0.5">
+                      <Dot on={giftWrap} square />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 text-[14px] font-medium">
+                        <Gift className="h-4 w-4 text-terracotta" strokeWidth={1.7} aria-hidden />
+                        {giftMeta?.title || "Gift wrap"}
+                      </span>
+                      {giftMeta?.description && (
+                        <span className="mt-0.5 block text-[12.5px] text-[#6f6461]">{giftMeta.description}</span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-right">
+                      {giftWrap && giftCost ? (
+                        <>
+                          <span className="block text-[14px] font-semibold">
+                            {giftCost.amount > 0 ? formatPrice(giftCost.amount) : "FREE"}
+                          </span>
+                          <span className="block text-[12px] text-[#6f6461]">{giftCostDetail(giftCost)}</span>
+                        </>
+                      ) : giftOption ? (
+                        <span className="block text-[12.5px] font-semibold">{giftOptionPrice(giftOption)}</span>
+                      ) : null}
+                    </span>
+                  </label>
+                  {giftWrap && (
+                    <div className={cn(groupPanel, "space-y-4")}>
+                      {giftOptions.length > 1 ? (
+                        <div className="overflow-hidden rounded-md border border-[#d6d1ca] bg-white" role="radiogroup" aria-label="Wrap style">
+                          {giftOptions.map((o, i) => {
+                            const on = giftOption?.id === o.id;
+                            return (
+                              <label
+                                key={o.id}
+                                className={cn(
+                                  "flex cursor-pointer items-start gap-3 px-3.5 py-3 text-[13.5px]",
+                                  i > 0 && "border-t border-[#e7e2dc]",
+                                  on && "bg-[#f7f6f4]"
+                                )}
+                              >
+                                <input
+                                  type="radio"
+                                  name="gift-option"
+                                  className="sr-only"
+                                  checked={on}
+                                  onChange={() => setGiftOptionId(o.id)}
+                                />
+                                <span className="mt-0.5">
+                                  <Dot on={on} />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="font-medium">{o.title}</span>
+                                  {o.description && <span className="block text-[12.5px] text-[#6f6461]">{o.description}</span>}
+                                </span>
+                                <span className="shrink-0 text-[12.5px] font-semibold">{giftOptionPrice(o)}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        giftOption && (
+                          <p className="text-[13.5px]">
+                            <span className="font-medium">{giftOption.title}</span> · {giftOptionPrice(giftOption)}
+                          </p>
+                        )
+                      )}
+
+                      <div className="grid grid-cols-2 gap-1 rounded-md bg-[#ebe8e3] p-1" role="radiogroup" aria-label="What to wrap">
+                        {(
+                          [
+                            ["all", "Wrap every item"],
+                            ["pick", "Choose items"],
+                          ] as const
+                        ).map(([mode, label]) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            role="radio"
+                            aria-checked={wrapMode === mode}
+                            onClick={() => setWrapMode(mode)}
+                            className={cn(
+                              "h-9 rounded-[5px] text-[13px] font-medium transition",
+                              wrapMode === mode ? "bg-white shadow-sm" : "text-[#5f5552] hover:text-charcoal"
+                            )}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {pickActive && (
+                        <ul className="divide-y divide-[#e7e2dc] overflow-hidden rounded-md border border-[#d6d1ca] bg-white">
+                          {orderLines.map((item, i) => {
+                            const allowed = quote?.items[i]?.giftWrapAllowed !== false;
+                            const pick = item.giftWrap ? pickOf(item) : null;
+                            return (
+                              <li key={item.id} className={cn("p-3 text-[13px]", !allowed && "opacity-50")}>
+                                <label className="flex cursor-pointer items-center gap-3">
+                                  <input
+                                    type="checkbox"
+                                    className="sr-only"
+                                    disabled={!allowed}
+                                    checked={Boolean(pick)}
+                                    onChange={(e) => setLineGiftWrap(item.id, e.target.checked)}
+                                  />
+                                  <Dot on={Boolean(pick)} square />
+                                  <Thumb item={item} size="sm" />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate font-medium">{item.title}</span>
+                                    <span className="block text-[12px] text-[#6f6461]">
+                                      Size {sizeLabel(item.size)} · Qty {item.quantity}
+                                      {!allowed ? " · can't be gift wrapped" : ""}
+                                    </span>
+                                  </span>
+                                </label>
+                                {pick && (
+                                  <div className="mt-2.5 grid gap-2 pl-[30px] sm:grid-cols-2">
+                                    {item.quantity > 1 && (
+                                      <label className="text-[12px] text-[#6f6461]">
+                                        Pieces to wrap
+                                        <select
+                                          className="mt-1 h-10 w-full rounded-md border border-[#d6d1ca] bg-white px-2 text-[13px] text-charcoal"
+                                          value={pick.qty}
+                                          onChange={(e) =>
+                                            setPick(item, { qty: Number(e.target.value) })
+                                          }
+                                        >
+                                          {Array.from({ length: item.quantity }, (_, n) => n + 1).map((n) => (
+                                            <option key={n} value={n}>
+                                              {n}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                    )}
+                                    {giftOptions.length > 1 && (
+                                      <label className="text-[12px] text-[#6f6461]">
+                                        Wrap
+                                        <select
+                                          className="mt-1 h-10 w-full rounded-md border border-[#d6d1ca] bg-white px-2 text-[13px] text-charcoal"
+                                          value={pick.optionId || giftOption?.id || ""}
+                                          onChange={(e) =>
+                                            setPick(item, { optionId: e.target.value })
+                                          }
+                                        >
+                                          {giftOptions.map((o) => (
+                                            <option key={o.id} value={o.id}>
+                                              {o.title} · {giftOptionPrice(o)}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                    )}
+                                    {giftMeta?.allowMessage && (
+                                      <input
+                                        className="h-10 rounded-md border border-[#d6d1ca] bg-white px-3 text-[13px] sm:col-span-2"
+                                        maxLength={250}
+                                        placeholder="Note for this gift (optional)"
+                                        aria-label={`Gift note for ${item.title}`}
+                                        value={pick.message}
+                                        onChange={(e) =>
+                                          setPick(item, { message: e.target.value })
+                                        }
+                                      />
+                                    )}
+                                  </div>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {pickActive && pickedItems.length === 0 && (
+                        <p className="text-[12.5px] text-terracotta">Tick the items you want gift wrapped.</p>
+                      )}
+
+                      {giftOption?.chargeMode === "per_box" && !pickActive && (
+                        <div className="space-y-3">
+                          <CheckRow checked={planBoxes} onChange={setPlanBoxes}>
+                            Choose which items go in each box
+                          </CheckRow>
+                          {planBoxes && (
+                            <BoxPlanner
+                              lines={orderLines.map((l, i) => ({
+                                line: i + 1,
+                                title: l.title,
+                                size: l.size,
+                                quantity: l.quantity,
+                                allowed: quote?.items[i]?.giftWrapAllowed !== false,
+                              }))}
+                              boxes={boxes}
+                              capacity={giftOption.boxCapacity}
+                              allowMessage={Boolean(giftMeta?.allowMessage)}
+                              onChange={setBoxes}
+                            />
+                          )}
+                        </div>
+                      )}
+
+                      {giftMeta?.allowMessage && !boxPlanActive && !pickActive && (
+                        <textarea
+                          value={giftMessage}
+                          maxLength={250}
+                          rows={3}
+                          placeholder="Gift note (optional)"
+                          aria-label="Gift note"
+                          onChange={(e) => setGiftMessage(e.target.value)}
+                          className="w-full resize-none rounded-md border border-[#d6d1ca] bg-white px-3 py-2.5 text-[13.5px] outline-none focus:border-charcoal"
+                        />
+                      )}
+                      {!pickActive && !quote?.giftWrapDetail?.selection && (quote?.giftWrapDetail?.notWrappedPieces ?? 0) > 0 && (
+                        <p className="text-[12.5px] text-[#6f6461]">
+                          {quote?.giftWrapDetail?.notWrappedPieces} piece(s) can&apos;t be gift wrapped and will be packed
+                          normally.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* Payment */}
+            <section aria-labelledby="co-payment">
+              <h2 id="co-payment" className={sectionTitle}>
+                Payment
+              </h2>
+              <p className="mb-3 mt-0.5 text-[13.5px] text-[#6f6461]">All transactions are secure and encrypted.</p>
+              <div className={group} role="radiogroup" aria-label="Payment method">
+                <PayRow
+                  on={payment === "prepaid"}
+                  onSelect={() => setPayment("prepaid")}
+                  title="Pay online"
+                  subtitle="UPI, cards, net banking & wallets"
+                  right={<PaymentIcons className="gap-1 [&>li]:h-6 [&>li]:w-9 [&>li]:rounded-[4px] [&>li]:shadow-none" />}
+                >
+                  <div className="flex flex-col items-center gap-2 py-2 text-center">
+                    <svg viewBox="0 0 52 36" className="h-9 w-[52px] text-[#8a7f7a]" aria-hidden>
+                      <rect x="1" y="1" width="40" height="28" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                      <path d="M1 8h40" stroke="currentColor" strokeWidth="1.6" />
+                      <path d="M34 22h16m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <p className="max-w-[340px] text-[13px] leading-relaxed text-[#5f5552]">
+                      After you click “Pay now”, a secure Razorpay window opens to complete your payment. Your order is
+                      placed as soon as the payment goes through.
+                    </p>
+                  </div>
+                </PayRow>
+                <PayRow
+                  on={payment === "cod"}
+                  onSelect={() => setPayment("cod")}
+                  title={cod && cod.codAvailable && cod.advanceAmount > 0 ? `Advance ${cod.advancePercent}%, balance cash on delivery` : "Cash on delivery"}
+                  subtitle={cod && !cod.codAvailable ? "Not available for this order" : undefined}
+                  disabled={cod !== null && !cod.codAvailable}
+                  border
+                >
+                  <p className="py-1 text-center text-[13px] leading-relaxed text-[#5f5552]">
+                    {cod && cod.advanceAmount > 0
+                      ? `Pay ${formatPrice(cod.advanceAmount)} online now (${cod.advancePercent}% advance) and ${formatPrice(cod.payOnDelivery)} in cash when your order arrives.`
+                      : "Pay in cash when your order arrives."}
+                  </p>
+                </PayRow>
+              </div>
+              {cod && !cod.codAvailable && payment === "cod" && (
+                <p className="mt-2 text-[13px] text-terracotta" role="alert">
+                  {cod.message}
+                </p>
+              )}
+              {cod && !cod.codAvailable && payment !== "cod" && cod.message && (
+                <p className="mt-2 text-[12.5px] text-[#6f6461]">Cash on delivery: {cod.message}</p>
+              )}
+            </section>
+
+            {/* Billing */}
+            <section aria-labelledby="co-billing">
+              <h2 id="co-billing" className={subTitle}>
+                Billing address
+              </h2>
+              <div className={group} role="radiogroup" aria-label="Billing address">
+                {(
+                  [
+                    [true, "Same as shipping address"],
+                    [false, "Use a different billing address"],
+                  ] as const
+                ).map(([same, label], i) => (
+                  <label
+                    key={label}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-3 px-4 py-3.5 text-[14px]",
+                      i > 0 && "border-t border-[#e7e2dc]",
+                      billingSame === same ? "bg-[#f7f6f4]" : "hover:bg-[#fafaf9]"
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="co-billing"
+                      className="sr-only"
+                      checked={billingSame === same}
+                      onChange={() => setBillingSame(same)}
+                    />
+                    <Dot on={billingSame === same} />
+                    {label}
+                  </label>
+                ))}
+                {!billingSame && (
+                  <div className={groupPanel}>
+                    <AddressFields
+                      value={billingDraft}
+                      onChange={setBillingDraft}
+                      errors={attempted ? billingErrors : {}}
+                      countries={deliveryCountries}
+                    />
                   </div>
                 )}
-
-                {/* Coupons */}
-                <div>
-                  <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted">Coupons</p>
-                  {coupons.length < MAX_COUPONS && (
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const code = couponInput.trim().toUpperCase();
-                        if (!code || coupons.includes(code)) return;
-                        setCouponError(null);
-                        setCoupons((list) => [...list, code]);
-                        setCouponInput("");
-                      }}
-                      className="flex gap-2"
-                    >
-                      <input
-                        value={couponInput}
-                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                        placeholder={coupons.length ? "Add another coupon" : "Coupon code"}
-                        aria-label="Coupon code"
-                        className={`${fieldInput} min-w-0 flex-1`}
-                      />
-                      <button type="submit" className={`${btnOutline} h-[46px] px-6`} disabled={!couponInput.trim() || quoting}>
-                        Apply
-                      </button>
-                    </form>
-                  )}
-                  {couponError && (
-                    <p className="mt-2 text-[13px] text-terracotta" role="alert">
-                      {couponError}
-                    </p>
-                  )}
-                  {(codeCoupons.length > 0 || autoCoupons.length > 0) && (
-                    <ul className="mt-2 space-y-1.5 text-[13px]">
-                      {codeCoupons.map((c) => (
-                        <li key={c.code} className="flex items-center justify-between gap-3 text-success">
-                          <span>
-                            {c.code} applied · −{formatPrice(c.discountAmount)}
-                          </span>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1 underline underline-offset-4"
-                            onClick={() => setCoupons((list) => list.filter((x) => x !== c.code))}
-                          >
-                            <X className="h-3.5 w-3.5" aria-hidden /> Remove
-                          </button>
-                        </li>
-                      ))}
-                      {autoCoupons.map((c) => (
-                        <li key={c.code} className="text-success">
-                          {c.description || c.code} · applied automatically · −{formatPrice(c.discountAmount)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
               </div>
-            )}
-          </Step>
+              {showGstin ? (
+                <div className="mt-3">
+                  <FloatInput
+                    label="GSTIN (optional, for a business invoice)"
+                    value={gstin}
+                    maxLength={15}
+                    autoFocus
+                    className="font-mono uppercase"
+                    onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))}
+                    error={gstinError ?? undefined}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowGstin(true)}
+                  className="mt-3 text-[13px] underline underline-offset-4 hover:text-terracotta"
+                >
+                  + Add GSTIN for a business invoice
+                </button>
+              )}
+            </section>
+
+            {/* Phones: discount + total right above the button, as on the reference checkout */}
+            <div className="space-y-4 lg:hidden">
+              <MobileDiscount>{discount}</MobileDiscount>
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-3">
+                  {orderLines[0] && <Thumb item={orderLines[0]} size="sm" />}
+                  <span>
+                    <span className="block text-[17px] font-semibold">Total</span>
+                    <span className="block text-[12.5px] text-[#6f6461]">
+                      {localTotals.itemCount} {localTotals.itemCount === 1 ? "item" : "items"}
+                    </span>
+                  </span>
+                </span>
+                <span className="text-right">
+                  <span className="mr-1.5 text-[11.5px] text-[#6f6461]">INR</span>
+                  <span className="text-[20px] font-bold">{formatPrice(total)}</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Messages, then Pay now */}
+            <div className="space-y-3">
+              {placeError && <Notice>{placeError}</Notice>}
+              {payNotice && !placing && <Notice>{payNotice}</Notice>}
+              {codBlocked && cod?.message && <Notice>{cod.message}</Notice>}
+              {hasSoldOut && (
+                <Notice>
+                  Some items are sold out.{" "}
+                  <Link href="/cart" className="font-semibold underline underline-offset-4">
+                    Update your bag
+                  </Link>{" "}
+                  to continue.
+                </Notice>
+              )}
+              {demoLines.length > 0 && (
+                <Notice>
+                  {demoLines.map((l) => `${l.title} (${l.set?.label})`).join(", ")}{" "}
+                  {demoLines.length === 1 ? "isn’t" : "aren’t"} available to order online yet.{" "}
+                  <button type="button" onClick={removeDemoLines} className="font-semibold underline underline-offset-4">
+                    Remove and continue
+                  </button>
+                </Notice>
+              )}
+              {attempted && signedIn && !chosen && <FieldError>Fill in the delivery address above.</FieldError>}
+
+              <button
+                type="button"
+                onClick={submit}
+                disabled={placing || (quoting && Boolean(chosen))}
+                className="flex h-[56px] w-full items-center justify-center gap-2 rounded-md bg-terracotta px-6 text-[16px] font-semibold text-white transition hover:bg-terracotta-dark active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+              >
+                <Lock className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+                {payLabel}
+              </button>
+              <p className="text-center text-[12px] leading-relaxed text-[#6f6461]">
+                By placing your order you agree to our{" "}
+                <Link href="/pages/terms-and-conditions" className="underline underline-offset-2 hover:text-terracotta">
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link href="/pages/privacy-policy" className="underline underline-offset-2 hover:text-terracotta">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+            </div>
+
+            <nav aria-label="Store policies" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#e7e2dc] pt-5 text-[12.5px]">
+              {[
+                ["Refund policy", "/pages/returns-exchanges"],
+                ["Shipping", "/pages/shipping-policy"],
+                ["Privacy policy", "/pages/privacy-policy"],
+                ["Terms of service", "/pages/terms-and-conditions"],
+                ["Contact", "/pages/contact-us"],
+              ].map(([label, href]) => (
+                <Link key={href} href={href} className="text-terracotta underline underline-offset-4 hover:text-terracotta-dark">
+                  {label}
+                </Link>
+              ))}
+            </nav>
+          </div>
         </div>
 
-        {/* Summary */}
-        <aside className="h-fit bg-sand/60 p-5 md:p-6 lg:sticky lg:top-28">
-          <h2 className="mb-5 font-serif text-[20px] tracking-[0.05em]">Order Summary</h2>
-          <ul className="mb-5 max-h-72 space-y-4 overflow-y-auto">
-            {items.map((item) => (
-              <li key={item.id} className="flex gap-3">
-                <div className="relative aspect-[4/5] w-16 shrink-0 img-skeleton overflow-hidden bg-sand">
-                  {item.image && (
-                    <StoreImage src={item.image.url} alt={item.image.alt || item.title} fill className="img-fashion" sizes="64px" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-[11px] uppercase leading-snug tracking-[0.12em]">{item.title}</p>
-                  <p className="mt-1 text-[12px] text-muted">
-                    Size {sizeLabel(item.size)} × {item.quantity}
-                    {item.set && <span className="block">{item.set.label}</span>}
-                  </p>
-                  {item.availability === "Sold Out" && <p className="text-[12px] text-terracotta">Sold out</p>}
-                </div>
-                <p className="text-[13px] font-semibold">{formatPrice(item.price * item.quantity)}</p>
-              </li>
-            ))}
-          </ul>
-
-          <dl className="space-y-2.5 border-t border-border pt-4 text-[13px]">
-            <div className="flex justify-between">
-              <dt>Subtotal</dt>
-              <dd>{formatPrice(quote?.subtotal ?? localTotals.subtotal)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>Shipping</dt>
-              <dd>
-                {quote
-                  ? quote.shippingAmount === 0
-                    ? "Free"
-                    : formatPrice(quote.shippingAmount)
-                  : state
-                    ? "Calculating…"
-                    : "Add an address"}
-              </dd>
-            </div>
-            {quote?.giftWrap && (
-              <div className="flex justify-between">
-                <dt>
-                  Gift wrap
-                  {quote.giftWrapDetail?.chargeMode === "per_item" && ` (${quote.giftWrapDetail.units} pcs)`}
-                  {quote.giftWrapDetail?.chargeMode === "per_box" &&
-                    ` (${quote.giftWrapDetail.units} box${quote.giftWrapDetail.units === 1 ? "" : "es"})`}
-                </dt>
-                <dd>{quote.giftWrapAmount ? formatPrice(quote.giftWrapAmount) : "Free"}</dd>
-              </div>
-            )}
-            {quote && quote.discountAmount > 0 && (
-              <div className="flex justify-between text-terracotta">
-                <dt>Discount{quote.couponCode ? ` (${quote.couponCode})` : ""}</dt>
-                <dd>-{formatPrice(quote.discountAmount)}</dd>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-border pt-3 text-[15px] font-semibold">
-              <dt>Total</dt>
-              <dd>{formatPrice(quote?.total ?? localTotals.subtotal)}</dd>
-            </div>
-            <p className="text-right text-[11.5px] text-muted">Inclusive of all taxes</p>
-            {quote && payment === "cod" && cod?.codAvailable && cod.advanceAmount > 0 && (
-              <>
-                <div className="flex justify-between text-[12.5px]">
-                  <dt>Advance, paid online</dt>
-                  <dd>{formatPrice(cod.advanceAmount)}</dd>
-                </div>
-                <div className="flex justify-between text-[12.5px]">
-                  <dt>Cash on delivery</dt>
-                  <dd>{formatPrice(cod.payOnDelivery)}</dd>
-                </div>
-              </>
-            )}
-          </dl>
-          {quote && quote.subtotal !== localTotals.subtotal && (
-            <p className="mt-3 text-[11.5px] text-muted">Prices were updated to the latest from the store.</p>
-          )}
-          {quoteError && (
-            <p className="mt-3 text-[13px] text-terracotta" role="alert">
-              {nameItems(quoteError)}{" "}
-              {quoteErrorCode === "invalid_items" || quoteErrorCode === "out_of_stock" || quoteErrorCode === "not_shippable" ? (
-                <Link href="/cart" className="font-bold underline underline-offset-4">
-                  Update your bag
-                </Link>
-              ) : null}
-            </p>
-          )}
-          {codBlocked && (
-            <p className="mt-3 text-[13px] text-terracotta" role="alert">
-              {cod?.message}
-            </p>
-          )}
-          {placeError && (
-            <p className="mt-3 text-[13px] text-terracotta" role="alert">
-              {placeError}
-            </p>
-          )}
-          {payNotice && !placing && (
-            <p className="mt-3 rounded-lg border border-terracotta/30 bg-terracotta/5 px-3 py-2.5 text-[13px] text-ink" role="alert">
-              {payNotice}
-            </p>
-          )}
-
-          <button
-            type="button"
-            className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ab3335] px-6 text-[15px] font-semibold normal-case tracking-normal text-white shadow-[0_2px_6px_rgba(171,51,53,0.35)] transition hover:bg-[#962a2c] hover:shadow-[0_4px_12px_rgba(171,51,53,0.4)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ab3335] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#d9b5b6] disabled:shadow-none"
-            disabled={
-              !addressDone ||
-              !quote ||
-              quoting ||
-              placing ||
-              hasSoldOut ||
-              demoLines.length > 0 ||
-              codBlocked ||
-              !billingReady ||
-              Boolean(gstinError)
-            }
-            onClick={() => void placeOrder()}
-          >
-            <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor">
-              <path fillRule="evenodd" d="M10 2a4 4 0 0 0-4 4v2H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1h-1V6a4 4 0 0 0-4-4Zm2 6V6a2 2 0 1 0-4 0v2h4Z" clipRule="evenodd" />
-            </svg>
-            {placing ? "Placing your order…" : "Place order"}
-          </button>
-          {!billingReady && (
-            <p className="mt-2 text-[12px] text-terracotta">Add the billing address, or tick “same as delivery”.</p>
-          )}
-          {demoLines.length > 0 && (
-            <div className="mt-3 text-[12px] leading-relaxed text-terracotta" role="alert">
-              <p>
-                {demoLines.map((l) => `${l.title} (${l.set?.label})`).join(", ")}{" "}
-                {demoLines.length === 1 ? "isn’t" : "aren’t"} available to order online yet. Please remove{" "}
-                {demoLines.length === 1 ? "it" : "them"} to continue, or choose the complete suit.
-              </p>
-              <button type="button" onClick={removeDemoLines} className="mt-1.5 underline underline-offset-4">
-                Remove and continue
-              </button>
-            </div>
-          )}
-          {hasSoldOut && (
-            <p className="mt-2 text-[12px] text-terracotta">Remove sold-out items from your bag first.</p>
-          )}
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">
-            By placing your order, you agree to our{" "}
-            <Link href="/pages/terms-and-conditions" className="underline underline-offset-4 hover:text-terracotta">
-              Terms &amp; Conditions
-            </Link>{" "}
-            and{" "}
-            <Link href="/pages/privacy-policy" className="underline underline-offset-4 hover:text-terracotta">
-              Privacy Policy
-            </Link>
-            .
-          </p>
-          <Link href="/cart" className={`${textAction} mt-4 block text-center`}>
-            Return to bag
-          </Link>
+        {/* Desktop: the order summary on a soft panel to the right */}
+        <aside className="hidden border-l border-[#e7e2dc] bg-[#f7f6f4] lg:block" aria-label="Order summary">
+          <div className="sticky top-0 max-w-[520px] py-11 pl-12 pr-8">{summary}</div>
         </aside>
       </div>
     </div>
   );
 }
 
-function stripAddress(a: Address): AddressInput {
-  return { name: a.name, phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode };
+function BagLink({ className }: { className?: string }) {
+  return (
+    <Link href="/cart" aria-label="Back to your bag" className={cn("relative p-1.5 text-charcoal hover:text-terracotta", className)}>
+      <ShoppingBag className="h-[22px] w-[22px]" strokeWidth={1.6} />
+    </Link>
+  );
 }
 
-function PaymentRadio({
-  checked,
-  onChange,
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-md border border-terracotta/30 bg-terracotta/5 px-3.5 py-3 text-[13px] leading-relaxed text-charcoal" role="alert">
+      {children}
+    </p>
+  );
+}
+
+function Thumb({ item, size = "md" }: { item: CartItem; size?: "sm" | "md" }) {
+  const box = size === "sm" ? "h-11 w-11" : "h-16 w-16";
+  return (
+    <span className={cn("relative block shrink-0 overflow-hidden rounded-lg border border-[#e3dfd9] bg-white", box)}>
+      {item.image && (
+        <StoreImage src={item.image.url} alt={item.image.alt || item.title} fill className="object-cover" sizes="64px" />
+      )}
+    </span>
+  );
+}
+
+function PayRow({
+  on,
+  onSelect,
   title,
-  text,
+  subtitle,
+  right,
   disabled = false,
+  border = false,
+  children,
 }: {
-  checked: boolean;
-  onChange: () => void;
+  on: boolean;
+  onSelect: () => void;
   title: string;
-  text: string;
+  subtitle?: string;
+  right?: React.ReactNode;
   disabled?: boolean;
+  border?: boolean;
+  children?: React.ReactNode;
 }) {
   return (
-    <label
-      className={cn(
-        "flex cursor-pointer gap-3 border p-4 transition-colors",
-        checked ? "border-terracotta bg-sand/50" : "border-border bg-white/50 hover:border-charcoal/40",
-        disabled && "cursor-not-allowed opacity-60"
-      )}
+    <div className={cn(border && "border-t border-[#e7e2dc]")}>
+      <label
+        className={cn(
+          "flex items-center gap-3 px-4 py-3.5 transition-colors",
+          disabled ? "cursor-not-allowed opacity-55" : "cursor-pointer",
+          on ? "bg-[#f7f6f4] shadow-[inset_0_0_0_1px_var(--charcoal)]" : !disabled && "hover:bg-[#fafaf9]"
+        )}
+      >
+        <input type="radio" name="co-payment" className="sr-only" checked={on} disabled={disabled} onChange={onSelect} />
+        <Dot on={on} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-medium leading-snug">{title}</span>
+          {subtitle && <span className="block text-[12.5px] text-[#6f6461]">{subtitle}</span>}
+        </span>
+        {right && <span className="hidden shrink-0 sm:block">{right}</span>}
+      </label>
+      {on && !disabled && children && <div className="border-t border-[#e7e2dc] bg-[#f5f4f2] px-4 py-4">{children}</div>}
+    </div>
+  );
+}
+
+function MobileDiscount({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <div>{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className="inline-flex h-10 items-center gap-2 rounded-md border border-[#d6d1ca] px-3.5 text-[13.5px] font-medium"
     >
-      <input
-        type="radio"
-        name="payment"
-        checked={checked}
-        disabled={disabled}
-        onChange={onChange}
-        className="mt-1 accent-terracotta"
-      />
-      <span className="text-[13px] leading-relaxed">
-        <span className="block font-semibold">{title}</span>
-        <span className="block text-muted">{text}</span>
-      </span>
-    </label>
+      <Tag className="h-4 w-4" strokeWidth={1.8} aria-hidden /> Add discount
+    </button>
+  );
+}
+
+function DiscountBox({
+  coupons,
+  codeCoupons,
+  autoCoupons,
+  error,
+  busy,
+  onApply,
+  onRemove,
+}: {
+  coupons: string[];
+  codeCoupons: { code: string; discountAmount: number }[];
+  autoCoupons: { code: string; description: string; discountAmount: number }[];
+  error: string | null;
+  busy: boolean;
+  onApply: (code: string) => void;
+  onRemove: (code: string) => void;
+}) {
+  const [input, setInput] = useState("");
+  const value = input.trim().toUpperCase();
+  return (
+    <div>
+      {coupons.length < MAX_COUPONS && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!value) return;
+            onApply(value);
+            setInput("");
+          }}
+        >
+          <FloatInput
+            label="Discount code"
+            wrapClassName="min-w-0 flex-1"
+            value={input}
+            onChange={(e) => setInput(e.target.value.toUpperCase())}
+            autoCapitalize="characters"
+          />
+          <button
+            type="submit"
+            disabled={!value || busy}
+            className={cn(
+              "h-[52px] shrink-0 rounded-md px-5 text-[14px] font-semibold transition",
+              value ? "bg-charcoal text-white hover:bg-black" : "border border-[#d6d1ca] bg-[#efede9] text-[#8a7f7a]"
+            )}
+          >
+            Apply
+          </button>
+        </form>
+      )}
+      {error && (
+        <p className="mt-2 text-[13px] text-terracotta" role="alert">
+          {error}
+        </p>
+      )}
+      {(codeCoupons.length > 0 || autoCoupons.length > 0) && (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {codeCoupons.map((c) => (
+            <li
+              key={c.code}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#ebe8e3] py-1.5 pl-2.5 pr-1.5 text-[12.5px] font-semibold"
+            >
+              <Tag className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+              {c.code}
+              <button
+                type="button"
+                aria-label={`Remove ${c.code}`}
+                onClick={() => onRemove(c.code)}
+                className="grid h-5 w-5 place-items-center rounded hover:bg-black/10"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </li>
+          ))}
+          {autoCoupons.map((c) => (
+            <li key={c.code} className="inline-flex items-center gap-1.5 rounded-md bg-success/10 px-2.5 py-1.5 text-[12.5px] font-semibold text-success">
+              <Tag className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+              {c.description || c.code} · auto applied
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+interface GiftCost {
+  amount: number;
+  pieces: number;
+  units: number;
+  unitPrice: number;
+  chargeMode: GiftWrapOption["chargeMode"];
+  estimate: boolean;
+}
+
+/** "3 pcs × ₹50" / "2 boxes × ₹120" / "3 pcs · per order". */
+function giftCostDetail(c: GiftCost): string {
+  const pcs = `${c.pieces} ${c.pieces === 1 ? "pc" : "pcs"}`;
+  if (c.chargeMode === "per_item") return c.unitPrice > 0 ? `${pcs} × ${formatPrice(c.unitPrice)}` : pcs;
+  if (c.chargeMode === "per_box") return `${pcs} · ${c.units} ${c.units === 1 ? "box" : "boxes"} × ${formatPrice(c.unitPrice)}`;
+  return `${pcs} · per order`;
+}
+
+function Summary({
+  items,
+  quote,
+  subtotal,
+  total,
+  hasAddress,
+  quoting,
+  payment,
+  cod,
+  priceChanged,
+  discount,
+  gift,
+  giftCost,
+  giftQtyOf,
+  unavailableIds,
+  noWrapIds,
+  onToggleGift,
+  onRemove,
+}: {
+  items: CartItem[];
+  quote: Quote | null;
+  subtotal: number;
+  total: number;
+  hasAddress: boolean;
+  quoting: boolean;
+  payment: PaymentChoice;
+  cod: Quote["cod"] | null;
+  priceChanged: boolean;
+  discount: React.ReactNode;
+  /** The wrap the per-line switches price at (null = gift wrap off). */
+  gift: GiftWrapOption | null;
+  giftCost: GiftCost | null;
+  giftQtyOf: (item: CartItem) => number;
+  unavailableIds: string[];
+  noWrapIds: string[];
+  onToggleGift: (id: string, on: boolean) => void;
+  onRemove: (id: string) => void;
+}) {
+  const count = items.reduce((n, i) => n + i.quantity, 0);
+  const discounts =
+    quote?.coupons && quote.coupons.length > 0
+      ? quote.coupons.map((c) => ({ label: c.auto ? c.description || c.code : c.code, amount: c.discountAmount }))
+      : quote && quote.discountAmount > 0
+        ? [{ label: quote.couponCode || "Discount", amount: quote.discountAmount }]
+        : [];
+  return (
+    <div>
+      <ul className="max-h-[44vh] space-y-4 overflow-y-auto pb-1 pr-1 pt-2">
+        {items.map((item) => {
+          const unavailable = unavailableIds.includes(item.id);
+          const canWrap =
+            Boolean(gift) && !item.set && !unavailable && item.availability !== "Sold Out" && !noWrapIds.includes(item.id);
+          const wrapped = Boolean(item.giftWrap) && canWrap;
+          return (
+            <li
+              key={item.id}
+              className={cn(
+                "flex items-start gap-3.5",
+                unavailable && "-mx-2 rounded-md border border-terracotta/25 bg-terracotta/[0.04] px-2 py-2"
+              )}
+            >
+              <span className={cn("relative", unavailable && "opacity-60")}>
+                <Thumb item={item} />
+                <span className="absolute -right-2 -top-2 grid h-[22px] min-w-[22px] place-items-center rounded-full bg-charcoal px-1 text-[11.5px] font-semibold text-white">
+                  {item.quantity}
+                </span>
+              </span>
+              <span className="min-w-0 flex-1 pt-0.5">
+                <span className="line-clamp-2 text-[13.5px] font-medium leading-snug">{item.title}</span>
+                <span className="mt-0.5 block text-[12.5px] text-[#7a706c]">
+                  Size {sizeLabel(item.size)}
+                  {item.set ? ` · ${item.set.label}` : ""}
+                </span>
+                {unavailable && <span className="mt-0.5 block text-[12px] font-semibold text-terracotta">No longer available, remove it to continue</span>}
+                {item.availability === "Sold Out" && !unavailable && (
+                  <span className="block text-[12px] font-semibold text-terracotta">Sold out</span>
+                )}
+                {canWrap && gift && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={wrapped}
+                    aria-label={`Gift wrap ${item.title}`}
+                    onClick={() => onToggleGift(item.id, !wrapped)}
+                    className="group mt-1.5 inline-flex max-w-full items-center gap-1.5 text-left text-[12px]"
+                  >
+                    <span
+                      className={cn(
+                        "grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[3px] border",
+                        wrapped ? "border-terracotta bg-terracotta text-white" : "border-[#b9b1aa] bg-white group-hover:border-terracotta"
+                      )}
+                    >
+                      {wrapped && <Check className="h-2.5 w-2.5" strokeWidth={3.2} aria-hidden />}
+                    </span>
+                    <Gift className="h-3.5 w-3.5 shrink-0 text-terracotta" strokeWidth={1.8} aria-hidden />
+                    <span>
+                      <span className="font-semibold text-terracotta">{wrapped ? "Gift wrapped" : "Gift wrap"}</span>
+                      <span className="text-[#6f6461]"> · {giftLinePrice(gift, wrapped ? giftQtyOf(item) : item.quantity, wrapped)}</span>
+                    </span>
+                  </button>
+                )}
+              </span>
+              <span className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
+                <span className="text-[13.5px] font-medium tabular-nums">{formatPrice(item.price * item.quantity)}</span>
+                <button
+                  type="button"
+                  onClick={() => onRemove(item.id)}
+                  aria-label={`Remove ${item.title}, size ${sizeLabel(item.size)}`}
+                  className={cn(
+                    "inline-flex items-center gap-1 text-[12px] underline underline-offset-2 hover:text-terracotta",
+                    unavailable ? "font-semibold text-terracotta" : "text-[#6f6461]"
+                  )}
+                >
+                  <Trash2 className="h-3 w-3" strokeWidth={1.8} aria-hidden /> Remove
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-6 hidden border-t border-[#e7e2dc] pt-6 lg:block">{discount}</div>
+
+      <dl className="mt-6 space-y-3 border-t border-[#e7e2dc] pt-6 text-[13.5px]">
+        <div className="flex justify-between gap-4">
+          <dt>
+            Subtotal · {count} {count === 1 ? "item" : "items"}
+          </dt>
+          <dd>{formatPrice(subtotal)}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt>Shipping</dt>
+          <dd className={cn(!quote && "text-[13px] text-[#6f6461]")}>
+            {quote
+              ? quote.shippingAmount === 0
+                ? "FREE"
+                : formatPrice(quote.shippingAmount)
+              : hasAddress && quoting
+                ? "Calculating…"
+                : "Enter shipping address"}
+          </dd>
+        </div>
+        {giftCost && (
+          <div className="flex justify-between gap-4">
+            <dt>
+              Gift wrap <span className="text-[12.5px] text-[#6f6461]">({giftCostDetail(giftCost)})</span>
+            </dt>
+            <dd>{giftCost.amount > 0 ? formatPrice(giftCost.amount) : "FREE"}</dd>
+          </div>
+        )}
+        {discounts.map((d) => (
+          <div key={d.label} className="flex justify-between gap-4">
+            <dt className="flex items-center gap-1.5">
+              Discount
+              <span className="inline-flex items-center gap-1 text-[12.5px] text-[#6f6461]">
+                <Tag className="h-3 w-3" strokeWidth={2} aria-hidden /> {d.label}
+              </span>
+            </dt>
+            <dd className="text-success">−{formatPrice(d.amount)}</dd>
+          </div>
+        ))}
+        <div className="!mt-5 flex items-baseline justify-between gap-4 border-t border-[#e7e2dc] pt-5">
+          <dt className="text-[18px] font-semibold">Total</dt>
+          <dd>
+            <span className="mr-1.5 text-[12px] text-[#6f6461]">INR</span>
+            <span className="text-[22px] font-bold tracking-[-0.01em]">{formatPrice(total)}</span>
+          </dd>
+        </div>
+        <p className="!mt-1 text-right text-[12px] text-[#7a706c]">Inclusive of all taxes</p>
+        {quote && payment === "cod" && cod?.codAvailable && cod.advanceAmount > 0 && (
+          <div className="mt-2 space-y-1.5 rounded-md border border-[#e3dfd9] bg-white p-3 text-[13px]">
+            <div className="flex justify-between">
+              <dt>Advance, paid online now</dt>
+              <dd className="font-semibold">{formatPrice(cod.advanceAmount)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Cash on delivery</dt>
+              <dd>{formatPrice(cod.payOnDelivery)}</dd>
+            </div>
+          </div>
+        )}
+      </dl>
+      {priceChanged && <p className="mt-3 text-[12.5px] text-[#6f6461]">Prices were updated to the latest from the store.</p>}
+      <ul className="mt-8 grid grid-cols-3 gap-2 border-t border-[#e7e2dc] pt-5 text-center text-[11.5px] leading-tight text-[#6f6461]">
+        <li className="flex flex-col items-center gap-1.5">
+          <Lock className="h-4 w-4" strokeWidth={1.6} aria-hidden /> Secure payment
+        </li>
+        <li className="flex flex-col items-center gap-1.5">
+          <RotateCcw className="h-4 w-4" strokeWidth={1.6} aria-hidden /> Easy returns
+        </li>
+        <li className="flex flex-col items-center gap-1.5">
+          <Truck className="h-4 w-4" strokeWidth={1.6} aria-hidden /> Tracked delivery
+        </li>
+      </ul>
+    </div>
   );
 }
 
@@ -968,6 +1544,7 @@ function BoxPlanner({
   const used = (line: number) => boxes.reduce((n, b) => n + (b.qty[line] ?? 0), 0);
   const setQty = (boxIndex: number, line: number, value: number) =>
     onChange(boxes.map((b, i) => (i === boxIndex ? { ...b, qty: { ...b.qty, [line]: value } } : b)));
+  const stepper = "grid h-7 w-7 place-items-center rounded border border-[#d6d1ca] bg-white disabled:opacity-40";
 
   return (
     <div className="space-y-3">
@@ -975,9 +1552,9 @@ function BoxPlanner({
         const pieces = Object.values(box.qty).reduce((n, q) => n + q, 0);
         const over = capacity !== null && pieces > capacity;
         return (
-          <div key={boxIndex} className="border border-border bg-white p-3">
+          <div key={boxIndex} className="rounded-md border border-[#d6d1ca] bg-white p-3">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.14em]">
+              <p className="text-[12.5px] font-semibold">
                 Box {boxIndex + 1} · {pieces} pc{pieces === 1 ? "" : "s"}
                 {capacity ? ` of ${capacity}` : ""}
               </p>
@@ -1000,7 +1577,7 @@ function BoxPlanner({
                   return (
                     <li key={l.line} className="flex items-center justify-between gap-3 text-[12.5px]">
                       <span className="min-w-0 truncate">
-                        {l.title} · {l.size}
+                        {l.title} · {sizeLabel(l.size)}
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5">
                         <button
@@ -1008,7 +1585,7 @@ function BoxPlanner({
                           aria-label={`One less ${l.title} in box ${boxIndex + 1}`}
                           disabled={inBox <= 0}
                           onClick={() => setQty(boxIndex, l.line, inBox - 1)}
-                          className="inline-flex h-7 w-7 items-center justify-center border border-border disabled:opacity-40"
+                          className={stepper}
                         >
                           <Minus className="h-3.5 w-3.5" aria-hidden />
                         </button>
@@ -1018,7 +1595,7 @@ function BoxPlanner({
                           aria-label={`One more ${l.title} in box ${boxIndex + 1}`}
                           disabled={left <= 0}
                           onClick={() => setQty(boxIndex, l.line, inBox + 1)}
-                          className="inline-flex h-7 w-7 items-center justify-center border border-border disabled:opacity-40"
+                          className={stepper}
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden />
                         </button>
@@ -1035,48 +1612,21 @@ function BoxPlanner({
                 onChange={(e) => onChange(boxes.map((b, i) => (i === boxIndex ? { ...b, message: e.target.value } : b)))}
                 placeholder="Note for this box (optional)"
                 aria-label={`Note for box ${boxIndex + 1}`}
-                className={`${fieldInput} mt-2 w-full`}
+                className="mt-2 h-10 w-full rounded-md border border-[#d6d1ca] px-3 text-[13px]"
               />
             )}
           </div>
         );
       })}
       {boxes.length < 30 && (
-        <button type="button" className={textAction} onClick={() => onChange([...boxes, { qty: {}, message: "" }])}>
+        <button
+          type="button"
+          className="text-[13px] font-medium underline underline-offset-4"
+          onClick={() => onChange([...boxes, { qty: {}, message: "" }])}
+        >
           + Add another box
         </button>
       )}
     </div>
-  );
-}
-
-function Step({
-  number,
-  title,
-  done = false,
-  disabled = false,
-  children,
-}: {
-  number: number;
-  title: string;
-  done?: boolean;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className={cn("border border-border bg-white/40 p-5 md:p-6", disabled && "opacity-50")}>
-      <h2 className="mb-4 flex items-center gap-3 font-serif text-[19px] tracking-[0.04em]">
-        <span
-          className={cn(
-            "inline-flex h-6 w-6 items-center justify-center font-sans text-[11px] text-white",
-            done ? "bg-success" : "bg-terracotta"
-          )}
-        >
-          {done ? <Check className="h-3.5 w-3.5" /> : number}
-        </span>
-        {title}
-      </h2>
-      {!disabled && children}
-    </section>
   );
 }

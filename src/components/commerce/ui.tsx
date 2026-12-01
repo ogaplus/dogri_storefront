@@ -133,7 +133,8 @@ export function QtyStepper({
       role="group"
       aria-label="Quantity"
     >
-      <button type="button" aria-label="Decrease quantity" className={step} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>
+      {/* At 1, "−" sends 0: the bag removes the item. */}
+      <button type="button" aria-label={value <= 1 ? "Remove from bag" : "Decrease quantity"} className={step} disabled={value < 1} onClick={() => onChange(Math.max(0, value - 1))}>
         <Minus className="h-3 w-3" strokeWidth={1.6} />
       </button>
       <span className="w-7 text-center text-[12.5px] tabular-nums" aria-live="polite">

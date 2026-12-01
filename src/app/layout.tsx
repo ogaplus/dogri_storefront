@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lato } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { HideOnPaths } from "@/components/layout/HideOnPaths";
 import { NewsletterPopup } from "@/components/layout/NewsletterPopup";
 import { PreviewBanner } from "@/components/layout/PreviewBanner";
 import { DesignDefs } from "@/components/ui/DesignDefs";
@@ -97,6 +98,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <PreviewBanner />
         <ReadyToShipProvider handles={readyToShip.map((p) => p.handle)}>
         <AppProviders>
+          {/* Checkout has its own minimal header (logo + bag) and no footer, like a hosted checkout. */}
+          <HideOnPaths paths={["/checkout"]}>
           <Header
             nav={nav}
             announcements={announcements.map((banner) => ({
@@ -105,8 +108,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               ctaLabel: banner.cta?.label ?? null,
             }))}
           />
+          </HideOnPaths>
           <main className="flex-1 w-full min-w-0">{children}</main>
-          <Footer columns={toFooterColumns(navigation.footer)} />
+          <HideOnPaths paths={["/checkout"]}>
+            <Footer columns={toFooterColumns(navigation.footer)} />
+          </HideOnPaths>
           <NewsletterPopup images={popupImages} />
         </AppProviders>
         </ReadyToShipProvider>

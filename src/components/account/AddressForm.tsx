@@ -29,7 +29,7 @@ export function countryName(code: string): string {
   }
 }
 
-function validate(a: AddressInput): Partial<Record<keyof AddressInput, string>> {
+export function validateAddress(a: AddressInput): Partial<Record<keyof AddressInput, string>> {
   const errors: Partial<Record<keyof AddressInput, string>> = {};
   if (a.country && a.country !== "IN") {
     // Outside India: international phone, free-form region, postal / ZIP code.
@@ -95,7 +95,7 @@ export function AddressForm({
   const [save, setSave] = useState(true);
   const [touched, setTouched] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
-  const errors = validate(value);
+  const errors = validateAddress(value);
   const show = (key: keyof AddressInput) => (touched ? errors[key] : undefined);
   /** aria-invalid (painted red in globals.css) once the shopper has tried to submit. */
   const invalid = (key: keyof AddressInput) => (show(key) ? true : undefined);

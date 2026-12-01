@@ -9,9 +9,14 @@
    *   gold       = antique / muted gold hairlines
    *   forest     = warm brown secondary
    */
-  --ivory: #f8f4ee;
-  --sand: #ede4d7;
-  --beige: #e3d5c2;
+  /* Page background: soft warm off-white (was pure white #ffffff; cards / inputs stay white on it). */
+  --ivory: #fbf9f6;
+  --cream: #f8f4ee;
+  /* Soft off-white behind the footer / help card booti print. */
+  --paper: #f6f3ee;
+  /* Light neutral panels on white (were cream sand #ede4d7 / beige #e3d5c2). */
+  --sand: #f4f2ef;
+  --beige: #ebe7e1;
   --charcoal: #2e2422;
   --terracotta: #a0241e;
   --terracotta-dark: #861d18;
@@ -22,7 +27,7 @@
   --wine-deep: #7a1a15;
   --white: #ffffff;
   --muted: #6f6461;
-  --border: #e1d5c5;
+  --border: #e7e2dc;
   --success: #5d7a62;
   --fly-radius: 3px;
   --background: var(--ivory);
@@ -43,6 +48,7 @@
 
 @theme inline {
   --color-ivory: var(--ivory);
+  --color-cream: var(--cream);
   --color-sand: var(--sand);
   --color-charcoal: var(--charcoal);
   --color-terracotta: var(--terracotta);
@@ -112,6 +118,9 @@
     letter-spacing: 0.015em;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Lato has no 500: a hair-thin stroke in the text's own colour makes every weight read a
+       touch heavier without changing size or layout. Remove this line to go back. */
+    -webkit-text-stroke-width: 0.2px;
   }
 
   h1,
@@ -914,9 +923,10 @@
   --sa-word-stagger: 60ms;
 
   /* Wash tones, built from the theme tokens. "sand" is exactly the old sand/60 band over ivory. */
-  --wash-sand: color-mix(in srgb, var(--sand) 60%, var(--ivory));
-  --wash-beige: color-mix(in srgb, var(--beige) 45%, var(--ivory));
-  --wash-blush: color-mix(in srgb, var(--terracotta) 7%, var(--ivory));
+  /* All white since 1 Dec 2026: the page no longer changes colour while scrolling. */
+  --wash-sand: var(--ivory);
+  --wash-beige: var(--ivory);
+  --wash-blush: var(--ivory);
 }
 
 /* Lighter on phones: shorter, smaller moves and a shorter cascade. */
@@ -1063,58 +1073,63 @@
  * printed cloth rather than loud stripes.
  */
 @layer components {
+  /* Flat and clean (1 Dec 2026): soft off-white frame, booti print a touch stronger, no shadows. */
   .print-frame {
-    background-color: var(--sand);
-    --print-opacity: 0.11;
+    background-color: var(--ivory);
+    --print-opacity: 0.16;
+  }
+  /* Panel (footer, "Need any help?"): flat white with a thin border, no shadow. */
+  .inset-panel {
+    position: relative;
+    border: 1px solid var(--border);
+  }
+  .inset-panel::after {
+    content: none;
+  }
+  /* Card (footer promises, review summary): flat white with a thin border, no shadow. */
+  .inset-card {
+    background: var(--ivory);
+    border: 1px solid var(--border);
+    transition: border-color 0.25s ease;
+  }
+  .inset-card:hover {
+    border-color: color-mix(in srgb, var(--charcoal) 28%, var(--border));
   }
   /*
-   * Inset (soft neumorphic) panel: looks pressed into the printed frame. The shadows sit on an
-   * overlay above the panel's columns, so the red contact column is shaded too.
+   * Footer only: the soft neumorphic (pressed-in) look, on white. The main panel's shading sits
+   * on an overlay above its columns so the red contact column is shaded too.
    */
-  .inset-panel {
+  .neu-panel {
     position: relative;
     box-shadow:
       0 1px 0 rgb(255 255 255 / 0.7),
       0 -1px 0 rgb(120 90 70 / 0.12);
   }
-  .inset-panel::after {
+  .neu-panel::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 2;
     border-radius: inherit;
     pointer-events: none;
-    /* Depth comes from the shade top-left; the light edge is kept faint so it never washes
-       over the red contact column (full width on phones). */
     box-shadow:
-      inset 9px 9px 20px rgb(70 40 28 / 0.26),
+      inset 9px 9px 20px rgb(70 40 28 / 0.22),
       inset -2px -2px 6px rgb(255 255 255 / 0.18),
       inset 0 0 0 1px rgb(120 90 70 / 0.1);
   }
-  /*
-   * Inset card (footer promises): pressed into the block-printed frame like the main panel,
-   * soft dark shading top-left and a light edge bottom-right; it sinks a little deeper on hover.
-   */
-  .inset-card {
-    background: color-mix(in srgb, var(--sand) 55%, var(--ivory));
+  .neu-card {
+    background: var(--ivory);
     box-shadow:
-      inset 6px 6px 14px rgb(96 66 46 / 0.2),
-      inset -6px -6px 14px rgb(255 255 255 / 0.85),
-      0 1px 0 rgb(255 255 255 / 0.7);
-    transition: box-shadow 0.35s ease, background-color 0.35s ease;
+      inset 6px 6px 14px rgb(96 66 46 / 0.17),
+      inset -6px -6px 14px rgb(255 255 255 / 0.9),
+      inset 0 0 0 1px rgb(120 90 70 / 0.06);
+    transition: box-shadow 0.35s ease;
   }
-  .inset-card:hover {
+  .neu-card:hover {
     box-shadow:
-      inset 9px 9px 18px rgb(96 66 46 / 0.26),
-      inset -9px -9px 18px rgb(255 255 255 / 0.9),
-      0 1px 0 rgb(255 255 255 / 0.7);
-  }
-  /* Softer variant for small cards (and a red top): no bright highlight washing the colour. */
-  .inset-panel--soft::after {
-    box-shadow:
-      inset 5px 5px 12px rgb(60 30 20 / 0.28),
-      inset -2px -2px 5px rgb(255 255 255 / 0.12),
-      inset 0 0 0 1px rgb(120 90 70 / 0.1);
+      inset 9px 9px 18px rgb(96 66 46 / 0.23),
+      inset -9px -9px 18px rgb(255 255 255 / 0.95),
+      inset 0 0 0 1px rgb(120 90 70 / 0.06);
   }
 }
 

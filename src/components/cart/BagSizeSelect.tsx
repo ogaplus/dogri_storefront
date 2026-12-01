@@ -86,6 +86,8 @@ export function BagLineControls({ item, soldOut = false, className = "" }: { ite
           ariaLabel={`Quantity of ${item.title}`}
           onChange={(q) => updateQuantity(item.id, Number(q))}
         >
+          {/* 0 takes the item out of the bag (same as the trash button). */}
+          <option value={0}>0 (Remove)</option>
           {Array.from({ length: Math.max(MAX_QUANTITY, item.quantity) }, (_, i) => i + 1).map((n) => (
             <option key={n} value={n}>
               {n}

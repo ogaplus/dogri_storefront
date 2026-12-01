@@ -5,14 +5,15 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, Headphones, MapPin, MessageSquareWarning, Package, User } from "lucide-react";
 import { AddressForm, AddressText } from "@/components/account/AddressForm";
-import { StatusPill } from "@/components/account/OrderStatus";
 import { SignInForm } from "@/components/account/SignInForm";
 import { PageHeading, btnOutline, btnPrimary, fieldInput, fieldLabel, textAction } from "@/components/commerce/ui";
 import { ApiError, api } from "@/lib/account-api";
-import { cn, formatDate, formatPrice } from "@/lib/utils";
+import { useRefreshTick } from "@/lib/use-refresh-tick";
+import { cn, formatDate } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
 import { KIND_LABEL, STATUS_LABEL, STATUS_TONE, reasonLabel } from "@/lib/concerns";
 import type { Address, AddressInput, Concern, OrderRow } from "@/types/account";
+import { OrderCard } from "@/components/account/OrderCard";
 import { Loader } from "@/components/ui/Loader";
 
 type Tab = "orders" | "concerns" | "addresses" | "profile";
@@ -125,12 +126,13 @@ function AccountPageInner() {
 function ConcernsTab() {
   const [rows, setRows] = useState<Concern[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const refreshTick = useRefreshTick();
 
   useEffect(() => {
     api<Concern[]>("GET", "/api/account/concerns")
       .then(setRows)
       .catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load your requests."));
-  }, []);
+  }, [refreshTick]);
 
   if (error) return <p className="text-[13px] text-terracotta">{error}</p>;
   if (!rows) return <Loader className="py-10" />;
@@ -186,7 +188,7 @@ const ORDER_STATUS: { value: string; label: string }[] = [
   { value: "cancelled", label: "Cancelled" },
   { value: "returned", label: "Returned" },
 ];
-const ORDERS_PER_PAGE = 10;
+const ORDERS_PER_PAGE = 3;
 
 /** "Placed in" options: last 30 days, last 3 months, then each year back to 2025. */
 function periodOptions(): { value: string; label: string; since?: string; until?: string }[] {
@@ -210,6 +212,102 @@ interface OrdersPage {
   counts?: Record<string, number>;
 }
 
+/** "DGR-00030", "dgr30", "30" → "DGR-00030"; anything else is used as typed (upper case). */
+function normaliseOrderNumber(raw: string): string {
+  const v = raw.trim().toUpperCase().replace(/\s+/g, "");
+  const m = /^(?:DGR-?)?(\d{1,8})$/.exec(v);
+  return m ? `DGR-${m[1].padStart(5, "0")}` : v;
+}
+
+/** Open one order straight from its number (checks it belongs to this account first). */
+function OrderLookup() {
+  const router = useRouter();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      className="w-full sm:w-auto"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const number = normaliseOrderNumber(value);
+        if (!number) return;
+        setBusy(true);
+        setError(null);
+        try {
+          await api("GET", `/api/account/orders/${encodeURIComponent(number)}`);
+          router.push(`/account/orders/${encodeURIComponent(number)}`);
+        } catch {
+          setError(`We couldn't find order ${number} in your account.`);
+          setBusy(false);
+        }
+      }}
+    >
+      <div className="flex h-10 items-center rounded-full border border-charcoal/20 bg-white pl-4 pr-1 focus-within:border-charcoal">
+        <input
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            if (error) setError(null);
+          }}
+          placeholder="Order number, e.g. DGR-00030"
+          aria-label="Find an order by its number"
+          className="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none sm:w-60"
+        />
+        <button
+          type="submit"
+          disabled={busy || !value.trim()}
+          className="h-8 shrink-0 rounded-full bg-charcoal px-4 text-[12.5px] font-semibold text-white disabled:opacity-40"
+        >
+          {busy ? "Opening…" : "Open order"}
+        </button>
+      </div>
+      {error && (
+        <p className="mt-1.5 text-[12.5px] text-terracotta" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** "Go to page [ 4 ] Go" next to the pager. */
+function GoToPage({ pages, onGo }: { pages: number; onGo: (n: number) => void }) {
+  const [value, setValue] = useState("");
+  const n = Number(value);
+  const ok = Number.isInteger(n) && n >= 1 && n <= pages;
+  return (
+    <form
+      className="flex items-center gap-1.5 text-[13px]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ok) return;
+        onGo(n);
+        setValue("");
+      }}
+    >
+      <label htmlFor="orders-go-to" className="text-muted">
+        Go to
+      </label>
+      <input
+        id="orders-go-to"
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 4))}
+        placeholder={`1–${pages}`}
+        className="h-9 w-16 rounded-md border border-charcoal/25 px-2 text-center outline-none focus:border-charcoal"
+      />
+      <button
+        type="submit"
+        disabled={!ok}
+        className="h-9 rounded-md border border-charcoal bg-charcoal px-3 text-white disabled:border-charcoal/25 disabled:bg-white disabled:text-charcoal/40"
+      >
+        Go
+      </button>
+    </form>
+  );
+}
+
 function OrdersTab() {
   const [status, setStatus] = useState("all");
   const [period, setPeriod] = useState("any");
@@ -220,6 +318,7 @@ function OrdersTab() {
   const loading = loadedKey !== key;
   const [error, setError] = useState<string | null>(null);
   const periods = periodOptions();
+  const refreshTick = useRefreshTick();
 
   useEffect(() => {
     const chosen = periods.find((p) => p.value === period);
@@ -240,7 +339,7 @@ function OrdersTab() {
     };
     // periods is rebuilt each render from the same date; period is the real input.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, period, page]);
+  }, [status, period, page, refreshTick]);
 
   if (error && !data) return <p className="text-[13px] text-terracotta">{error}</p>;
   if (!data) return <p className="text-[13px] text-muted">Loading orders…</p>;
@@ -262,6 +361,10 @@ function OrdersTab() {
 
   return (
     <div>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <h2 className="pt-1.5 text-[18px] font-semibold">Your Orders</h2>
+        <OrderLookup />
+      </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="-mx-1 flex max-w-full gap-2 overflow-x-auto px-1 pb-1 lg:pb-0" role="tablist" aria-label="Order status">
           {ORDER_STATUS.map((o) => {
@@ -331,43 +434,18 @@ function OrdersTab() {
           No orders match these filters.
         </div>
       ) : (
-        <ul className={cn("space-y-4 transition-opacity", loading && "opacity-60")}>
+        <ul className={cn("space-y-5 transition-opacity", loading && "opacity-60")}>
           {data.rows.map((order) => (
             <li key={order.number}>
-              <Link
-                href={`/account/orders/${order.number}`}
-                className="flex flex-col gap-4 border border-border bg-white/50 p-4 transition-colors hover:border-terracotta/60 sm:flex-row sm:items-center"
-              >
-                <div className="flex -space-x-3">
-                  {order.previews.slice(0, 3).map((p, i) =>
-                    p.imageUrl ? (
-                      // Order photos are snapshots taken when the order was placed.
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={i} src={p.imageUrl} alt={p.title} className="w-14 h-[74px] object-cover border-2 border-ivory bg-sand" />
-                    ) : (
-                      <span key={i} className="w-14 h-[74px] bg-sand border-2 border-ivory" />
-                    )
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-bold tracking-[0.04em]">Order {order.number}</p>
-                  <p className="mt-0.5 text-[12px] text-muted">
-                    {formatDate(order.createdAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}
-                  </p>
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    <StatusPill kind="order" status={order.fulfilmentStatus} />
-                    <StatusPill kind="payment" status={order.paymentStatus} />
-                  </div>
-                </div>
-                <p className="text-[14px] font-semibold">{formatPrice(order.total)}</p>
-              </Link>
+              <OrderCard order={order} />
             </li>
           ))}
         </ul>
       )}
 
       {pages > 1 && (
-        <nav aria-label="Order pages" className="mt-6 flex items-center justify-center gap-1.5">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+        <nav aria-label="Order pages" className="flex items-center justify-center gap-1.5">
           <button
             type="button"
             disabled={page <= 1}
@@ -403,6 +481,8 @@ function OrdersTab() {
             Next ›
           </button>
         </nav>
+        {pages > 1 && <GoToPage pages={pages} onGo={setPage} />}
+        </div>
       )}
     </div>
   );

@@ -13,7 +13,7 @@ const UNLOCK_PATH = "/__unlock";
 const MAX_AGE = 60 * 60 * 24 * 30;
 
 /** Look of the password page (Template 2: brand red on ivory). */
-const THEME = { bg: "#f8f4ee", ink: "#2e2422", accent: "#a0241e", muted: "#6f6461", line: "#e1d5c5", logo: "/brand/dogri-logo.png" };
+const THEME = { bg: "#ffffff", ink: "#2e2422", accent: "#a0241e", muted: "#6f6461", line: "#e7e2dc", logo: "/brand/dogri-logo.png" };
 
 const digest = (value: string) => createHash("sha256").update(`dogri-preview:${value}`).digest();
 

@@ -7,6 +7,7 @@ import { AlertCircle, Heart, ShoppingBag } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EmptyPanel, PageHeading, SectionHeading, textAction } from "@/components/commerce/ui";
 import { OrderSummary } from "@/components/cart/OrderSummary";
+import { GiftWrapLineToggle } from "@/components/cart/GiftWrapPrompt";
 import { ProductCard } from "@/components/product/ProductCard";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { fetchCards, useProductLines } from "@/lib/dogri/use-product-lines";
@@ -169,6 +170,7 @@ export default function CartPage() {
                       {onSale && <span className="ml-2 line-through">{formatPrice(item.compareAtPrice!)}</span>}
                     </p>
                     <BagLineControls item={item} soldOut={soldOut} className="mt-2.5" />
+                    <GiftWrapLineToggle item={item} className="mt-2" />
                     {item.set && <p className="text-[11px] text-muted">{item.set.label}</p>}
                     {soldOut && <p className="text-[12px] text-terracotta">This size is sold out — pick another size above</p>}
                     <div className="mt-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-3 pt-3">
@@ -200,7 +202,7 @@ export default function CartPage() {
           </Link>
         </div>
 
-        <OrderSummary totals={totals} checkoutDisabled={hasSoldOut} />
+        <OrderSummary totals={totals} items={items} checkoutDisabled={hasSoldOut} />
       </div>
 
       {recommendations}
