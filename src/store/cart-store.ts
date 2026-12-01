@@ -14,12 +14,10 @@ import { categoryInfo, setPrice, type SetChoice } from "@/lib/set-options";
 
 interface CartState {
   items: CartItem[];
-  /**
-   * DEMO ONLY: "Add gift wrap & a note" in the bag drawer. Kept on this device with the bag, never
-   * sent to the account bag, the quote or an order (gift wrapping isn't offered yet).
-   */
-  giftWrap: boolean;
-  setGiftWrap: (value: boolean) => void;
+  /** Mark one bag line for gift wrap (checkout picks it up and wraps those pieces). */
+  setLineGiftWrap: (id: string, on: boolean) => void;
+  /** Mark every orderable bag line for gift wrap, or clear them all. */
+  setAllGiftWrap: (on: boolean) => void;
   hydrated: boolean;
   setHydrated: (value: boolean) => void;
   addItem: (params: {
@@ -30,6 +28,8 @@ interface CartState {
     set?: { key: string; label: string; choice: SetChoice; price: number } | null;
     /** All the product's options, so the bag can offer a size change. */
     allOptions?: ProductOption[];
+    /** Chosen on the product page: gift wrap this line at checkout. */
+    giftWrap?: boolean;
   }) => AddResult;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -76,20 +76,22 @@ export function calculateCartTotals(items: CartItem[]): CartTotals {
   );
 }
 
-/** New items for the bag; an emptied bag also forgets the gift-wrap choice. */
-function withItems(state: Pick<CartState, "giftWrap">, items: CartItem[]) {
-  return { items, giftWrap: items.length > 0 && state.giftWrap };
+/** New items for the bag. */
+function withItems(_state: unknown, items: CartItem[]) {
+  return { items };
 }
 
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
-      giftWrap: false,
-      setGiftWrap: (value) => set({ giftWrap: value }),
+      setLineGiftWrap: (id, on) =>
+        set((state) => ({ items: state.items.map((item) => (item.id === id ? { ...item, giftWrap: on } : item)) })),
+      setAllGiftWrap: (on) =>
+        set((state) => ({ items: state.items.map((item) => (item.set ? item : { ...item, giftWrap: on })) })),
       hydrated: false,
       setHydrated: (value) => set({ hydrated: value }),
-      addItem: ({ product, option, quantity = 1, set: combo = null, allOptions }) => {
+      addItem: ({ product, option, quantity = 1, set: combo = null, allOptions, giftWrap }) => {
         const id = cartItemId(product.handle, option.code, combo?.key);
         const price = combo ? combo.price : option.price;
         const compareAtPrice = combo ? null : option.compareAtPrice;
@@ -109,6 +111,7 @@ export const useCartStore = create<CartState>()(
                       compareAtPrice,
                       availability: option.availability,
                       options: allOptions ?? item.options,
+                      giftWrap: giftWrap || item.giftWrap,
                     }
                   : item
               ),
@@ -126,6 +129,7 @@ export const useCartStore = create<CartState>()(
             availability: option.availability,
             set: lineSet,
             options: allOptions,
+            giftWrap: Boolean(giftWrap) && !lineSet,
           };
           return { items: [...state.items, item] };
         });
@@ -163,6 +167,7 @@ export const useCartStore = create<CartState>()(
             compareAtPrice: option.compareAtPrice,
             availability: option.availability,
             quantity: Math.min((merged?.quantity ?? 0) + line.quantity, MAX_QUANTITY),
+            giftWrap: line.giftWrap || merged?.giftWrap,
             notice: null,
           };
           return withItems(
@@ -211,12 +216,12 @@ export const useCartStore = create<CartState>()(
             }),
           };
         }),
-      clearCart: () => set({ items: [], giftWrap: false }),
+      clearCart: () => set({ items: [] }),
     }),
     {
       // New key: bags saved by the old mock site have a different shape.
       name: "dogri-cart-v1",
-      partialize: (state) => ({ items: state.items, giftWrap: state.giftWrap }),
+      partialize: (state) => ({ items: state.items }),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);
       },

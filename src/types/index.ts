@@ -50,6 +50,8 @@ export interface CartItem {
   set?: { key: string; label: string; choice: SetChoice } | null;
   /** Every size / set of this product as last seen, so the bag can switch size in place. */
   options?: { code: SizeCode; price: number; compareAtPrice: number | null; availability: Availability }[];
+  /** The shopper asked for this line to be gift wrapped (product page or bag); checkout wraps it. */
+  giftWrap?: boolean;
 }
 
 export interface WishlistItem {

@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountMenu } from "@/components/layout/AccountMenu";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Heart, Menu, Search, ShoppingBag } from "lucide-react";
@@ -262,6 +263,7 @@ export function Header({
 
           <div className="-mr-2 flex items-center justify-end lg:mr-0">
             <CurrencySwitcher className="mr-1 hidden md:block" />
+            <NotificationBell className={iconButton} iconProps={iconProps} />
             <div className="hidden md:block">
               <AccountMenu className={iconButton} iconProps={iconProps} />
             </div>
@@ -446,10 +448,11 @@ export function Header({
                 compact ? "visible opacity-100" : "invisible opacity-0"
               )}
             >
-              <CurrencySwitcher className="hidden xl:block" />
+              <CurrencySwitcher className="ml-3 hidden border-l border-charcoal/15 pl-4 xl:block" />
               <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className={compactButton}>
                 <Search {...iconProps} />
               </button>
+              <NotificationBell className={compactButton} iconProps={iconProps} />
               <div className="hidden xl:block">
                 <AccountMenu className={compactButton} iconProps={iconProps} />
               </div>

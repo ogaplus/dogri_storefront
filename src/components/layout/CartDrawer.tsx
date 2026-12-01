@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { PairItWith } from "@/components/cart/PairItWith";
+import { GiftWrapLineToggle, GiftWrapSummaryRow } from "@/components/cart/GiftWrapPrompt";
 import { usePairItWith } from "@/components/cart/use-pair-it-with";
 import { btnPrimary, textAction } from "@/components/commerce/ui";
 import { StoreImage } from "@/components/ui/StoreImage";
@@ -100,14 +101,21 @@ export function CartDrawer() {
               <h2 className="font-serif text-[20px] tracking-[0.05em]">
                 Your Bag{totals.itemCount > 0 && <span className="ml-1.5 font-sans text-[13px] text-muted">({totals.itemCount})</span>}
               </h2>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={close}
-                className="p-1 transition-colors hover:text-terracotta"
-              >
-                <X className="h-5 w-5" strokeWidth={1.5} />
-              </button>
+              <div className="flex items-center gap-4">
+                {totals.itemCount > 0 && (
+                  <Link href="/cart" onClick={close} className={textAction}>
+                    View Bag
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={close}
+                  className="p-1 transition-colors hover:text-terracotta"
+                >
+                  <X className="h-5 w-5" strokeWidth={1.5} />
+                </button>
+              </div>
             </div>
 
             {lines.length === 0 ? (
@@ -184,6 +192,7 @@ export function CartDrawer() {
                               </div>
                             </div>
                             <BagLineControls item={item} soldOut={soldOut} className="mt-2" />
+                            <GiftWrapLineToggle item={item} className="mt-1.5" />
                             {item.set && <p className="text-[11px] text-muted">{item.set.label}</p>}
                             {soldOut && <p className="text-[11.5px] text-terracotta">This size is sold out — pick another size above</p>}
                             <div className="mt-auto flex items-center justify-end gap-3 pt-3">
@@ -221,12 +230,9 @@ export function CartDrawer() {
                       <span>{formatPrice(totals.savings)}</span>
                     </div>
                   )}
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-[11px] text-muted">Shipping is calculated at checkout.</p>
-                    <Link href="/cart" onClick={close} className={cn(textAction, "shrink-0")}>
-                      View Bag
-                    </Link>
-                  </div>
+                  <dl className="text-[12.5px]">
+                    <GiftWrapSummaryRow items={items} />
+                  </dl>
                   {hasSoldOut && <p className="text-[12px] text-terracotta">Remove sold-out items to check out.</p>}
                   {hasSoldOut ? (
                     <button type="button" disabled className={cn(btnPrimary, "h-12 w-full")}>

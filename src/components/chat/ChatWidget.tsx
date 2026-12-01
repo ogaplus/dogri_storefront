@@ -86,7 +86,8 @@ export function ChatWidget() {
 
   return (
     <>
-      {!open && (
+      {/* Checkout stays distraction-free (help links sit in its footer). */}
+      {!open && !pathname.startsWith("/checkout") && (
         <div
           className={cn(
             "fixed right-4 z-[45] flex flex-col items-end gap-3 transition-[transform,opacity] duration-300 ease-out md:right-6",

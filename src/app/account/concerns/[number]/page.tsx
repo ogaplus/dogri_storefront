@@ -8,6 +8,7 @@ import { CheckCircle2 } from "lucide-react";
 import { SignInForm } from "@/components/account/SignInForm";
 import { fieldInput } from "@/components/commerce/ui";
 import { ApiError, api } from "@/lib/account-api";
+import { useRefreshTick } from "@/lib/use-refresh-tick";
 import { KIND_LABEL, RESOLUTION_LABEL, STATUS_LABEL, STATUS_TONE, reasonLabel } from "@/lib/concerns";
 import { cn, formatDate, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
@@ -26,6 +27,7 @@ export default function ConcernPage({ params }: { params: Promise<{ number: stri
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
+  const refreshTick = useRefreshTick();
   useEffect(() => {
     if (status !== "signed-in") return;
     const load = () =>
@@ -38,7 +40,7 @@ export default function ConcernPage({ params }: { params: Promise<{ number: stri
       if (document.visibilityState === "visible") void load();
     }, 30_000);
     return () => window.clearInterval(timer);
-  }, [status, number]);
+  }, [status, number, refreshTick]);
 
   if (status === "loading") return <PageLoader />;
   if (status === "guest") {

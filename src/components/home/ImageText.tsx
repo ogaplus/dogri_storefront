@@ -26,7 +26,7 @@ export function ImageText({ eyebrow, heading, bodyHtml, cta, image, imagePositio
   const left = imagePosition === "left";
 
   return (
-    <section data-tone="sand" className="bg-sand/60 py-14 md:py-24">
+    <section data-tone="sand" className="bg-ivory py-14 md:py-24">
       <div className="container-premium">
         <div className={cn("grid grid-cols-1 items-center gap-10 lg:gap-20", image && "lg:grid-cols-2")}>
           {image && (

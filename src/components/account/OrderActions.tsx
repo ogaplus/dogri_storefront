@@ -28,7 +28,7 @@ export function OrderActions({ order }: { order: OrderDetail }) {
   const num = encodeURIComponent(order.number);
 
   return (
-    <div className="space-y-3">
+    <div id="order-actions" className="scroll-mt-28 space-y-3">
       {order.fulfilmentStatus === "cancelled" && (
         <div className="rounded-lg border border-terracotta/30 bg-terracotta/[0.04] p-4 text-[13px]" role="status">
           <p className="font-semibold">

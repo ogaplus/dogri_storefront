@@ -74,6 +74,14 @@ export const InvoiceSheet = forwardRef<HTMLDivElement, { data: InvoiceData }>(fu
     order.billingAddress && Object.keys(order.billingAddress).length > 0
       ? { ...order.shippingAddress, ...order.billingAddress }
       : order.shippingAddress;
+  const addressKey = (a: Record<string, unknown>) =>
+    ["name", "line1", "line2", "city", "state", "pincode", "phone"]
+      .map((k) => String(a[k] ?? "").trim().toLowerCase())
+      .join("|");
+  const sameAddress =
+    addressKey(billing as unknown as Record<string, unknown>) ===
+    addressKey(order.shippingAddress as unknown as Record<string, unknown>);
+  const signatureUrl = typeof seller.signatureUrl === "string" ? seller.signatureUrl : "";
   const paidOnline = (order.amountPaid ?? 0) > 0;
 
   return (
@@ -92,7 +100,7 @@ export const InvoiceSheet = forwardRef<HTMLDivElement, { data: InvoiceData }>(fu
             <div className="mt-3 leading-[1.55]">
               <p className="text-[12.5px] font-semibold">{seller.legalName || "DOGRI"}</p>
               {seller.address && <p className="max-w-[300px] whitespace-pre-line">{seller.address}</p>}
-              {seller.state && <p>State: {seller.state}</p>}
+              {(seller.city || seller.state) && <p>{[seller.city, seller.state].filter(Boolean).join(", ")}</p>}
               {seller.gstin && <p>GSTIN: <span className="font-semibold">{seller.gstin}</span></p>}
               {(seller.phone || seller.email) && <p>{[seller.phone, seller.email].filter(Boolean).join("  ·  ")}</p>}
             </div>
@@ -121,19 +129,28 @@ export const InvoiceSheet = forwardRef<HTMLDivElement, { data: InvoiceData }>(fu
           </div>
         </div>
 
-        {/* Parties */}
-        <div className="mt-7 grid grid-cols-2 gap-0 overflow-hidden rounded-md border" style={{ borderColor: "#e6dccf" }}>
-          <div className="p-4" style={{ background: "#faf6f0" }}>
-            <Label>Bill to</Label>
-            <Address address={billing} />
-            {order.gstin && <p className="mt-1">GSTIN: <span className="font-semibold">{order.gstin}</span></p>}
-          </div>
-          <div className="border-l p-4" style={{ borderColor: "#e6dccf", background: "#faf6f0" }}>
-            <Label>Ship to</Label>
+        {/* Parties — one box when billing and delivery are the same address */}
+        {sameAddress ? (
+          <div className="mt-7 overflow-hidden rounded-md border p-4" style={{ borderColor: "#e6dccf", background: "#faf6f0" }}>
+            <Label>Bill to / Ship to</Label>
             <Address address={order.shippingAddress} />
+            {order.gstin && <p className="mt-1">GSTIN: <span className="font-semibold">{order.gstin}</span></p>}
             {tax && <p className="mt-1">Place of supply: {tax.buyerState || order.shippingAddress.state}</p>}
           </div>
-        </div>
+        ) : (
+          <div className="mt-7 grid grid-cols-2 gap-0 overflow-hidden rounded-md border" style={{ borderColor: "#e6dccf" }}>
+            <div className="p-4" style={{ background: "#faf6f0" }}>
+              <Label>Bill to</Label>
+              <Address address={billing} />
+              {order.gstin && <p className="mt-1">GSTIN: <span className="font-semibold">{order.gstin}</span></p>}
+            </div>
+            <div className="border-l p-4" style={{ borderColor: "#e6dccf", background: "#faf6f0" }}>
+              <Label>Ship to</Label>
+              <Address address={order.shippingAddress} />
+              {tax && <p className="mt-1">Place of supply: {tax.buyerState || order.shippingAddress.state}</p>}
+            </div>
+          </div>
+        )}
 
         {/* Items */}
         <table className="mt-7 w-full border-collapse text-[11.5px]">
@@ -172,10 +189,8 @@ export const InvoiceSheet = forwardRef<HTMLDivElement, { data: InvoiceData }>(fu
         {/* Totals */}
         <div className="mt-6 flex items-start justify-between gap-8">
           <div className="max-w-[340px] pt-1">
-            <Label>Amount in words</Label>
-            <p className="font-semibold leading-[1.5]">{rupeesInWords(order.total)}</p>
             {tax && tax.total > 0 && (
-              <div className="mt-4">
+              <div>
                 <Label>GST summary (included in price)</Label>
                 <table className="w-full text-[11px]">
                   <tbody>
@@ -225,6 +240,10 @@ export const InvoiceSheet = forwardRef<HTMLDivElement, { data: InvoiceData }>(fu
             {paidOnline && (
               <div className="flex justify-between text-[11px]"><dt>Paid online</dt><dd className="tabular-nums">{formatPrice(order.amountPaid ?? 0)}</dd></div>
             )}
+            <div className="pt-1 text-right">
+              <Label>Amount in words</Label>
+              <p className="font-semibold leading-[1.5]">{rupeesInWords(order.total)}</p>
+            </div>
           </dl>
         </div>
 
@@ -233,11 +252,16 @@ export const InvoiceSheet = forwardRef<HTMLDivElement, { data: InvoiceData }>(fu
           <div className="max-w-[420px] text-[10.5px] leading-[1.6]">
             <p className="text-[13px] font-semibold" style={{ color: MAROON }}>Thank you for shopping with Dogri.</p>
             {seller.footerNote ? <p className="mt-1 whitespace-pre-line">{seller.footerNote}</p> : null}
-            <p className="mt-1">This is a computer-generated invoice and does not need a signature.</p>
           </div>
           <div className="text-right text-[10.5px]">
             <p className="font-semibold">For {seller.legalName || "DOGRI"}</p>
-            <p className="mt-6">Authorised signatory</p>
+            {signatureUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- printed into the PDF as-is
+              <img src={signatureUrl} alt="Signature" className="my-1.5 ml-auto max-h-12 max-w-[170px] object-contain" />
+            ) : (
+              <div className="h-6" />
+            )}
+            <p>Authorised signatory</p>
           </div>
         </div>
       </div>

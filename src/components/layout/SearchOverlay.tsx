@@ -114,7 +114,7 @@ export function SearchOverlay() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by name, fabric or colour"
-                  className="h-12 min-w-0 flex-1 bg-transparent text-[15px] tracking-[0.04em] outline-none! placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+                  className="h-12 min-w-0 flex-1 bg-transparent text-[15px] tracking-[0.04em] outline-none! shadow-none! placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
                   aria-label="Search products"
                 />
                 <button

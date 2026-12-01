@@ -8,6 +8,7 @@ import { ThreadProgress } from "@/components/motion/SmoothScroll";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { CurrencySync } from "@/components/providers/CurrencySync";
 import { InternationalSync } from "@/components/providers/InternationalSync";
+import { FocusRefresh } from "@/components/providers/FocusRefresh";
 import { FormErrorFx } from "@/components/providers/FormErrorFx";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -23,6 +24,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <CurrencySync />
       <InternationalSync />
       <FormErrorFx />
+      <FocusRefresh />
     </>
   );
 }
