@@ -70,6 +70,20 @@ export interface CodCheck {
   advancePercent: number;
 }
 
+export interface CouponOffer {
+  code: string;
+  description: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  maxDiscount: number | null;
+  minOrder: number;
+  stackable: boolean;
+  eligible: boolean;
+  reason: string | null;
+  hint: string | null;
+  shortBy: number | null;
+}
+
 export interface Quote {
   items: (QuoteItem & { giftWrapAllowed?: boolean })[];
   subtotal: number;
@@ -78,6 +92,7 @@ export interface Quote {
   couponCode: string;
   /** Every coupon applied, including automatic (festive) offers. */
   coupons?: { code: string; description: string; auto: boolean; discountAmount: number }[];
+  offers?: CouponOffer[];
   giftWrap?: boolean;
   giftWrapAmount?: number;
   giftWrapDetail?: GiftWrapDetail;

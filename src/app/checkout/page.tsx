@@ -16,6 +16,7 @@ import { BRAND } from "@/lib/constants";
 import { firstInvalidField, revealFieldError } from "@/lib/field-error";
 import { giftLinePrice, giftOptionPrice, giftWrapEstimate, useGiftWrap } from "@/lib/gift-wrap";
 import { payForOrder } from "@/lib/razorpay";
+import { offerHint, offerLine } from "@/lib/coupon-offers";
 import { sizeLabel } from "@/lib/sizes";
 import { useCartTotals } from "@/lib/use-international";
 import { cn, formatPrice } from "@/lib/utils";
@@ -23,7 +24,7 @@ import { useAccountStore } from "@/store/account-store";
 import { useCartStore } from "@/store/cart-store";
 import { useInternationalStore } from "@/store/international-store";
 import type { CartItem } from "@/types";
-import type { Address, AddressInput, GiftWrapOption, OrderDetail, Quote } from "@/types/account";
+import type { Address, AddressInput, CouponOffer, GiftWrapOption, OrderDetail, Quote } from "@/types/account";
 
 interface ChosenAddress {
   address: AddressInput;
@@ -468,6 +469,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
 
   const discount = (
     <DiscountBox
+      offers={quote?.offers ?? []}
       coupons={coupons}
       codeCoupons={codeCoupons}
       autoCoupons={autoCoupons}
@@ -1063,7 +1065,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
 
             {/* Phones: discount + total right above the button, as on the reference checkout */}
             <div className="space-y-4 lg:hidden">
-              <MobileDiscount>{discount}</MobileDiscount>
+              <MobileDiscount offers={(quote?.offers ?? []).filter((o) => o.eligible && !coupons.includes(o.code)).length}>{discount}</MobileDiscount>
               <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-3">
                   {orderLines[0] && <Thumb item={orderLines[0]} size="sm" />}
@@ -1235,7 +1237,7 @@ function PayRow({
   );
 }
 
-function MobileDiscount({ children }: { children: React.ReactNode }) {
+function MobileDiscount({ children, offers = 0 }: { children: React.ReactNode; offers?: number }) {
   const [open, setOpen] = useState(false);
   if (open) return <div>{children}</div>;
   return (
@@ -1245,11 +1247,83 @@ function MobileDiscount({ children }: { children: React.ReactNode }) {
       className="inline-flex h-10 items-center gap-2 rounded-md border border-[#d9d9d9] px-3.5 text-[13.5px] font-medium"
     >
       <Tag className="h-4 w-4" strokeWidth={1.8} aria-hidden /> Add discount
+      {offers > 0 ? (
+        <span className="rounded-full bg-success/10 px-2 py-0.5 text-[11.5px] font-semibold text-success">
+          {offers} {offers === 1 ? "offer" : "offers"}
+        </span>
+      ) : null}
     </button>
   );
 }
 
+function OfferList({
+  offers,
+  applied,
+  full,
+  busy,
+  onApply,
+}: {
+  offers: CouponOffer[];
+  applied: string[];
+  full: boolean;
+  busy: boolean;
+  onApply: (code: string) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const list = offers.filter((o) => !applied.includes(o.code));
+  if (list.length === 0) return null;
+  const shown = all ? list : list.slice(0, 2);
+  return (
+    <div className="mt-3 space-y-2" aria-label="Available offers">
+      {shown.map((o) => (
+        <div
+          key={o.code}
+          className={cn(
+            "flex items-center gap-3 border border-[#dedede] bg-white px-3.5 py-3",
+            o.eligible ? "" : "bg-[#fafafa]"
+          )}
+        >
+          <Tag className={cn("h-4 w-4 shrink-0", o.eligible ? "text-success" : "text-[#9a9a9a]")} strokeWidth={1.8} aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className={cn("text-[13px] font-bold tracking-wide", o.eligible ? "text-success" : "text-[#707070]")}>{o.code}</p>
+            <p className="mt-0.5 flex items-start gap-1.5 text-[12px] leading-snug text-charcoal">
+              <span aria-hidden className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-charcoal" />
+              {offerLine(o)}
+            </p>
+            {!o.eligible && offerHint(o) ? (
+              <p className="mt-1 text-[11.5px] font-semibold text-[#b25e09]">{offerHint(o)}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            disabled={!o.eligible || full || busy}
+            onClick={() => onApply(o.code)}
+            className={cn(
+              "h-9 shrink-0 rounded-[5px] px-4 text-[12px] font-bold tracking-[0.08em] transition",
+              o.eligible && !full
+                ? "bg-terracotta text-white hover:bg-terracotta-dark disabled:opacity-60"
+                : "cursor-not-allowed border border-[#dedede] bg-white text-[#9a9a9a]"
+            )}
+          >
+            APPLY
+          </button>
+        </div>
+      ))}
+      {list.length > 2 ? (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className="text-[12.5px] font-semibold text-terracotta underline underline-offset-4"
+        >
+          {all ? "Show fewer offers" : `View all ${list.length} offers`}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function DiscountBox({
+  offers,
   coupons,
   codeCoupons,
   autoCoupons,
@@ -1258,6 +1332,7 @@ function DiscountBox({
   onApply,
   onRemove,
 }: {
+  offers: CouponOffer[];
   coupons: string[];
   codeCoupons: { code: string; discountAmount: number }[];
   autoCoupons: { code: string; description: string; discountAmount: number }[];
@@ -1331,6 +1406,13 @@ function DiscountBox({
           ))}
         </ul>
       )}
+      <OfferList
+        offers={offers}
+        applied={coupons}
+        full={coupons.length >= MAX_COUPONS}
+        busy={busy}
+        onApply={onApply}
+      />
     </div>
   );
 }
