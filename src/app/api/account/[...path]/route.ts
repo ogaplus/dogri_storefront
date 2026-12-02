@@ -1,4 +1,5 @@
 import { accountCall, isSameOrigin, jsonResponse } from "@/lib/dogri/account";
+import { clientIp } from "@/lib/chat/rate-limit";
 
 /**
  * Proxy for the signed-in account API (store-account). Only the routes below are forwarded;
@@ -47,7 +48,7 @@ async function forward(request: Request, { params }: Context) {
   }
   const search = new URL(request.url).search;
   const body = method === "GET" || method === "DELETE" ? undefined : await request.json().catch(() => ({}));
-  return jsonResponse(await accountCall(method, `/${path}${search}`, body));
+  return jsonResponse(await accountCall(method, `/${path}${search}`, body, clientIp(request)));
 }
 
 export { forward as GET, forward as POST, forward as PUT, forward as PATCH, forward as DELETE };

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { forwardedIpHeaders } from "@/lib/dogri/client-ip";
 import { dogriConfig } from "@/lib/dogri/client";
 
 /**
@@ -66,8 +67,7 @@ export async function supportFetch(
         apikey: key,
         "content-type": "application/json",
         ...(token ? { "x-dogri-support-session": token } : {}),
-        // Lets the API's per-visitor limits see the customer rather than this server.
-        ...(ip && ip !== "unknown" ? { "x-forwarded-for": ip } : {}),
+        ...forwardedIpHeaders(ip),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",

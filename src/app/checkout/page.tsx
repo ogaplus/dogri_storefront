@@ -8,7 +8,7 @@ import { Check, ChevronDown, Gift, Lock, Minus, Plus, RotateCcw, ShoppingBag, Ta
 import { validateAddress } from "@/components/account/AddressForm";
 import { CheckoutContact, type CheckoutContactHandle } from "@/components/checkout/CheckoutContact";
 import { AddressFields, CheckRow, Dot, EMPTY_ADDRESS, FieldError, FloatInput } from "@/components/checkout/fields";
-import { gstinAddressError } from "@/lib/gstin-state";
+import { gstinAddressError, isValidGstin } from "@/lib/gstin-state";
 import { PaymentIcons } from "@/components/ui/PaymentIcons";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { ApiError, api } from "@/lib/account-api";
@@ -40,12 +40,11 @@ interface BoxDraft {
 }
 
 const MAX_COUPONS = 2;
-const GSTIN_RE = /^[0-9]{2}[A-Z0-9]{10}[0-9A-Z]Z[0-9A-Z]$/;
 const sectionTitle = "text-[19px] font-semibold tracking-[-0.01em]";
 const subTitle = "mb-3 text-[15px] font-semibold";
 /** Bordered group of selectable rows (addresses, shipping, payment, billing). */
-const group = "overflow-hidden rounded-lg border border-[#e3dfd9] bg-white";
-const groupPanel = "border-t border-[#e7e2dc] bg-[#f7f6f4] px-4 py-4";
+const group = "overflow-hidden rounded-lg border border-[#dedede] bg-white";
+const groupPanel = "border-t border-[#dedede] bg-[#f5f5f5] px-4 py-4";
 
 /** A value that only settles after the shopper stops typing (so the quote isn't asked per key). */
 function useDebounced<T>(value: T, ms: number): T {
@@ -151,7 +150,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
 
   const [billingSame, setBillingSame] = useState(true);
   const [billingDraft, setBillingDraft] = useState<AddressInput>(EMPTY_ADDRESS);
-  const [showGstin, setShowGstin] = useState(false);
+  const [gstInvoice, setGstInvoice] = useState(false);
   const [gstin, setGstin] = useState("");
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -337,10 +336,12 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
 
   const gstinClean = gstin.trim().toUpperCase();
   // Format first, then the GSTIN must belong to the billing address's state and PIN code.
-  const gstinError = !gstinClean
+  const gstinError = !gstInvoice
     ? null
-    : !GSTIN_RE.test(gstinClean)
-      ? "Enter a valid 15 character GSTIN, or leave it blank."
+    : !gstinClean
+      ? "Enter your GSTIN to get a GST invoice."
+      : !isValidGstin(gstinClean)
+      ? "Enter a valid 15 character GSTIN."
       : gstinAddressError(gstinClean, billingSame ? (chosen?.address ?? draft) : billingDraft);
   const billingErrors = billingSame ? {} : validateAddress(billingDraft);
   const billingValid = Object.keys(billingErrors).length === 0;
@@ -373,7 +374,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
           : undefined,
         billingSameAsShipping: billingSame,
         billingAddress: billingSame ? undefined : cleanAddress(billingDraft),
-        gstin: gstinClean || undefined,
+        gstin: gstInvoice ? gstinClean || undefined : undefined,
         saveAddress: chosen.save,
         addressDefault: chosen.save ? chosen.isDefault : undefined,
       });
@@ -425,6 +426,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
     void placeOrder();
   };
 
+  const gstDeliveryDate = gstDeliveryDateLabel();
   const autoCoupons = (quote?.coupons ?? []).filter((c) => c.auto);
   const codeCoupons = (quote?.coupons ?? []).filter((c) => !c.auto);
   // Gift wrap cost: the server's figure once quoted, else an estimate from the chosen wrap.
@@ -510,9 +512,9 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
   );
 
   return (
-    <div className="bg-white text-charcoal">
+    <div className="bg-white text-charcoal [font-family:-apple-system,BlinkMacSystemFont,'Segoe_UI',Roboto,Helvetica,Arial,sans-serif]">
       {/* Distraction-free header: logo and the way back to the bag */}
-      <header className="border-b border-[#e7e2dc] bg-white lg:grid lg:grid-cols-[minmax(0,calc(50%_+_50px))_minmax(0,1fr)]">
+      <header className="border-b border-[#dedede] bg-white lg:grid lg:grid-cols-[minmax(0,calc(50%_+_50px))_minmax(0,1fr)]">
         <div className="flex h-16 items-center px-4 sm:px-8 lg:justify-end lg:pr-12">
           <div className="flex w-full max-w-[540px] items-center justify-between">
             <Link href="/" aria-label={`${BRAND.name} home`} className="block">
@@ -536,7 +538,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
       </header>
 
       {/* Phones: the order summary folds into a bar under the header */}
-      <div className="border-b border-[#e7e2dc] bg-[#f7f6f4] lg:hidden">
+      <div className="border-b border-[#dedede] bg-[#f5f5f5] lg:hidden">
         <button
           type="button"
           aria-expanded={summaryOpen}
@@ -549,7 +551,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
           </span>
           <span className="text-[17px] font-semibold">{formatPrice(total)}</span>
         </button>
-        {summaryOpen && <div className="border-t border-[#e7e2dc] px-4 pb-6 pt-5 sm:px-8">{summary}</div>}
+        {summaryOpen && <div className="border-t border-[#dedede] px-4 pb-6 pt-5 sm:px-8">{summary}</div>}
       </div>
 
       <div className="lg:grid lg:min-h-[calc(100vh-64px)] lg:grid-cols-[minmax(0,calc(50%_+_50px))_minmax(0,1fr)]">
@@ -563,7 +565,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                 Delivery
               </h2>
               {signedIn && addresses === null ? (
-                <div className="h-[160px] animate-pulse rounded-md bg-[#efede9]" aria-label="Loading your addresses" />
+                <div className="h-[160px] animate-pulse rounded-md bg-[#ededed]" aria-label="Loading your addresses" />
               ) : savedList.length > 0 ? (
                 <div className={group} role="radiogroup" aria-label="Delivery address">
                   {savedList.map((a, i) => {
@@ -574,10 +576,10 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                         className={cn(
                           // Corners follow the rounded list (8px − 1px border) so the ring isn't clipped.
                           "relative flex cursor-pointer items-start gap-3 px-4 py-3.5 transition-colors first:rounded-t-[7px]",
-                          i > 0 && "border-t border-[#e7e2dc]",
+                          i > 0 && "border-t border-[#dedede]",
                           on
-                            ? "z-[1] bg-[#a0241e]/[0.04] shadow-[inset_0_0_0_1.5px_var(--wine)]"
-                            : "hover:bg-[#fafaf9]"
+                            ? "z-[1] bg-terracotta/[0.04] shadow-[inset_0_0_0_1.5px_var(--terracotta)]"
+                            : "hover:bg-[#fafafa]"
                         )}
                       >
                         <input
@@ -594,12 +596,12 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                           <span className="flex items-center gap-2">
                             <span className="font-medium">{a.name}</span>
                             {a.isDefault && (
-                              <span className="rounded-full bg-[#efede9] px-2 py-0.5 text-[10.5px] font-semibold text-[#5f5552]">
+                              <span className="rounded-full bg-[#ededed] px-2 py-0.5 text-[10.5px] font-semibold text-[#545454]">
                                 Default
                               </span>
                             )}
                           </span>
-                          <span className="mt-0.5 block text-[13px] text-[#6f6461]">
+                          <span className="mt-0.5 block text-[13px] text-[#707070]">
                             {oneLine(a)} · {a.phone}
                           </span>
                         </span>
@@ -608,10 +610,10 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   })}
                   <label
                     className={cn(
-                      "relative flex cursor-pointer items-center gap-3 border-t border-[#e7e2dc] px-4 py-3.5 text-[13.5px] font-medium last:rounded-b-[7px]",
+                      "relative flex cursor-pointer items-center gap-3 border-t border-[#dedede] px-4 py-3.5 text-[13.5px] font-medium last:rounded-b-[7px]",
                       usingNew
-                        ? "z-[1] bg-[#a0241e]/[0.04] shadow-[inset_0_0_0_1.5px_var(--wine)]"
-                        : "hover:bg-[#fafaf9]"
+                        ? "z-[1] bg-terracotta/[0.04] shadow-[inset_0_0_0_1.5px_var(--terracotta)]"
+                        : "hover:bg-[#fafafa]"
                     )}
                   >
                     <input
@@ -649,7 +651,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                     countries={deliveryCountries}
                   />
                   {draftAbroad ? (
-                    <p className="mt-3 text-[12.5px] text-[#6f6461]">
+                    <p className="mt-3 text-[12.5px] text-[#707070]">
                       Addresses outside India are used for this order only and aren&apos;t saved.
                     </p>
                   ) : (
@@ -667,20 +669,20 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                 Shipping method
               </h2>
               {!chosen || !signedIn ? (
-                <p className="rounded-lg bg-[#f5f4f2] px-4 py-4 text-center text-[13.5px] text-[#6f6461]">
+                <p className="rounded-lg bg-[#f5f5f5] px-4 py-4 text-center text-[13.5px] text-[#707070]">
                   {signedIn
                     ? "Enter your shipping address to view available shipping methods."
                     : "Confirm your email and enter your address to see shipping."}
                 </p>
               ) : quote ? (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-charcoal bg-[#f7f6f4] px-4 py-3.5">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-charcoal bg-[#f5f5f5] px-4 py-3.5">
                   <span className="flex items-center gap-3">
                     <Dot on />
                     <span>
                       <span className="block text-[14px] font-medium">
                         {country !== "IN" ? "International shipping" : "Standard shipping"}
                       </span>
-                      <span className="block text-[12.5px] text-[#6f6461]">
+                      <span className="block text-[12.5px] text-[#707070]">
                         Tracked delivery to {chosen.address.city || chosen.address.state}
                       </span>
                     </span>
@@ -699,7 +701,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   ) : null}
                 </p>
               ) : (
-                <div className="flex items-center gap-3 rounded-md bg-[#f5f4f2] px-4 py-4 text-[13.5px] text-[#5f5552]">
+                <div className="flex items-center gap-3 rounded-md bg-[#f5f5f5] px-4 py-4 text-[13.5px] text-[#545454]">
                   <Truck className="h-4 w-4 animate-pulse" aria-hidden /> Finding shipping for your address…
                 </div>
               )}
@@ -712,7 +714,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   Gift wrap
                 </h2>
                 <div className={group}>
-                  <label className={cn("flex cursor-pointer items-start gap-3 px-4 py-3.5", giftWrap && "bg-[#f7f6f4]")}>
+                  <label className={cn("flex cursor-pointer items-start gap-3 px-4 py-3.5", giftWrap && "bg-terracotta/[0.04] shadow-[inset_0_0_0_1.5px_var(--terracotta)]")}>
                     <input type="checkbox" className="sr-only" checked={giftWrap} onChange={(e) => setGiftWrap(e.target.checked)} />
                     <span className="mt-0.5">
                       <Dot on={giftWrap} square />
@@ -723,7 +725,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                         {giftMeta?.title || "Gift wrap"}
                       </span>
                       {giftMeta?.description && (
-                        <span className="mt-0.5 block text-[12.5px] text-[#6f6461]">{giftMeta.description}</span>
+                        <span className="mt-0.5 block text-[12.5px] text-[#707070]">{giftMeta.description}</span>
                       )}
                     </span>
                     <span className="shrink-0 text-right">
@@ -732,7 +734,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                           <span className="block text-[14px] font-semibold">
                             {giftCost.amount > 0 ? formatPrice(giftCost.amount) : "FREE"}
                           </span>
-                          <span className="block text-[12px] text-[#6f6461]">{giftCostDetail(giftCost)}</span>
+                          <span className="block text-[12px] text-[#707070]">{giftCostDetail(giftCost)}</span>
                         </>
                       ) : giftOption ? (
                         <span className="block text-[12.5px] font-semibold">{giftOptionPrice(giftOption)}</span>
@@ -742,7 +744,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   {giftWrap && (
                     <div className={cn(groupPanel, "space-y-4")}>
                       {giftOptions.length > 1 ? (
-                        <div className="overflow-hidden rounded-md border border-[#d6d1ca] bg-white" role="radiogroup" aria-label="Wrap style">
+                        <div className="overflow-hidden rounded-md border border-[#d9d9d9] bg-white" role="radiogroup" aria-label="Wrap style">
                           {giftOptions.map((o, i) => {
                             const on = giftOption?.id === o.id;
                             return (
@@ -750,8 +752,8 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                                 key={o.id}
                                 className={cn(
                                   "flex cursor-pointer items-start gap-3 px-3.5 py-3 text-[13.5px]",
-                                  i > 0 && "border-t border-[#e7e2dc]",
-                                  on && "bg-[#f7f6f4]"
+                                  i > 0 && "border-t border-[#dedede]",
+                                  on && "bg-[#f5f5f5]"
                                 )}
                               >
                                 <input
@@ -766,7 +768,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span className="font-medium">{o.title}</span>
-                                  {o.description && <span className="block text-[12.5px] text-[#6f6461]">{o.description}</span>}
+                                  {o.description && <span className="block text-[12.5px] text-[#707070]">{o.description}</span>}
                                 </span>
                                 <span className="shrink-0 text-[12.5px] font-semibold">{giftOptionPrice(o)}</span>
                               </label>
@@ -781,7 +783,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                         )
                       )}
 
-                      <div className="grid grid-cols-2 gap-1 rounded-md bg-[#ebe8e3] p-1" role="radiogroup" aria-label="What to wrap">
+                      <div className="grid grid-cols-2 gap-1 rounded-md bg-[#ededed] p-1" role="radiogroup" aria-label="What to wrap">
                         {(
                           [
                             ["all", "Wrap every item"],
@@ -796,7 +798,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                             onClick={() => setWrapMode(mode)}
                             className={cn(
                               "h-9 rounded-[5px] text-[13px] font-medium transition",
-                              wrapMode === mode ? "bg-white shadow-sm" : "text-[#5f5552] hover:text-charcoal"
+                              wrapMode === mode ? "bg-white shadow-sm" : "text-[#545454] hover:text-charcoal"
                             )}
                           >
                             {label}
@@ -805,7 +807,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                       </div>
 
                       {pickActive && (
-                        <ul className="divide-y divide-[#e7e2dc] overflow-hidden rounded-md border border-[#d6d1ca] bg-white">
+                        <ul className="divide-y divide-[#dedede] overflow-hidden rounded-md border border-[#d9d9d9] bg-white">
                           {orderLines.map((item, i) => {
                             const allowed = quote?.items[i]?.giftWrapAllowed !== false;
                             const pick = item.giftWrap ? pickOf(item) : null;
@@ -823,7 +825,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                                   <Thumb item={item} size="sm" />
                                   <span className="min-w-0 flex-1">
                                     <span className="block truncate font-medium">{item.title}</span>
-                                    <span className="block text-[12px] text-[#6f6461]">
+                                    <span className="block text-[12px] text-[#707070]">
                                       Size {sizeLabel(item.size)} · Qty {item.quantity}
                                       {!allowed ? " · can't be gift wrapped" : ""}
                                     </span>
@@ -832,10 +834,10 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                                 {pick && (
                                   <div className="mt-2.5 grid gap-2 pl-[30px] sm:grid-cols-2">
                                     {item.quantity > 1 && (
-                                      <label className="text-[12px] text-[#6f6461]">
+                                      <label className="text-[12px] text-[#707070]">
                                         Pieces to wrap
                                         <select
-                                          className="mt-1 h-10 w-full rounded-md border border-[#d6d1ca] bg-white px-2 text-[13px] text-charcoal"
+                                          className="mt-1 h-10 w-full rounded-md border border-[#d9d9d9] bg-white px-2 text-[13px] text-charcoal"
                                           value={pick.qty}
                                           onChange={(e) =>
                                             setPick(item, { qty: Number(e.target.value) })
@@ -850,10 +852,10 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                                       </label>
                                     )}
                                     {giftOptions.length > 1 && (
-                                      <label className="text-[12px] text-[#6f6461]">
+                                      <label className="text-[12px] text-[#707070]">
                                         Wrap
                                         <select
-                                          className="mt-1 h-10 w-full rounded-md border border-[#d6d1ca] bg-white px-2 text-[13px] text-charcoal"
+                                          className="mt-1 h-10 w-full rounded-md border border-[#d9d9d9] bg-white px-2 text-[13px] text-charcoal"
                                           value={pick.optionId || giftOption?.id || ""}
                                           onChange={(e) =>
                                             setPick(item, { optionId: e.target.value })
@@ -869,7 +871,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                                     )}
                                     {giftMeta?.allowMessage && (
                                       <input
-                                        className="h-10 rounded-md border border-[#d6d1ca] bg-white px-3 text-[13px] sm:col-span-2"
+                                        className="h-10 rounded-md border border-[#d9d9d9] bg-white px-3 text-[13px] sm:col-span-2"
                                         maxLength={250}
                                         placeholder="Note for this gift (optional)"
                                         aria-label={`Gift note for ${item.title}`}
@@ -921,11 +923,11 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                           placeholder="Gift note (optional)"
                           aria-label="Gift note"
                           onChange={(e) => setGiftMessage(e.target.value)}
-                          className="w-full resize-none rounded-md border border-[#d6d1ca] bg-white px-3 py-2.5 text-[13.5px] outline-none focus:border-charcoal"
+                          className="w-full resize-none rounded-md border border-[#d9d9d9] bg-white px-3 py-2.5 text-[13.5px] outline-none focus:border-charcoal"
                         />
                       )}
                       {!pickActive && !quote?.giftWrapDetail?.selection && (quote?.giftWrapDetail?.notWrappedPieces ?? 0) > 0 && (
-                        <p className="text-[12.5px] text-[#6f6461]">
+                        <p className="text-[12.5px] text-[#707070]">
                           {quote?.giftWrapDetail?.notWrappedPieces} piece(s) can&apos;t be gift wrapped and will be packed
                           normally.
                         </p>
@@ -941,7 +943,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
               <h2 id="co-payment" className={sectionTitle}>
                 Payment
               </h2>
-              <p className="mb-3 mt-0.5 text-[13.5px] text-[#6f6461]">All transactions are secure and encrypted.</p>
+              <p className="mb-3 mt-0.5 text-[13.5px] text-[#707070]">All transactions are secure and encrypted.</p>
               <div className={group} role="radiogroup" aria-label="Payment method">
                 <PayRow
                   on={payment === "prepaid"}
@@ -951,12 +953,12 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   right={<PaymentIcons className="gap-1 [&>li]:h-6 [&>li]:w-9 [&>li]:rounded-[4px] [&>li]:shadow-none" />}
                 >
                   <div className="flex flex-col items-center gap-2 py-2 text-center">
-                    <svg viewBox="0 0 52 36" className="h-9 w-[52px] text-[#8a7f7a]" aria-hidden>
+                    <svg viewBox="0 0 52 36" className="h-9 w-[52px] text-[#8a8a8a]" aria-hidden>
                       <rect x="1" y="1" width="40" height="28" rx="3" fill="none" stroke="currentColor" strokeWidth="1.6" />
                       <path d="M1 8h40" stroke="currentColor" strokeWidth="1.6" />
                       <path d="M34 22h16m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <p className="max-w-[340px] text-[13px] leading-relaxed text-[#5f5552]">
+                    <p className="max-w-[340px] text-[13px] leading-relaxed text-[#545454]">
                       After you click “Pay now”, a secure Razorpay window opens to complete your payment. Your order is
                       placed as soon as the payment goes through.
                     </p>
@@ -970,7 +972,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   disabled={cod !== null && !cod.codAvailable}
                   border
                 >
-                  <p className="py-1 text-center text-[13px] leading-relaxed text-[#5f5552]">
+                  <p className="py-1 text-center text-[13px] leading-relaxed text-[#545454]">
                     {cod && cod.advanceAmount > 0
                       ? `Pay ${formatPrice(cod.advanceAmount)} online now (${cod.advancePercent}% advance) and ${formatPrice(cod.payOnDelivery)} in cash when your order arrives.`
                       : "Pay in cash when your order arrives."}
@@ -983,7 +985,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                 </p>
               )}
               {cod && !cod.codAvailable && payment !== "cod" && cod.message && (
-                <p className="mt-2 text-[12.5px] text-[#6f6461]">Cash on delivery: {cod.message}</p>
+                <p className="mt-2 text-[12.5px] text-[#707070]">Cash on delivery: {cod.message}</p>
               )}
             </section>
 
@@ -1003,8 +1005,8 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                     key={label}
                     className={cn(
                       "flex cursor-pointer items-center gap-3 px-4 py-3.5 text-[14px]",
-                      i > 0 && "border-t border-[#e7e2dc]",
-                      billingSame === same ? "bg-[#f7f6f4]" : "hover:bg-[#fafaf9]"
+                      i > 0 && "border-t border-[#dedede]",
+                      billingSame === same ? "relative z-[1] bg-terracotta/[0.04] shadow-[inset_0_0_0_1.5px_var(--terracotta)]" : "hover:bg-[#fafafa]"
                     )}
                   >
                     <input
@@ -1029,26 +1031,33 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   </div>
                 )}
               </div>
-              {showGstin ? (
-                <div className="mt-3">
+            </section>
+
+            <section aria-labelledby="co-gst">
+              <label className="flex cursor-pointer items-center gap-3">
+                <input type="checkbox" className="sr-only" checked={gstInvoice} onChange={(e) => setGstInvoice(e.target.checked)} />
+                <Dot on={gstInvoice} square />
+                <span id="co-gst" className="text-[14px] font-semibold">
+                  Issue a GST invoice
+                </span>
+              </label>
+              <ul className="ml-[30px] mt-3 list-disc space-y-2 pl-4 text-[13px] leading-snug text-[#707070] marker:text-charcoal">
+                <li>Please ensure that your billing address matches your GST registered address.</li>
+                <li>Issuing a GST invoice will change your order delivery date to {gstDeliveryDate}.</li>
+                <li>GST invoice will be generated within 2 working days.</li>
+              </ul>
+              {gstInvoice && (
+                <div className="ml-[30px] mt-4">
                   <FloatInput
-                    label="GSTIN (optional, for a business invoice)"
+                    label="GSTIN"
                     value={gstin}
                     maxLength={15}
                     autoFocus
                     className="font-mono uppercase"
                     onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))}
-                    error={gstinError ?? undefined}
+                    error={gstinError && (attempted || gstinClean) ? gstinError : undefined}
                   />
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowGstin(true)}
-                  className="mt-3 text-[13px] underline underline-offset-4 hover:text-terracotta"
-                >
-                  + Add GSTIN for a business invoice
-                </button>
               )}
             </section>
 
@@ -1060,13 +1069,13 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   {orderLines[0] && <Thumb item={orderLines[0]} size="sm" />}
                   <span>
                     <span className="block text-[17px] font-semibold">Total</span>
-                    <span className="block text-[12.5px] text-[#6f6461]">
+                    <span className="block text-[12.5px] text-[#707070]">
                       {localTotals.itemCount} {localTotals.itemCount === 1 ? "item" : "items"}
                     </span>
                   </span>
                 </span>
                 <span className="text-right">
-                  <span className="mr-1.5 text-[11.5px] text-[#6f6461]">INR</span>
+                  <span className="mr-1.5 text-[11.5px] text-[#707070]">INR</span>
                   <span className="text-[20px] font-bold">{formatPrice(total)}</span>
                 </span>
               </div>
@@ -1101,12 +1110,12 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                 type="button"
                 onClick={submit}
                 disabled={placing || (quoting && Boolean(chosen))}
-                className="flex h-[56px] w-full items-center justify-center gap-2 rounded-md bg-terracotta px-6 text-[16px] font-semibold text-white transition hover:bg-terracotta-dark active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[5px] bg-terracotta px-6 text-[16px] font-semibold text-white transition hover:bg-terracotta-dark active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
               >
                 <Lock className="h-4 w-4" strokeWidth={2.2} aria-hidden />
                 {payLabel}
               </button>
-              <p className="text-center text-[12px] leading-relaxed text-[#6f6461]">
+              <p className="text-center text-[12px] leading-relaxed text-[#707070]">
                 By placing your order you agree to our{" "}
                 <Link href="/pages/terms-and-conditions" className="underline underline-offset-2 hover:text-terracotta">
                   Terms
@@ -1119,7 +1128,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
               </p>
             </div>
 
-            <nav aria-label="Store policies" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#e7e2dc] pt-5 text-[12.5px]">
+            <nav aria-label="Store policies" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#dedede] pt-5 text-[12.5px]">
               {[
                 ["Refund policy", "/pages/returns-exchanges"],
                 ["Shipping", "/pages/shipping-policy"],
@@ -1136,12 +1145,26 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
         </div>
 
         {/* Desktop: the order summary on a soft panel to the right */}
-        <aside className="hidden border-l border-[#e7e2dc] bg-[#f7f6f4] lg:block" aria-label="Order summary">
+        <aside className="hidden border-l border-[#dedede] bg-[#f5f5f5] lg:block" aria-label="Order summary">
           <div className="sticky top-0 max-w-[520px] py-11 pl-12 pr-8">{summary}</div>
         </aside>
       </div>
     </div>
   );
+}
+
+const STANDARD_DELIVERY_DAYS = 7;
+const GST_EXTRA_WORKING_DAYS = 2;
+
+function gstDeliveryDateLabel(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + STANDARD_DELIVERY_DAYS);
+  let added = 0;
+  while (added < GST_EXTRA_WORKING_DAYS) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() !== 0) added += 1;
+  }
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function BagLink({ className }: { className?: string }) {
@@ -1163,7 +1186,7 @@ function Notice({ children }: { children: React.ReactNode }) {
 function Thumb({ item, size = "md" }: { item: CartItem; size?: "sm" | "md" }) {
   const box = size === "sm" ? "h-11 w-11" : "h-16 w-16";
   return (
-    <span className={cn("relative block shrink-0 overflow-hidden rounded-lg border border-[#e3dfd9] bg-white", box)}>
+    <span className={cn("relative block shrink-0 overflow-hidden rounded-lg border border-[#dedede] bg-white", box)}>
       {item.image && (
         <StoreImage src={item.image.url} alt={item.image.alt || item.title} fill className="object-cover" sizes="64px" />
       )}
@@ -1191,23 +1214,23 @@ function PayRow({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={cn(border && "border-t border-[#e7e2dc]")}>
+    <div className={cn(border && "border-t border-[#dedede]")}>
       <label
         className={cn(
           "flex items-center gap-3 px-4 py-3.5 transition-colors",
           disabled ? "cursor-not-allowed opacity-55" : "cursor-pointer",
-          on ? "bg-[#f7f6f4] shadow-[inset_0_0_0_1px_var(--charcoal)]" : !disabled && "hover:bg-[#fafaf9]"
+          on ? "z-[1] bg-terracotta/[0.04] shadow-[inset_0_0_0_1.5px_var(--terracotta)]" : !disabled && "hover:bg-[#fafafa]"
         )}
       >
         <input type="radio" name="co-payment" className="sr-only" checked={on} disabled={disabled} onChange={onSelect} />
         <Dot on={on} />
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-medium leading-snug">{title}</span>
-          {subtitle && <span className="block text-[12.5px] text-[#6f6461]">{subtitle}</span>}
+          {subtitle && <span className="block text-[12.5px] text-[#707070]">{subtitle}</span>}
         </span>
         {right && <span className="hidden shrink-0 sm:block">{right}</span>}
       </label>
-      {on && !disabled && children && <div className="border-t border-[#e7e2dc] bg-[#f5f4f2] px-4 py-4">{children}</div>}
+      {on && !disabled && children && <div className="border-t border-[#dedede] bg-[#f5f5f5] px-4 py-4">{children}</div>}
     </div>
   );
 }
@@ -1219,7 +1242,7 @@ function MobileDiscount({ children }: { children: React.ReactNode }) {
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className="inline-flex h-10 items-center gap-2 rounded-md border border-[#d6d1ca] px-3.5 text-[13.5px] font-medium"
+      className="inline-flex h-10 items-center gap-2 rounded-md border border-[#d9d9d9] px-3.5 text-[13.5px] font-medium"
     >
       <Tag className="h-4 w-4" strokeWidth={1.8} aria-hidden /> Add discount
     </button>
@@ -1268,8 +1291,8 @@ function DiscountBox({
             type="submit"
             disabled={!value || busy}
             className={cn(
-              "h-[52px] shrink-0 rounded-md px-5 text-[14px] font-semibold transition",
-              value ? "bg-charcoal text-white hover:bg-black" : "border border-[#d6d1ca] bg-[#efede9] text-[#8a7f7a]"
+              "h-[48px] shrink-0 rounded-[5px] px-5 text-[14px] font-semibold transition",
+              value ? "bg-charcoal text-white hover:bg-black" : "border border-[#d9d9d9] bg-[#ededed] text-[#8a8a8a]"
             )}
           >
             Apply
@@ -1286,7 +1309,7 @@ function DiscountBox({
           {codeCoupons.map((c) => (
             <li
               key={c.code}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#ebe8e3] py-1.5 pl-2.5 pr-1.5 text-[12.5px] font-semibold"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#ededed] py-1.5 pl-2.5 pr-1.5 text-[12.5px] font-semibold"
             >
               <Tag className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
               {c.code}
@@ -1398,7 +1421,7 @@ function Summary({
               </span>
               <span className="min-w-0 flex-1 pt-0.5">
                 <span className="line-clamp-2 text-[13.5px] font-medium leading-snug">{item.title}</span>
-                <span className="mt-0.5 block text-[12.5px] text-[#7a706c]">
+                <span className="mt-0.5 block text-[12.5px] text-[#707070]">
                   Size {sizeLabel(item.size)}
                   {item.set ? ` · ${item.set.label}` : ""}
                 </span>
@@ -1418,7 +1441,7 @@ function Summary({
                     <span
                       className={cn(
                         "grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[3px] border",
-                        wrapped ? "border-terracotta bg-terracotta text-white" : "border-[#b9b1aa] bg-white group-hover:border-terracotta"
+                        wrapped ? "border-terracotta bg-terracotta text-white" : "border-[#c4c4c4] bg-white group-hover:border-terracotta"
                       )}
                     >
                       {wrapped && <Check className="h-2.5 w-2.5" strokeWidth={3.2} aria-hidden />}
@@ -1426,7 +1449,7 @@ function Summary({
                     <Gift className="h-3.5 w-3.5 shrink-0 text-terracotta" strokeWidth={1.8} aria-hidden />
                     <span>
                       <span className="font-semibold text-terracotta">{wrapped ? "Gift wrapped" : "Gift wrap"}</span>
-                      <span className="text-[#6f6461]"> · {giftLinePrice(gift, wrapped ? giftQtyOf(item) : item.quantity, wrapped)}</span>
+                      <span className="text-[#707070]"> · {giftLinePrice(gift, wrapped ? giftQtyOf(item) : item.quantity, wrapped)}</span>
                     </span>
                   </button>
                 )}
@@ -1439,7 +1462,7 @@ function Summary({
                   aria-label={`Remove ${item.title}, size ${sizeLabel(item.size)}`}
                   className={cn(
                     "inline-flex items-center gap-1 text-[12px] underline underline-offset-2 hover:text-terracotta",
-                    unavailable ? "font-semibold text-terracotta" : "text-[#6f6461]"
+                    unavailable ? "font-semibold text-terracotta" : "text-[#707070]"
                   )}
                 >
                   <Trash2 className="h-3 w-3" strokeWidth={1.8} aria-hidden /> Remove
@@ -1450,9 +1473,9 @@ function Summary({
         })}
       </ul>
 
-      <div className="mt-6 hidden border-t border-[#e7e2dc] pt-6 lg:block">{discount}</div>
+      <div className="mt-6 hidden lg:block">{discount}</div>
 
-      <dl className="mt-6 space-y-3 border-t border-[#e7e2dc] pt-6 text-[13.5px]">
+      <dl className="mt-6 space-y-2.5 text-[14px]">
         <div className="flex justify-between gap-4">
           <dt>
             Subtotal · {count} {count === 1 ? "item" : "items"}
@@ -1461,7 +1484,7 @@ function Summary({
         </div>
         <div className="flex justify-between gap-4">
           <dt>Shipping</dt>
-          <dd className={cn(!quote && "text-[13px] text-[#6f6461]")}>
+          <dd className={cn(!quote && "text-[13px] text-[#707070]")}>
             {quote
               ? quote.shippingAmount === 0
                 ? "FREE"
@@ -1474,7 +1497,7 @@ function Summary({
         {giftCost && (
           <div className="flex justify-between gap-4">
             <dt>
-              Gift wrap <span className="text-[12.5px] text-[#6f6461]">({giftCostDetail(giftCost)})</span>
+              Gift wrap <span className="text-[12.5px] text-[#707070]">({giftCostDetail(giftCost)})</span>
             </dt>
             <dd>{giftCost.amount > 0 ? formatPrice(giftCost.amount) : "FREE"}</dd>
           </div>
@@ -1483,23 +1506,23 @@ function Summary({
           <div key={d.label} className="flex justify-between gap-4">
             <dt className="flex items-center gap-1.5">
               Discount
-              <span className="inline-flex items-center gap-1 text-[12.5px] text-[#6f6461]">
+              <span className="inline-flex items-center gap-1 text-[12.5px] text-[#707070]">
                 <Tag className="h-3 w-3" strokeWidth={2} aria-hidden /> {d.label}
               </span>
             </dt>
             <dd className="text-success">−{formatPrice(d.amount)}</dd>
           </div>
         ))}
-        <div className="!mt-5 flex items-baseline justify-between gap-4 border-t border-[#e7e2dc] pt-5">
-          <dt className="text-[18px] font-semibold">Total</dt>
+        <div className="!mt-4 flex items-baseline justify-between gap-4">
+          <dt className="text-[19px] font-semibold">Total</dt>
           <dd>
-            <span className="mr-1.5 text-[12px] text-[#6f6461]">INR</span>
+            <span className="mr-1.5 text-[12px] text-[#707070]">INR</span>
             <span className="text-[22px] font-bold tracking-[-0.01em]">{formatPrice(total)}</span>
           </dd>
         </div>
-        <p className="!mt-1 text-right text-[12px] text-[#7a706c]">Inclusive of all taxes</p>
+        <p className="!mt-1 text-right text-[12px] text-[#707070]">Inclusive of all taxes</p>
         {quote && payment === "cod" && cod?.codAvailable && cod.advanceAmount > 0 && (
-          <div className="mt-2 space-y-1.5 rounded-md border border-[#e3dfd9] bg-white p-3 text-[13px]">
+          <div className="mt-2 space-y-1.5 rounded-md border border-[#dedede] bg-white p-3 text-[13px]">
             <div className="flex justify-between">
               <dt>Advance, paid online now</dt>
               <dd className="font-semibold">{formatPrice(cod.advanceAmount)}</dd>
@@ -1511,8 +1534,8 @@ function Summary({
           </div>
         )}
       </dl>
-      {priceChanged && <p className="mt-3 text-[12.5px] text-[#6f6461]">Prices were updated to the latest from the store.</p>}
-      <ul className="mt-8 grid grid-cols-3 gap-2 border-t border-[#e7e2dc] pt-5 text-center text-[11.5px] leading-tight text-[#6f6461]">
+      {priceChanged && <p className="mt-3 text-[12.5px] text-[#707070]">Prices were updated to the latest from the store.</p>}
+      <ul className="mt-8 grid grid-cols-3 gap-2 border-t border-[#e5e5e5] pt-5 text-center text-[11.5px] leading-tight text-[#707070]">
         <li className="flex flex-col items-center gap-1.5">
           <Lock className="h-4 w-4" strokeWidth={1.6} aria-hidden /> Secure payment
         </li>
@@ -1544,7 +1567,7 @@ function BoxPlanner({
   const used = (line: number) => boxes.reduce((n, b) => n + (b.qty[line] ?? 0), 0);
   const setQty = (boxIndex: number, line: number, value: number) =>
     onChange(boxes.map((b, i) => (i === boxIndex ? { ...b, qty: { ...b.qty, [line]: value } } : b)));
-  const stepper = "grid h-7 w-7 place-items-center rounded border border-[#d6d1ca] bg-white disabled:opacity-40";
+  const stepper = "grid h-7 w-7 place-items-center rounded border border-[#d9d9d9] bg-white disabled:opacity-40";
 
   return (
     <div className="space-y-3">
@@ -1552,7 +1575,7 @@ function BoxPlanner({
         const pieces = Object.values(box.qty).reduce((n, q) => n + q, 0);
         const over = capacity !== null && pieces > capacity;
         return (
-          <div key={boxIndex} className="rounded-md border border-[#d6d1ca] bg-white p-3">
+          <div key={boxIndex} className="rounded-md border border-[#d9d9d9] bg-white p-3">
             <div className="mb-2 flex items-center justify-between">
               <p className="text-[12.5px] font-semibold">
                 Box {boxIndex + 1} · {pieces} pc{pieces === 1 ? "" : "s"}
@@ -1612,7 +1635,7 @@ function BoxPlanner({
                 onChange={(e) => onChange(boxes.map((b, i) => (i === boxIndex ? { ...b, message: e.target.value } : b)))}
                 placeholder="Note for this box (optional)"
                 aria-label={`Note for box ${boxIndex + 1}`}
-                className="mt-2 h-10 w-full rounded-md border border-[#d6d1ca] px-3 text-[13px]"
+                className="mt-2 h-10 w-full rounded-md border border-[#d9d9d9] px-3 text-[13px]"
               />
             )}
           </div>

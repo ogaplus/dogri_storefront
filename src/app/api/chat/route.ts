@@ -9,12 +9,14 @@ const MAX_BODY_BYTES = 16_000;
 /** 20 customer messages per 5 minutes per visitor. */
 const LIMIT = 20;
 const WINDOW_MS = 5 * 60 * 1000;
+const SITE_LIMIT = 300;
 
 /** Bot reply to the customer's latest message. See src/lib/chat/engine.ts. */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return errorJson(403, "forbidden", "This request isn't allowed.");
 
-  const limit = rateLimit(`chat:${clientIp(request)}`, LIMIT, WINDOW_MS);
+  const siteLimit = rateLimit("chat:site", SITE_LIMIT, WINDOW_MS);
+  const limit = siteLimit.ok ? rateLimit(`chat:${clientIp(request)}`, LIMIT, WINDOW_MS) : siteLimit;
   if (!limit.ok) {
     return errorJson(429, "rate_limited", "You're sending messages quickly. Please wait a moment and try again.", {
       "retry-after": String(limit.retryAfter),

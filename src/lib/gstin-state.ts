@@ -51,6 +51,21 @@ const PIN_STATES: Record<string, string[]> = {
   "80": BR, "81": BR, "82": BR, "83": BR, "84": BR, "85": BR,
 };
 
+const GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+export function isValidGstin(value: string): boolean {
+  const g = value.replace(/\s+/g, "").toUpperCase();
+  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) return false;
+  const code = g.slice(0, 2);
+  if (!GST_STATE[code] && code !== "97" && code !== "99") return false;
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const product = GSTIN_CHARS.indexOf(g[i]) * (i % 2 === 0 ? 1 : 2);
+    sum += Math.floor(product / 36) + (product % 36);
+  }
+  return GSTIN_CHARS[(36 - (sum % 36)) % 36] === g[14];
+}
+
 export function gstinState(gstin: string): string | null {
   const g = gstin.replace(/\s+/g, "").toUpperCase();
   return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g) ? (GST_STATE[g.slice(0, 2)] ?? null) : null;

@@ -18,8 +18,10 @@ function prune(now: number) {
   for (const [key, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(key);
   }
-  // Still too many live keys (an attack): start over rather than grow without bound.
-  if (buckets.size > MAX_BUCKETS) buckets.clear();
+  for (const key of buckets.keys()) {
+    if (buckets.size <= MAX_BUCKETS / 2) break;
+    buckets.delete(key);
+  }
 }
 
 export interface LimitResult {
