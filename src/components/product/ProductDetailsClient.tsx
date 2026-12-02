@@ -195,7 +195,26 @@ export function ProductDetailsClient({
   const info = categoryInfo(product.attributes.category);
   const slots = sizeSlots(shownOptions, preview);
   // Piece groups ("With / Without Dupatta").
-  const pieces = preview && info ? info.pieces : [];
+  const pieces = info ? info.pieces : [];
+  const codeFor = (c: SetChoice): string => {
+    const left = pieces.filter(({ piece }) => c[piece] === false);
+    if (left.length === 0) return "";
+    const keep = new Set<string>(["top", ...pieces.filter(({ piece }) => c[piece] !== false).map(({ piece }) => piece)]);
+    const match = sizeNames?.sets.find((x) => x.pieces.length === keep.size && x.pieces.every((pc) => keep.has(pc)));
+    return match?.code ?? left.map(({ piece }) => `no-${piece}`).join("-");
+  };
+  const setFrom = (code: string) =>
+    options
+      .filter((o) => splitSize(o.code).set === code)
+      .reduce<number | null>((min, o) => (min === null || o.price < min ? o.price : min), null);
+  const pickSet = (code: string) => {
+    setSetCode(code);
+    if (size) {
+      const base = splitSize(size).size;
+      const key = code ? `${base}/${code}` : base;
+      setSize(options.some((o) => o.code === key && o.availability === "In Stock") ? key : null);
+    }
+  };
   const activeChoice: SetChoice = preview ? choice : {};
   // Only the complete suit can go in the bag: the server prices every line from handle + size.
   const orderable = isCompleteSet(info, activeChoice);
@@ -206,7 +225,7 @@ export function ProductDetailsClient({
   const inStock = options.some((o) => o.availability === "In Stock");
   const prices = useMemo(() => [...new Set(options.map((o) => o.price))], [options]);
   // Complete-suit price: the API's price of the chosen size, or the lowest one before a size is chosen.
-  const completePrice = selected?.price ?? product.priceFrom;
+  const completePrice = selected?.price ?? (setCode ? setFrom(setCode) ?? product.priceFrom : product.priceFrom);
   const price = orderable ? completePrice : setPrice(completePrice, info, activeChoice);
   const compareAt = orderable ? (selected ? selected.compareAtPrice : product.compareAtPriceFrom) : null;
   // Outside India the complete suit shows its outside-India price (no "was" price).
@@ -566,7 +585,7 @@ export function ProductDetailsClient({
         />
       </div>
 
-      {realSets.length > 0 && (
+      {realSets.length > 0 && pieces.length === 0 && (
         <div className="mb-6">
           <p id={`${uid}-set`} className={cn(optionLabel, "mb-3")}>
             Set
@@ -583,14 +602,7 @@ export function ProductDetailsClient({
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => {
-                    setSetCode(code);
-                    if (size) {
-                      const base = splitSize(size).size;
-                      const key = code ? `${base}/${code}` : base;
-                      setSize(options.some((o) => o.code === key && o.availability === "In Stock") ? key : null);
-                    }
-                  }}
+                  onClick={() => pickSet(code)}
                   className={cn(
                     optionBox,
                     "flex min-h-11 min-w-[8.5rem] flex-col items-center justify-center px-4 py-1.5",
@@ -608,8 +620,21 @@ export function ProductDetailsClient({
 
       {/* One group per optional piece. Default is every piece (the complete suit). */}
       {pieces.map(({ piece, name }) => {
-        const included = activeChoice[piece] !== false;
-        const choose = (value: boolean) => setChoice((current) => ({ ...current, [piece]: value }));
+        const included = choice[piece] !== false;
+        const choose = (value: boolean) => {
+          const next = { ...choice, [piece]: value };
+          if (!preview) {
+            const code = codeFor(next);
+            if (code && !realSets.includes(code)) return;
+            pickSet(code);
+          }
+          setChoice(next);
+        };
+        const withoutCode = preview ? "" : codeFor({ ...choice, [piece]: false });
+        const withCode = preview ? "" : codeFor({ ...choice, [piece]: true });
+        const withoutOk = preview || realSets.includes(withoutCode);
+        const withOk = preview || !withCode || realSets.includes(withCode);
+        const withoutFrom = preview ? null : setFrom(withoutCode);
         return (
           <div key={piece} className="mb-6">
             <p id={`${uid}-${piece}`} className={cn(optionLabel, "mb-3")}>
@@ -620,19 +645,34 @@ export function ProductDetailsClient({
                 type="button"
                 role="radio"
                 aria-checked={included}
+                disabled={!withOk}
                 onClick={() => choose(true)}
-                className={cn(optionBox, "flex min-h-11 min-w-[8.5rem] items-center justify-center px-4 py-1.5", included ? optionBoxOn : optionBoxIdle)}
+                className={cn(
+                  optionBox,
+                  "flex min-h-11 min-w-[8.5rem] flex-col items-center justify-center px-4 py-1.5",
+                  !withOk ? optionBoxOff : included ? optionBoxOn : optionBoxIdle
+                )}
               >
-                With {name}
+                <span>With {name}</span>
               </button>
               <button
                 type="button"
                 role="radio"
                 aria-checked={!included}
+                disabled={!withoutOk}
                 onClick={() => choose(false)}
-                className={cn(optionBox, "flex min-h-11 min-w-[8.5rem] items-center justify-center px-4 py-1.5", !included ? optionBoxOn : optionBoxIdle)}
+                className={cn(
+                  optionBox,
+                  "flex min-h-11 min-w-[8.5rem] flex-col items-center justify-center px-4 py-1.5",
+                  !withoutOk ? optionBoxOff : !included ? optionBoxOn : optionBoxIdle
+                )}
               >
-                Without {name}
+                <span>Without {name}</span>
+                {!withoutOk ? (
+                  <span className={optionNote}>Not available</span>
+                ) : withoutFrom !== null ? (
+                  <span className={optionNote}>from {formatPrice(withoutFrom)}</span>
+                ) : null}
               </button>
             </div>
           </div>

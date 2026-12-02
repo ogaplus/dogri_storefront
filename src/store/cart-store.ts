@@ -194,6 +194,7 @@ export const useCartStore = create<CartState>()(
                 : option.price;
               const priceChanged = price !== item.price;
               const nowSoldOut = option.availability === "Sold Out" && item.availability !== "Sold Out";
+              const backOnSale = item.availability === "Sold Out" && option.availability !== "Sold Out";
               return {
                 ...item,
                 options: line.options.map((o) => ({
@@ -211,7 +212,9 @@ export const useCartStore = create<CartState>()(
                   ? `Size ${item.size} just sold out.`
                   : priceChanged
                     ? `Price ${price < item.price ? "dropped" : "changed"} from ₹${item.price.toLocaleString("en-IN")} to ₹${price.toLocaleString("en-IN")}.`
-                    : item.notice ?? null,
+                    : backOnSale
+                      ? null
+                      : item.notice ?? null,
               };
             }),
           };

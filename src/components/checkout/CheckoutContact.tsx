@@ -109,15 +109,15 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
       </div>
 
       {status === "loading" ? (
-        <div className="h-[52px] animate-pulse rounded-md bg-[#efede9]" aria-label="Checking your account" />
+        <div className="h-[48px] animate-pulse rounded-[5px] bg-[#ededed]" aria-label="Checking your account" />
       ) : signedIn ? (
-        <div className="flex items-center gap-3 rounded-md border border-[#e3dfd9] bg-white px-3.5 py-3">
+        <div className="flex items-center gap-3 rounded-md border border-[#dedede] bg-white px-3.5 py-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-terracotta text-[14px] font-semibold uppercase text-white" aria-hidden>
             {(customer?.name || customer?.email || "?").trim().charAt(0)}
           </span>
           <span className="min-w-0 flex-1">
             {customer?.name && <span className="block truncate text-[14px] font-medium leading-tight">{customer.name}</span>}
-            <span className={cn("block truncate leading-tight", customer?.name ? "mt-0.5 text-[12.5px] text-[#6f6461]" : "text-[14px]")}>
+            <span className={cn("block truncate leading-tight", customer?.name ? "mt-0.5 text-[12.5px] text-[#707070]" : "text-[14px]")}>
               {customer?.email}
             </span>
           </span>
@@ -154,12 +154,12 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
             <button
               type="submit"
               disabled={busy || !email.trim()}
-              className="h-[52px] shrink-0 rounded-md bg-charcoal px-4 text-[13.5px] font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-[#d6d1ca]"
+              className="h-[48px] shrink-0 rounded-[5px] bg-charcoal px-4 text-[13.5px] font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-[#d9d9d9]"
             >
               {busy ? "Sending…" : "Continue"}
             </button>
           </div>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-[#6f6461]">
+          <p className="mt-2 text-[12.5px] leading-relaxed text-[#707070]">
             We&apos;ll email you a 6-digit code to confirm it&apos;s you. Your order and address are saved to your
             account — no password needed.
           </p>
@@ -207,12 +207,12 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
             <button
               type="submit"
               disabled={busy || code.length !== 6}
-              className="h-[52px] shrink-0 rounded-md bg-charcoal px-4 text-[13.5px] font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-[#d6d1ca]"
+              className="h-[48px] shrink-0 rounded-[5px] bg-charcoal px-4 text-[13.5px] font-semibold text-white transition hover:bg-black disabled:cursor-not-allowed disabled:bg-[#d9d9d9]"
             >
               {busy ? "Checking…" : "Verify"}
             </button>
           </div>
-          <p className="mt-2 text-[12.5px] text-[#6f6461]">
+          <p className="mt-2 text-[12.5px] text-[#707070]">
             Didn&apos;t get it? Check spam, or{" "}
             {wait > 0 ? (
               <span>resend in {wait}s</span>

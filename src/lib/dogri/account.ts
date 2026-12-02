@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { dogriConfig } from "./client";
+import { forwardedIpHeaders } from "./client-ip";
 
 /** httpOnly cookie holding the customer's session token (from store-support's email code). */
 export const SESSION_COOKIE = "dogri_session";
@@ -43,7 +44,8 @@ async function callFunction(
   method: string,
   path: string,
   body: unknown,
-  sessionHeader: Record<string, string>
+  sessionHeader: Record<string, string>,
+  ip?: string
 ): Promise<UpstreamResult> {
   const { key } = dogriConfig();
   try {
@@ -54,6 +56,7 @@ async function callFunction(
         apikey: key,
         "content-type": "application/json",
         ...sessionHeader,
+        ...forwardedIpHeaders(ip),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
@@ -75,19 +78,29 @@ async function callFunction(
 }
 
 /** Email-code sign-in (store-support). */
-export function supportCall(path: string, body: unknown, token?: string) {
-  return callFunction("store-support", "POST", path, body, token ? { "x-dogri-support-session": token } : {});
+export function supportCall(path: string, body: unknown, token?: string, ip?: string) {
+  return callFunction("store-support", "POST", path, body, token ? { "x-dogri-support-session": token } : {}, ip);
 }
 
 /** Signed-in account call (store-account) with the cookie's session token. */
-export async function accountCall(method: string, path: string, body?: unknown): Promise<UpstreamResult> {
+export async function accountCall(
+  method: string,
+  path: string,
+  body?: unknown,
+  ip?: string
+): Promise<UpstreamResult> {
   const token = await getSessionToken();
   if (!token) {
     return { status: 401, body: { error: { code: "session_invalid", message: "Sign in to continue." } } };
   }
-  const result = await callFunction("store-account", method, path, body, {
-    "x-dogri-customer-session": token,
-  });
+  const result = await callFunction(
+    "store-account",
+    method,
+    path,
+    body,
+    { "x-dogri-customer-session": token },
+    ip
+  );
   if (result.status === 401) await clearSessionCookie();
   return result;
 }

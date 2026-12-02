@@ -11,6 +11,31 @@ import { NextResponse, type NextRequest } from "next/server";
 const COOKIE = "dogri_preview_pass";
 const UNLOCK_PATH = "/__unlock";
 const MAX_AGE = 60 * 60 * 24 * 30;
+const UNLOCK_LIMIT = 10;
+const UNLOCK_WINDOW_MS = 15 * 60 * 1000;
+const failedUnlocks = new Map<string, { count: number; resetAt: number }>();
+
+function visitorIp(request: NextRequest): string {
+  return (
+    request.headers.get("x-real-ip")?.trim() ||
+    (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() ||
+    "unknown"
+  );
+}
+
+function unlockLocked(ip: string, now: number): boolean {
+  const entry = failedUnlocks.get(ip);
+  return Boolean(entry && entry.resetAt > now && entry.count >= UNLOCK_LIMIT);
+}
+
+function recordFailedUnlock(ip: string, now: number) {
+  if (failedUnlocks.size > 5000) {
+    for (const [key, entry] of failedUnlocks) if (entry.resetAt <= now) failedUnlocks.delete(key);
+  }
+  const entry = failedUnlocks.get(ip);
+  if (!entry || entry.resetAt <= now) failedUnlocks.set(ip, { count: 1, resetAt: now + UNLOCK_WINDOW_MS });
+  else entry.count += 1;
+}
 
 /** Look of the password page (Template 2: brand red on ivory). */
 const THEME = { bg: "#ffffff", ink: "#2e2422", accent: "#a0241e", muted: "#6f6461", line: "#e7e2dc", logo: "/brand/dogri-logo.png" };
@@ -30,7 +55,7 @@ function safeNext(value: FormDataEntryValue | string | null): string {
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-function gatePage(next: string, failed: boolean): NextResponse {
+function gatePage(next: string, state: "idle" | "failed" | "locked"): NextResponse {
   const t = THEME;
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DOGRI · Private preview</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:${t.bg};color:${t.ink};font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
@@ -41,11 +66,11 @@ button{height:46px;border:0;background:${t.accent};color:#fff;font-weight:700;le
 .by{margin:28px 0 0;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid ${t.line};border-radius:999px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:${t.muted}}
 .by b{color:${t.accent};letter-spacing:.12em}.by svg{width:13px;height:13px;color:${t.accent}}</style></head>
 <body><main><img src="${t.logo}" alt="DOGRI"><h1>This preview is private</h1><p>Enter the password you were given to view the website.</p>
-${failed ? '<p class="err" role="alert">That password isn’t right. Please try again.</p>' : ""}
+${state === "failed" ? '<p class="err" role="alert">That password isn’t right. Please try again.</p>' : state === "locked" ? '<p class="err" role="alert">Too many wrong tries. Please wait 15 minutes and try again.</p>' : ""}
 <form method="post" action="${UNLOCK_PATH}"><input type="hidden" name="next" value="${escapeHtml(next)}"><input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required autofocus><button type="submit">Enter</button></form>
 <p class="by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Protected by <b>Sohail</b></p></main></body></html>`;
   return new NextResponse(html, {
-    status: 401,
+    status: state === "locked" ? 429 : 401,
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" },
   });
 }
@@ -61,7 +86,11 @@ export async function proxy(request: NextRequest) {
     const form = await request.formData().catch(() => null);
     const given = form?.get("password");
     const next = safeNext(form?.get("next") ?? "/");
+    const ip = visitorIp(request);
+    const now = Date.now();
+    if (unlockLocked(ip, now)) return gatePage(next, "locked");
     if (typeof given === "string" && same(digest(given), expected)) {
+      failedUnlocks.delete(ip);
       const response = NextResponse.redirect(new URL(next, request.url), 303);
       response.cookies.set(COOKIE, expected.toString("hex"), {
         httpOnly: true,
@@ -72,7 +101,8 @@ export async function proxy(request: NextRequest) {
       });
       return response;
     }
-    return gatePage(next, true);
+    recordFailedUnlock(ip, now);
+    return gatePage(next, "failed");
   }
 
   const cookie = request.cookies.get(COOKIE)?.value ?? "";
@@ -86,7 +116,7 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: { code: "preview_locked", message: "This preview is private." } }, { status: 401 });
   }
-  return gatePage(safeNext(pathname + search), false);
+  return gatePage(safeNext(pathname + search), "idle");
 }
 
 export const config = {
