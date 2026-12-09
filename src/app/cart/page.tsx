@@ -43,7 +43,10 @@ export default function CartPage() {
   useEffect(() => {
     if (!hydrated) return;
     const controller = new AbortController();
-    fetchCards(`/api/products/recommended?exclude=${encodeURIComponent(handleKey)}`, controller.signal)
+    const q = encodeURIComponent(handleKey);
+    const general = `/api/products/recommended?exclude=${q}`;
+    fetchCards(handleKey ? `/api/products/recommended?related=${q}&exclude=${q}&limit=8` : general, controller.signal)
+      .then((cards) => (cards.length || !handleKey ? cards : fetchCards(general, controller.signal)))
       .then(setRecommended)
       .catch(() => {
         // Recommendations are optional.
@@ -68,9 +71,24 @@ export default function CartPage() {
     removeItem(id);
   };
 
+  const inBag = new Set(handles);
+  const youMayLike = recommended.filter((p) => !inBag.has(p.handle)).slice(0, 8);
+  const youMayLikeRow = youMayLike.length > 0 && (
+    <section aria-labelledby="you-may-like" className="mt-10 border-t border-border pt-8">
+      <h2 id="you-may-like" className="mb-6 font-serif text-[22px] tracking-[0.05em] md:text-[24px]">
+        You May Like
+      </h2>
+      <div className="grid grid-cols-2 gap-x-1 gap-y-7 md:grid-cols-3 md:gap-x-1.5 xl:grid-cols-4">
+        {youMayLike.map((p) => (
+          <ProductCard key={p.handle} product={p} />
+        ))}
+      </div>
+    </section>
+  );
+
   const recommendations = recommended.length > 0 && (
     <section className="mt-16 border-t border-border pt-12 md:mt-20">
-      <SectionHeading className="mb-8 md:mb-10">{items.length ? "You May Also Like" : "Recommended for You"}</SectionHeading>
+      <SectionHeading className="mb-8 md:mb-10">Recommended for You</SectionHeading>
       <div className="grid grid-cols-2 gap-x-1 gap-y-7 md:gap-x-1.5 lg:grid-cols-4">
         {recommended.map((p) => (
           <ProductCard key={p.handle} product={p} />
@@ -200,12 +218,11 @@ export default function CartPage() {
           <Link href="/collections/all" className={cn(textAction, "mt-6 inline-block")}>
             Continue shopping
           </Link>
+          {youMayLikeRow}
         </div>
 
         <OrderSummary totals={totals} items={items} checkoutDisabled={hasSoldOut} />
       </div>
-
-      {recommendations}
     </div>
   );
 }

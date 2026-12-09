@@ -23,6 +23,7 @@ import { cn, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
 import { useCartStore } from "@/store/cart-store";
 import { useInternationalStore } from "@/store/international-store";
+import { useCouponDraftStore } from "@/store/coupon-draft-store";
 import type { CartItem } from "@/types";
 import type { Address, AddressInput, CouponOffer, GiftWrapOption, OrderDetail, Quote } from "@/types/account";
 
@@ -134,7 +135,14 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
     code: string | null;
   }>({ key: "", quote: null, error: null, code: null });
   const [couponError, setCouponError] = useState<string | null>(null);
-  const [coupons, setCoupons] = useState<string[]>([]);
+  const [coupons, setCoupons] = useState<string[]>(() =>
+    useCouponDraftStore.getState().codes.slice(0, MAX_COUPONS)
+  );
+  const setBagCoupons = useCouponDraftStore((s) => s.setCodes);
+  const clearBagCoupons = useCouponDraftStore((s) => s.clear);
+  useEffect(() => {
+    setBagCoupons(coupons);
+  }, [coupons, setBagCoupons]);
   const [payment, setPayment] = useState<PaymentChoice>("prepaid");
 
   // Gift wrap lives on the bag lines (CartItem.giftWrap), so the bag, the summary here and the
@@ -400,10 +408,12 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
           return;
         }
         clearCart();
+        clearBagCoupons();
         router.push(`/account/orders/${result.order.number}?placed=1`);
         return;
       }
       clearCart();
+      clearBagCoupons();
       router.push(`/account/orders/${order.number}?placed=1`);
     } catch (e) {
       setPlaceError(e instanceof ApiError ? nameItems(e.message) : "Couldn't place your order. Please try again.");

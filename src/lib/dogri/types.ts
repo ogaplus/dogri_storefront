@@ -46,6 +46,7 @@ export interface PublicImage {
   /** Pixel size when known (Store media); null when unknown (product photos). */
   width: number | null;
   height: number | null;
+  tag?: string | null;
 }
 
 export interface PublicSeo {
