@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpDown, Minus, Plus, SlidersHorizontal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -67,6 +67,13 @@ export function CollectionListingClient({
   const [pending, startTransition] = useTransition();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const reduce = useReducedMotion();
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  const showResults = () => {
+    requestAnimationFrame(() => {
+      resultsRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+  };
   const { filters } = state;
   const activeCount = activeFilterCount(filters);
 
@@ -261,10 +268,16 @@ export function CollectionListingClient({
         tiles={categoryTiles}
         isActive={(tile) => isCategoryActive(tile.value)}
         hrefFor={(tile) => hrefOf(categoryTarget(tile))}
-        onSelect={(tile) => navigate(categoryTarget(tile))}
+        onSelect={(tile) => {
+          navigate(categoryTarget(tile));
+          showResults();
+        }}
       />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+      <div
+        ref={resultsRef}
+        className="mb-6 flex scroll-mt-28 flex-wrap items-center justify-between gap-3 border-b border-border pb-4 md:scroll-mt-36"
+      >
         <p className={eyebrow} aria-live="polite">
           {total} {total === 1 ? "product" : "products"}
           {pending && <span className="ml-2 normal-case tracking-normal">Updating…</span>}

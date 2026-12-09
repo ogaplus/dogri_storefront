@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { cn } from "@/lib/utils";
 import type { PublicImage } from "@/types";
+import { photosForSet, usePdpSetStore } from "@/store/pdp-set-store";
 
 const CONTROL = "grid h-9 w-9 place-items-center bg-ivory/90 text-charcoal transition-colors hover:bg-ivory";
 
@@ -23,7 +24,21 @@ const ZOOM = 2.2;
  * scrolling strip of thumbnails below it (mobile and tablet), swipe on touch, arrow keys and a
  * zoom view.
  */
-export function ProductGallery({ images, title }: { images: PublicImage[]; title: string }) {
+export function ProductGallery({
+  images,
+  title,
+  handle,
+}: {
+  images: PublicImage[];
+  title: string;
+  handle?: string;
+}) {
+  const active = usePdpSetStore((state) => (handle && state.handle === handle ? state.setCode : ""));
+  const shown = photosForSet(images, active);
+  return <GalleryView key={active || "complete"} images={shown} title={title} />;
+}
+
+function GalleryView({ images, title }: { images: PublicImage[]; title: string }) {
   const [index, setIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   // Hover zoom (mouse only): the point under the cursor, in % of the photo, or null when off.
@@ -57,12 +72,12 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
 
   return (
     <div
-      className={cn("grid grid-cols-1 gap-3", multiple && "lg:grid-cols-[76px_minmax(0,1fr)]")}
+      className={cn("grid grid-cols-1 gap-2", multiple && "lg:grid-cols-[76px_minmax(0,1fr)]")}
       role="region"
       aria-label={`${title} photos`}
     >
       {multiple && (
-        <div className="hidden max-h-[760px] flex-col gap-2.5 overflow-y-auto lg:flex">
+        <div className="hidden max-h-[760px] flex-col gap-1.5 overflow-y-auto lg:flex">
           {images.map((img, i) => (
             <button
               key={`${img.url}-${i}`}
@@ -184,7 +199,7 @@ export function ProductGallery({ images, title }: { images: PublicImage[]; title
         {multiple && (
           <div
             ref={stripRef}
-            className="scrollbar-hide mt-3 flex gap-2 overflow-x-auto overscroll-x-contain lg:hidden"
+            className="scrollbar-hide mt-2 flex gap-1.5 overflow-x-auto overscroll-x-contain lg:hidden"
             role="group"
             aria-label="Choose a photo"
           >

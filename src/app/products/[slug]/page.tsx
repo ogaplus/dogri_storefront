@@ -6,7 +6,6 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductDetailsClient } from "@/components/product/ProductDetailsClient";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
-import { ProductReviews } from "@/components/product/ProductReviews";
 import { productReviews, ratingSummary } from "@/lib/reviews";
 import { StickyColumn } from "@/components/product/StickyColumn";
 import {
@@ -150,19 +149,16 @@ export default async function ProductPage({ params }: PageProps) {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 xl:gap-20">
           {/* The shorter column sticks while the taller one scrolls. 6rem clears the one-row header. */}
           <StickyColumn offset={96} minTop={56}>
-            <ProductGallery images={product.images} title={product.title} />
+            <ProductGallery images={product.images} title={product.title} handle={product.handle} />
           </StickyColumn>
           <StickyColumn offset={96}>
             <ProductDetailsClient
               product={product}
               shippingPageHref={shippingPage ? `/pages/${shippingPage.handle}` : null}
-              rating={summary.count > 0 ? { average: summary.average, count: summary.count } : null}
             />
           </StickyColumn>
         </div>
       </div>
-
-      <ProductReviews reviews={reviews} productTitle={product.title} />
 
       {related.length > 0 && (
         <section className="border-t border-border py-12 md:py-16">

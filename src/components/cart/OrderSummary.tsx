@@ -9,6 +9,7 @@ import { cn, formatPrice as formatInr } from "@/lib/utils";
 import type { CartItem, CartTotals } from "@/types";
 import { useFormatPrice, useIsConverted } from "@/lib/use-price";
 import { FreeShippingBar } from "@/components/cart/FreeShippingBar";
+import { BagCoupon } from "@/components/cart/BagCoupon";
 
 interface OrderSummaryProps {
   totals: CartTotals;
@@ -51,6 +52,7 @@ export function OrderSummary({ totals, items = [], showCheckout = true, checkout
           <dd>{formatPrice(totals.subtotal + giftAmount)}</dd>
         </div>
       </dl>
+      <BagCoupon className="mt-5" />
       {converted && (
         <p className="mt-3 text-[11.5px] leading-snug text-muted">
           Shown in your chosen currency for reference. You&apos;ll be charged {formatInr(totals.subtotal)} (INR) at checkout.

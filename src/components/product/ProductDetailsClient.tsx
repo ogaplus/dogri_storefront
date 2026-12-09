@@ -1,6 +1,7 @@
 "use client";
 
 import { setName, sizeLabel, splitSize, useSizeOptions } from "@/lib/sizes";
+import { usePdpSetStore } from "@/store/pdp-set-store";
 import Link from "next/link";
 import { Check, ChevronDown, CircleAlert, Clock3, Heart, Ruler } from "lucide-react";
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -22,7 +23,6 @@ import { NotifyMe } from "@/components/product/NotifyMe";
 import { GiftWrapToggle } from "@/components/product/GiftWrapToggle";
 import { SizeGuideContent } from "@/components/product/SizeGuide";
 import { AskQuestion, DeliveryCheck, HelpCard, ShareRow } from "@/components/product/ProductExtras";
-import { Stars } from "@/components/product/ProductReviews";
 import { Modal } from "@/components/ui/Modal";
 import { BRAND } from "@/lib/constants";
 import { attributeKey, attributeLabel, categoryLabel } from "@/lib/dogri/listing";
@@ -110,13 +110,10 @@ const RETURNS_PAGE_HREF = "/pages/returns-exchanges";
 export function ProductDetailsClient({
   product,
   shippingPageHref,
-  rating,
 }: {
   product: ProductDetail;
   /** Link to the shipping policy page, when Storefront Studio has one. */
   shippingPageHref: string | null;
-  /** Review average and count (null when there are none), linked to the reviews section. */
-  rating: { average: number; count: number } | null;
 }) {
   const formatPrice = useFormatPrice();
   const listingPrice = useListingPrice();
@@ -149,10 +146,22 @@ export function ProductDetailsClient({
     () => [...new Set(options.map((o) => splitSize(o.code).set).filter(Boolean))],
     [options]
   );
-  const [setCode, setSetCode] = useState("");
+  // Sets with at least one size in stock; sold-out sets and sizes are not shown at all.
+  const stockedSets = useMemo(
+    () => ["", ...realSets].filter((code) => options.some((o) => splitSize(o.code).set === code && o.availability === "In Stock")),
+    [options, realSets]
+  );
+  const [pickedSet, setSetCode] = useState("");
+  // If the chosen set has nothing left in stock, use the first set that does.
+  const setCode =
+    stockedSets.length === 0 || stockedSets.includes(pickedSet) ? pickedSet : stockedSets[0];
+  const selectGallerySet = usePdpSetStore((state) => state.select);
+  useEffect(() => {
+    selectGallerySet(product.handle, setCode);
+  }, [product.handle, setCode, selectGallerySet]);
   const sizeNames = useSizeOptions();
   const shownOptions = useMemo(
-    () => options.filter((o) => splitSize(o.code).set === setCode),
+    () => options.filter((o) => splitSize(o.code).set === setCode && o.availability === "In Stock"),
     [options, setCode]
   );
   const preview = isSetPreview(previewParam) && realSets.length === 0;
@@ -434,19 +443,9 @@ export function ProductDetailsClient({
       {product.subtitle && (
         <p className="text-[10.5px] uppercase tracking-[0.3em] text-muted">{product.subtitle}</p>
       )}
-      <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-5">
-        <h1 className="text-[22px] font-normal leading-[1.3] tracking-[0.02em] text-charcoal md:text-[26px]">{product.title}</h1>
-        <ShareRow title={product.title} handle={product.handle} compact className="shrink-0 sm:mt-1" />
-      </div>
-
-      {rating && (
-        <a href="#reviews" className="group mt-2 inline-flex items-center gap-2 self-start text-[12.5px] text-charcoal/70">
-          <Stars value={rating.average} />
-          <span className="underline decoration-charcoal/25 underline-offset-4 group-hover:text-terracotta group-hover:decoration-terracotta">
-            {rating.average.toFixed(1)} · {rating.count} {rating.count === 1 ? "review" : "reviews"}
-          </span>
-        </a>
-      )}
+      {/* Full-width title; share icons sit on their own row underneath so long names never wrap early. */}
+      <h1 className="mt-2 text-[22px] font-normal leading-[1.3] tracking-[0.02em] text-charcoal md:text-[26px]">{product.title}</h1>
+      <ShareRow title={product.title} handle={product.handle} compact className="mt-3" />
 
       <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-[22px] font-bold tracking-[0.01em] text-charcoal md:text-[24px]">
@@ -533,7 +532,6 @@ export function ProductDetailsClient({
               );
             }
             const { option } = slot;
-            const unavailable = option.availability === "Sold Out";
             const on = selected?.code === option.code;
             return (
               <button
@@ -541,8 +539,7 @@ export function ProductDetailsClient({
                 type="button"
                 role="radio"
                 aria-checked={on}
-                disabled={unavailable}
-                aria-label={`${splitSize(option.code).size}${unavailable ? " (sold out)" : ""}`}
+                aria-label={splitSize(option.code).size}
                 onClick={() => {
                   setSize(option.code);
                   setSoonSize(null);
@@ -551,8 +548,8 @@ export function ProductDetailsClient({
                 className={cn(
                   optionBox,
                   "h-10 min-w-12 px-4",
-                  unavailable ? `${optionBoxOff} line-through` : on ? optionBoxOn : optionBoxIdle,
-                  sizeError && !unavailable && !on && "attention-ring border-terracotta"
+                  on ? optionBoxOn : optionBoxIdle,
+                  sizeError && !on && "attention-ring border-terracotta"
                 )}
               >
                 {splitSize(option.code).size}
@@ -585,13 +582,13 @@ export function ProductDetailsClient({
         />
       </div>
 
-      {realSets.length > 0 && pieces.length === 0 && (
+      {stockedSets.length > 1 && pieces.length === 0 && (
         <div className="mb-6">
           <p id={`${uid}-set`} className={cn(optionLabel, "mb-3")}>
             Set
           </p>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby={`${uid}-set`}>
-            {["", ...realSets].map((code) => {
+            {stockedSets.map((code) => {
               const on = setCode === code;
               const from = options
                 .filter((o) => splitSize(o.code).set === code)

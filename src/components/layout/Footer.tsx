@@ -97,7 +97,7 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
     <footer id="contact" className="mt-auto bg-ivory text-charcoal">
       {/* One block-printed sand frame holds both the promise cards and the main panel. */}
       <div className="print-frame print-booti">
-      {/* Service promises: cards pressed into the printed frame (inset neumorphism) */}
+      {/* Service promises: flat cards on the printed frame */}
       <div className="px-3 pb-2 pt-8 sm:px-6 md:px-10 md:pt-12">
       <ul className="relative mx-auto grid max-w-[1440px] grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-4">
         {PROMISES.map(({ icon: Icon, title, note, link }) => (

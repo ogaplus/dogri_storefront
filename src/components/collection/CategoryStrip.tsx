@@ -27,7 +27,8 @@ export function CategoryStrip({ tiles, isActive, hrefFor, onSelect }: Props) {
 
   return (
     <nav aria-label="Shop by category" className="mb-8 border-b border-border pb-8">
-      <ul className="scrollbar-hide -mx-4 flex snap-x gap-3 overflow-x-auto px-4 min-[480px]:-mx-5 min-[480px]:px-5 md:mx-0 md:gap-5 md:px-0">
+      <div className="scrollbar-hide -mx-4 snap-x overflow-x-auto px-4 min-[480px]:-mx-5 min-[480px]:px-5 md:mx-0 md:px-0">
+      <ul className="mx-auto flex w-max gap-3 md:gap-5">
         {tiles.map((tile, index) => {
           const active = isActive(tile);
           return (
@@ -77,6 +78,7 @@ export function CategoryStrip({ tiles, isActive, hrefFor, onSelect }: Props) {
           );
         })}
       </ul>
+      </div>
     </nav>
   );
 }

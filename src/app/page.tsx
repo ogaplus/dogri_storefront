@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { CategoryGrid, type CategoryTile } from "@/components/home/CategoryGrid";
 import { ColourShop } from "@/components/home/ColourShop";
+import { ProductRail } from "@/components/home/ProductRail";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
 import { IntroCurtain } from "@/components/home/IntroCurtain";
 import { bannerSlide, heroSlide } from "@/components/home/hero-slides";
-import { Reviews } from "@/components/home/Reviews";
 import { ScrollFx } from "@/components/motion/ScrollFx";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
@@ -15,11 +15,10 @@ import {
   getCollections,
   getHomepage,
 } from "@/lib/dogri/catalog";
+import type { CollectionCard, HeroSection } from "@/lib/dogri/types";
 import { COLOUR_FAMILIES, colourFamily } from "@/lib/dogri/colour";
 import { spreadLookalikes } from "@/lib/spread";
-import type { CollectionCard, HeroSection } from "@/lib/dogri/types";
 import { BRAND } from "@/lib/constants";
-import { homepageReviews } from "@/lib/reviews";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { OG_BASE, absoluteUrl, siteUrl } from "@/lib/site";
 import type { ProductCard } from "@/types";
@@ -83,15 +82,17 @@ const inStock = (p: ProductCard) => p.availability === "In Stock" && p.image !==
 
 /** Most products the colour section filters through (newest first). */
 const COLOUR_PRODUCTS = 120;
+/** Most products in the New Arrivals row (newest first). */
+const NEW_ARRIVALS = 12;
 
 /**
  * Homepage. Storefront Studio decides the content and the order of its own sections (hero, product
  * rows, campaign banner, craft story, photo grid, newsletter: add, hide or drag them in Studio).
  * The website adds three blocks of its own around them, all driven by the store's real data:
- *   hero slideshow → category tiles (collections) → Studio sections… → Shop by colour → Reviews
+ *   hero slideshow → category tiles (collections) → Studio sections… → New Arrivals → Shop by colour
  *   → the newsletter and anything Studio placed after it → recently viewed. (The service promises
  *   — returns, worldwide shipping, payment, COD — open the site footer on every page.)
- * Colour and Reviews sit just before Studio's newsletter (or after the last section when there is none).
+ * New Arrivals and Shop by colour sit just before Studio's newsletter (or after the last section when there is none).
  */
 export default async function HomePage() {
   const [homepage, heroBanners, stripBanners, collections, allProducts] = await Promise.all([
@@ -148,7 +149,15 @@ export default async function HomePage() {
     ({ id, name, hex }) => ({ id, name, hex })
   );
 
-  const { reviews, sample } = homepageReviews();
+  // New Arrivals: only in-stock products tagged "new" in the Store; with none tagged, the row hides.
+  const marked = allProducts.filter((p) => inStock(p) && p.badges.includes("new"));
+  // Skipped when Studio already has its own "New Arrivals" row, so it never shows twice.
+  const studioHasNewArrivals = body.some(
+    (s) =>
+      (s.type === "featured_collection" || s.type === "featured_products") &&
+      /new.?arrival/i.test(`${s.heading ?? ""} ${s.type === "featured_collection" ? s.collection.handle : ""}`)
+  );
+  const newArrivals = studioHasNewArrivals ? [] : marked.slice(0, NEW_ARRIVALS);
 
   return (
     <>
@@ -159,8 +168,8 @@ export default async function HomePage() {
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
       <CategoryGrid tiles={tiles} />
       <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />
+      <ProductRail title="New Arrivals" products={newArrivals} viewAll={{ label: "View all", href: "/collections/all" }} />
       <ColourShop products={colourProducts} families={colourFamilies} />
-      <Reviews reviews={reviews} sample={sample} />
       <SectionRenderer
         sections={afterColour}
         stripBanners={beforeColour.length === 0 ? stripBanners : []}

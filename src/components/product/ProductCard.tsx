@@ -7,6 +7,7 @@ import { motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { cn, discountPercent } from "@/lib/utils";
+import { splitSize } from "@/lib/sizes";
 import { flyToBag } from "@/lib/fly-to-bag";
 import { useCartStore } from "@/store/cart-store";
 import { useIsWishlisted, useWishlistStore } from "@/store/wishlist-store";
@@ -118,7 +119,12 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       </span>
     ) : null;
 
-  const chosen = options?.find((o) => o.code === picked && o.availability === "In Stock") ?? null;
+  // Quick shop lists only complete-suit sizes that are in stock: no struck-out or set-variant codes.
+  const sizeOptions = useMemo(
+    () => options?.filter((o) => o.availability === "In Stock" && !splitSize(o.code).set) ?? null,
+    [options]
+  );
+  const chosen = sizeOptions?.find((o) => o.code === picked) ?? null;
 
   const basePrice = chosen ? chosen.price : product.priceFrom;
   const comparePrice = chosen ? chosen.compareAtPrice : product.compareAtPriceFrom;
@@ -244,10 +250,10 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                   Couldn&apos;t load sizes — retry
                 </button>
               )}
-              {options?.length === 0 && (
+              {sizeOptions?.length === 0 && (
                 <p className="py-2 text-center text-[10px] uppercase tracking-[0.18em] text-muted">No sizes available</p>
               )}
-              {options && options.length > 0 && (
+              {sizeOptions && sizeOptions.length > 0 && (
                 <>
                   <p
                     className={cn(
@@ -265,8 +271,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                     role="radiogroup"
                     aria-label="Size"
                   >
-                    {options.map((option) => {
-                      const unavailable = option.availability === "Sold Out";
+                    {sizeOptions.map((option) => {
                       const on = chosen?.code === option.code;
                       return (
                         <button
@@ -274,21 +279,18 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                           type="button"
                           role="radio"
                           aria-checked={on}
-                          disabled={unavailable}
                           onClick={() => {
                             setPicked(option.code);
                             setNeedSize(false);
                           }}
-                          aria-label={`Size ${option.code}${unavailable ? " (sold out)" : ""}`}
+                          aria-label={`Size ${option.code}`}
                           className={cn(
                             "h-7 min-w-8 border px-2 text-[11px] transition-colors",
-                            unavailable
-                              ? "cursor-not-allowed border-border/70 text-charcoal/35 line-through"
-                              : on
-                                ? "border-terracotta bg-terracotta text-white"
-                                : needSize
-                                  ? "border-terracotta bg-white hover:bg-terracotta hover:text-white"
-                                  : "border-border bg-white hover:border-charcoal"
+                            on
+                              ? "border-terracotta bg-terracotta text-white"
+                              : needSize
+                                ? "border-terracotta bg-white hover:bg-terracotta hover:text-white"
+                                : "border-border bg-white hover:border-charcoal"
                           )}
                         >
                           {option.code}

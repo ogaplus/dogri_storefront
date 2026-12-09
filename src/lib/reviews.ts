@@ -73,7 +73,8 @@ export const PRODUCT_REVIEWS: ProductReview[] = [];
  * automatically, so the public site never shows them. Replace with real reviews before launch.
  */
 function samplesAllowed(): boolean {
-  return process.env.NODE_ENV !== "production" || Boolean(process.env.SITE_PASSWORD);
+  // Sample reviews are never shown: the client doesn't want made-up reviews on any site.
+  return false;
 }
 
 /** Showcase reviews for the private preview. They borrow the product's own photos for the photo layout. */
