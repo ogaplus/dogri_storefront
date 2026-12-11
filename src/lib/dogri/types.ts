@@ -49,6 +49,24 @@ export interface PublicImage {
   tag?: string | null;
 }
 
+/** One product gallery item from the Store: a photo or a video (MP4 / WebM reel). */
+export interface PublicMedia {
+  type: "image" | "video";
+  /** Absolute https URL; for a video, a direct file to use as a <video> src. */
+  url: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
+  /** "image/jpeg", "video/mp4", …; null for product photos. */
+  mimeType: string | null;
+  /** Set the photo shows ("complete", "top-only", "back", "closeup" …), when tagged. */
+  tag?: string | null;
+  /** Videos: still frame to show before playing. */
+  posterUrl?: string | null;
+  /** Videos: length in milliseconds. */
+  durationMs?: number | null;
+}
+
 export interface PublicSeo {
   /** Falls back to the entity title. */
   title: string;
@@ -160,10 +178,21 @@ export interface ProductDetail extends ProductCard {
   shipping: { mode: "rules" | "own" | "free"; charge: number; extraCharge: number };
   /** Full gallery in display order (image === images[0] when present). */
   images: PublicImage[];
+  /** The whole gallery in Studio order, photos and videos (item 1 is always a photo). */
+  media?: PublicMedia[];
   sizeChart: PublicImage | null;
   /** Published collections that contain this product. */
   collections: CollectionRef[];
+  colours?: ProductColourOption[];
   seo: PublicSeo;
+}
+
+export interface ProductColourOption {
+  handle: string;
+  title: string;
+  colour: string | null;
+  image: PublicImage | null;
+  current: boolean;
 }
 
 /* ------------------------------------------------------------------ collections */

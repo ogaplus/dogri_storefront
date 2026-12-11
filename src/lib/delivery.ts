@@ -44,3 +44,40 @@ export function estimateDelivery(pin: string, today = new Date()): DeliveryEstim
 export function formatDeliveryDate(date: Date): string {
   return new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" }).format(date);
 }
+
+export interface CourierDelivery {
+  enabled: boolean;
+  pincode: string;
+  checked?: boolean;
+  serviceable?: boolean;
+  cod?: boolean;
+  daysAir?: number | null;
+  daysSurface?: number | null;
+  estimatedDate?: string | null;
+  blockOrders?: boolean;
+  message?: string;
+}
+
+const courierCache = new Map<string, { at: number; value: Promise<CourierDelivery | null> }>();
+
+export function fetchCourierDelivery(pin: string): Promise<CourierDelivery | null> {
+  if (!PIN_PATTERN.test(pin)) return Promise.resolve(null);
+  const hit = courierCache.get(pin);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.value;
+  const value = fetch(`/api/delivery?pincode=${pin}`, { cache: "no-store" })
+    .then((r) => (r.ok ? (r.json() as Promise<CourierDelivery>) : null))
+    .then((d) => (d && d.enabled && d.checked !== false ? d : null))
+    .catch(() => null);
+  courierCache.set(pin, { at: Date.now(), value });
+  return value;
+}
+
+export function courierEstimate(info: CourierDelivery, fallback: DeliveryEstimate): DeliveryEstimate {
+  if (!info.serviceable || !info.estimatedDate) return fallback;
+  const from = new Date(`${info.estimatedDate}T00:00:00`);
+  if (Number.isNaN(from.getTime())) return fallback;
+  const to = new Date(from);
+  to.setDate(to.getDate() + 2);
+  const days = Math.max(1, Math.round((from.getTime() - Date.now()) / 86_400_000));
+  return { ...fallback, minDays: days, maxDays: days + 2, from, to };
+}

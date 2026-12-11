@@ -3,6 +3,7 @@
 import { setName, sizeLabel, splitSize, useSizeOptions } from "@/lib/sizes";
 import { usePdpSetStore } from "@/store/pdp-set-store";
 import Link from "next/link";
+import { StoreImage } from "@/components/ui/StoreImage";
 import { Check, ChevronDown, CircleAlert, Clock3, Heart, Ruler } from "lucide-react";
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -212,10 +213,11 @@ export function ProductDetailsClient({
     const match = sizeNames?.sets.find((x) => x.pieces.length === keep.size && x.pieces.every((pc) => keep.has(pc)));
     return match?.code ?? left.map(({ piece }) => `no-${piece}`).join("-");
   };
-  const setFrom = (code: string) =>
+  const cheapestIn = (code: string) =>
     options
       .filter((o) => splitSize(o.code).set === code)
-      .reduce<number | null>((min, o) => (min === null || o.price < min ? o.price : min), null);
+      .reduce<ProductOption | null>((min, o) => (min === null || o.price < min.price ? o : min), null);
+  const setFrom = (code: string) => cheapestIn(code)?.price ?? null;
   const pickSet = (code: string) => {
     setSetCode(code);
     if (size) {
@@ -225,6 +227,17 @@ export function ProductDetailsClient({
     }
   };
   const activeChoice: SetChoice = preview ? choice : {};
+  // Real sets: the With / Without buttons always mirror the set whose price is shown, so a set that
+  // is not in stock can never look picked while the full-set price stays on screen.
+  const keeps = (code: string, piece: string): boolean => {
+    if (!code) return true;
+    const kept = sizeNames?.sets.find((x) => x.code === code)?.pieces;
+    if (kept) return kept.includes(piece);
+    return code === "top-only" ? false : !code.split("-").includes(piece);
+  };
+  const shownChoice: SetChoice = preview
+    ? choice
+    : Object.fromEntries(pieces.map(({ piece }) => [piece, keeps(setCode, piece)]));
   // Only the complete suit can go in the bag: the server prices every line from handle + size.
   const orderable = isCompleteSet(info, activeChoice);
 
@@ -234,13 +247,24 @@ export function ProductDetailsClient({
   const inStock = options.some((o) => o.availability === "In Stock");
   const prices = useMemo(() => [...new Set(options.map((o) => o.price))], [options]);
   // Complete-suit price: the API's price of the chosen size, or the lowest one before a size is chosen.
-  const completePrice = selected?.price ?? (setCode ? setFrom(setCode) ?? product.priceFrom : product.priceFrom);
+  const setCheapest = cheapestIn(setCode);
+  const completePrice = selected?.price ?? setCheapest?.price ?? product.priceFrom;
   const price = orderable ? completePrice : setPrice(completePrice, info, activeChoice);
-  const compareAt = orderable ? (selected ? selected.compareAtPrice : product.compareAtPriceFrom) : null;
+  const compareAt = orderable
+    ? selected
+      ? selected.compareAtPrice
+      : setCode
+        ? null
+        : setCheapest
+          ? setCheapest.compareAtPrice
+          : product.compareAtPriceFrom
+    : null;
   // Outside India the complete suit shows its outside-India price (no "was" price).
   const shownPrice = orderable ? listingPrice(product.handle, price) : price;
   const discount = shownPrice === price ? discountPercent(price, compareAt) : 0;
-  const sizeCodes = options.map((o) => o.code);
+  // Size & Fit: in-stock sizes once each ("M, L, XL"), and the in-stock sets by name.
+  const sizeCodes = [...new Set(options.filter((o) => o.availability === "In Stock").map((o) => splitSize(o.code).size))];
+  const setNames = stockedSets.filter(Boolean).map((code) => setName(code, sizeNames));
   const notifyHref = soonSize
     ? whatsappChatHref(
         `Hi ${BRAND.name}, please let me know when ${product.title} is available in size ${soonSize}. /products/${product.handle}`
@@ -288,11 +312,16 @@ export function ProductDetailsClient({
     fabric && { label: "Fabric", value: attributeLabel(fabric) },
     colour && { label: "Colour", value: attributeLabel(colour) },
   ].filter(Boolean) as { label: string; value: string }[];
-  // Studio often repeats "Fabric: Cotton" / "Colour: Blue" as highlights: show those once, in the list.
+  // Highlights that only repeat the table above ("Fabric: Cotton", "Chanderi fabric", "Red") are
+  // left out, so each fact shows once.
   const listed = new Map(details.map((d) => [d.label.toLowerCase(), attributeKey(d.value)]));
+  const repeats = new Set(
+    details.flatMap((d) => [attributeKey(d.value), attributeKey(`${d.value} ${d.label}`)])
+  );
   const highlights = product.highlights.filter((h) => {
     const [, name, value] = /^\s*([^:]{1,30}):\s*(.+?)\s*$/.exec(h) ?? [];
-    return !(name && listed.get(name.trim().toLowerCase()) === attributeKey(value));
+    if (name && listed.get(name.trim().toLowerCase()) === attributeKey(value)) return false;
+    return !repeats.has(attributeKey(h));
   });
 
   const shippingText =
@@ -343,7 +372,8 @@ export function ProductDetailsClient({
       title: "Size & Fit",
       content: (
         <div className="space-y-3">
-          {sizeCodes.length > 0 && <p>Sizes offered: {sizeCodes.join(", ")}.</p>}
+          {sizeCodes.length > 0 && <p>Sizes available: {sizeCodes.join(", ")}.</p>}
+          {setNames.length > 0 && <p>Also available as: {setNames.join(", ")}.</p>}
           <p>Between sizes? Take the larger one.</p>
           <button type="button" onClick={() => setGuideOpen(true)} className={textAction}>
             View size guide
@@ -418,6 +448,7 @@ export function ProductDetailsClient({
   ].filter(Boolean) as { id: string; title: string; content: React.ReactNode }[];
 
   const swatch = colour ? COLOUR_FAMILIES.find((f) => f.id === colourFamily(colour))?.hex : null;
+  const colourOptions = product.colours ?? [];
   const qtyButton = "grid h-full w-10 place-items-center text-lg leading-none transition-colors hover:text-terracotta disabled:opacity-30";
   const heartFill = isWishlisted && "fill-terracotta text-terracotta";
   const wishlistButton = (box: string, icon: string) => (
@@ -445,7 +476,7 @@ export function ProductDetailsClient({
       )}
       {/* Full-width title; share icons sit on their own row underneath so long names never wrap early. */}
       <h1 className="mt-2 text-[22px] font-normal leading-[1.3] tracking-[0.02em] text-charcoal md:text-[26px]">{product.title}</h1>
-      <ShareRow title={product.title} handle={product.handle} compact className="mt-3" />
+      <ShareRow title={product.title} handle={product.handle} compact className="mt-3 justify-end" />
 
       <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-[22px] font-bold tracking-[0.01em] text-charcoal md:text-[24px]">
@@ -471,11 +502,44 @@ export function ProductDetailsClient({
       <div className="my-6 h-px bg-gradient-to-r from-terracotta/45 via-gold/40 to-transparent" />
 
       {colour && (
-        <p className="mb-5 flex items-center gap-2.5 text-[12.5px]">
+        <p className="mb-3 flex items-center gap-2.5 text-[12.5px]">
           <span className="text-[11px] uppercase tracking-[0.2em] text-muted">Colour</span>
           {swatch && <span aria-hidden className="h-3.5 w-3.5 ring-1 ring-charcoal/20" style={{ background: swatch }} />}
           <span>{attributeLabel(colour)}</span>
         </p>
+      )}
+      {colourOptions.length > 1 && (
+        <ul aria-label="Other colours" className={cn("flex flex-wrap gap-2", colour ? "mb-6" : "mb-6 mt-1")}>
+          {colourOptions.map((c) => {
+            const name = c.colour ? attributeLabel(c.colour) : c.title;
+            const dot = c.colour ? COLOUR_FAMILIES.find((f) => f.id === colourFamily(c.colour as string))?.hex : null;
+            const inner = (
+              <>
+                <span className="img-skeleton relative block aspect-[4/5] w-14 overflow-hidden bg-sand">
+                  {c.image ? (
+                    <StoreImage src={c.image.url} alt={name} fill sizes="56px" className="object-cover" />
+                  ) : (
+                    <span aria-hidden className="absolute inset-2 rounded-full" style={{ background: dot ?? "#e8e2d8" }} />
+                  )}
+                </span>
+                <span className="mt-1 block max-w-14 truncate text-center text-[10.5px]">{name}</span>
+              </>
+            );
+            return (
+              <li key={c.handle}>
+                {c.current ? (
+                  <span aria-current="true" title={name} className="block ring-1 ring-charcoal ring-offset-2 ring-offset-ivory">
+                    {inner}
+                  </span>
+                ) : (
+                  <Link href={`/products/${c.handle}`} title={name} className="block opacity-90 ring-1 ring-transparent ring-offset-2 ring-offset-ivory transition hover:opacity-100 hover:ring-charcoal/40">
+                    {inner}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       <div
@@ -617,20 +681,20 @@ export function ProductDetailsClient({
 
       {/* One group per optional piece. Default is every piece (the complete suit). */}
       {pieces.map(({ piece, name }) => {
-        const included = choice[piece] !== false;
+        const included = shownChoice[piece] !== false;
         const choose = (value: boolean) => {
-          const next = { ...choice, [piece]: value };
+          const next = { ...shownChoice, [piece]: value };
           if (!preview) {
             const code = codeFor(next);
-            if (code && !realSets.includes(code)) return;
+            if (!stockedSets.includes(code)) return;
             pickSet(code);
           }
           setChoice(next);
         };
-        const withoutCode = preview ? "" : codeFor({ ...choice, [piece]: false });
-        const withCode = preview ? "" : codeFor({ ...choice, [piece]: true });
-        const withoutOk = preview || realSets.includes(withoutCode);
-        const withOk = preview || !withCode || realSets.includes(withCode);
+        const withoutCode = preview ? "" : codeFor({ ...shownChoice, [piece]: false });
+        const withCode = preview ? "" : codeFor({ ...shownChoice, [piece]: true });
+        const withoutOk = preview || stockedSets.includes(withoutCode);
+        const withOk = preview || stockedSets.includes(withCode);
         const withoutFrom = preview ? null : setFrom(withoutCode);
         return (
           <div key={piece} className="mb-6">
@@ -789,8 +853,9 @@ export function ProductDetailsClient({
           <SizeGuideContent
             chart={product.sizeChart}
             title={product.title}
-            sizes={slots.map((slot) => slot.code)}
-            highlight={selected?.code}
+            sizes={[...new Set(options.map((o) => splitSize(o.code).size))]}
+            highlight={selected ? splitSize(selected.code).size : null}
+            unit={sizeNames?.chartUnit === "cm" ? "cm" : "in"}
           />
         </Modal>
       </BodyPortal>

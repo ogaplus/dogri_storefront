@@ -8,6 +8,7 @@ import { CheckCircle2 } from "lucide-react";
 import { AddressText } from "@/components/account/AddressForm";
 import { OrderActions, OrderCancelPanel } from "@/components/account/OrderActions";
 import { OrderProgress, StatusPill } from "@/components/account/OrderStatus";
+import { TrackingTimeline } from "@/components/account/TrackingTimeline";
 import { SignInForm } from "@/components/account/SignInForm";
 import { btnPrimary, eyebrow, textAction } from "@/components/commerce/ui";
 import { ApiError, api } from "@/lib/account-api";
@@ -187,6 +188,7 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
                     Track shipment →
                   </a>
                 )}
+                <TrackingTimeline shipments={order.shipments} />
               </>
             ) : (
               <p className="text-[13px] text-muted">

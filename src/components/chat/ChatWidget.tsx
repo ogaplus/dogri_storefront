@@ -120,13 +120,13 @@ export function ChatWidget() {
             onPointerEnter={() => void loadPanel()}
             onFocus={() => void loadPanel()}
             className={cn(
-              "flex items-center justify-center gap-2.5 rounded-full border border-gold/40 bg-terracotta text-ivory shadow-[0_12px_30px_-12px] shadow-wine/60 transition-colors duration-300 hover:bg-terracotta-dark sm:w-auto sm:px-4 md:h-12",
+              "flex items-center justify-center gap-2 rounded-full border border-gold/40 bg-terracotta text-ivory shadow-[0_10px_24px_-12px] shadow-wine/60 transition-colors duration-300 hover:bg-terracotta-dark sm:w-auto sm:px-3.5 md:h-10",
               // Product pages on phones: a smaller button, the page is busy enough.
-              onProduct ? "h-10 w-10" : "h-12 w-12"
+              onProduct ? "h-10 w-10" : "h-11 w-11"
             )}
           >
-            <MessageCircle className={cn(onProduct ? "h-4 w-4 md:h-5 md:w-5" : "h-5 w-5")} aria-hidden />
-            <span className="label-caps hidden text-[11px] sm:inline" aria-hidden>
+            <MessageCircle className="h-4 w-4" aria-hidden />
+            <span className="label-caps hidden text-[10px] sm:inline" aria-hidden>
               Need help?
             </span>
           </button>

@@ -9,7 +9,7 @@ export const SESSION_COOKIE = "dogri_session";
 const TOKEN_PATTERN = /^sst_[0-9a-f]{64}$/;
 
 /** Edge Function base, e.g. https://<ref>.supabase.co/functions/v1/store-account/v1 */
-function functionUrl(name: "store-support" | "store-account"): string {
+function functionUrl(name: "store-support" | "store-account" | "store-courier"): string {
   const { base } = dogriConfig();
   return base.replace(/\/store-api\/v1$/, `/${name}/v1`);
 }
@@ -40,7 +40,7 @@ export interface UpstreamResult {
 }
 
 async function callFunction(
-  name: "store-support" | "store-account",
+  name: "store-support" | "store-account" | "store-courier",
   method: string,
   path: string,
   body: unknown,
@@ -80,6 +80,10 @@ async function callFunction(
 /** Email-code sign-in (store-support). */
 export function supportCall(path: string, body: unknown, token?: string, ip?: string) {
   return callFunction("store-support", "POST", path, body, token ? { "x-dogri-support-session": token } : {}, ip);
+}
+
+export function courierPincode(pin: string, ip?: string) {
+  return callFunction("store-courier", "GET", `/pincode?pin=${encodeURIComponent(pin)}`, undefined, {}, ip);
 }
 
 /** Signed-in account call (store-account) with the cookie's session token. */

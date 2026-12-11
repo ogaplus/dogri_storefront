@@ -10,6 +10,8 @@ import { useEffect, useState } from "react";
 export interface SizeOptionsData {
   sizes: { code: string; label: string }[];
   sets: { code: string; label: string; pieces: string[] }[];
+  /** Size chart unit picked in Settings → Sizes & sets ("in" when not set). */
+  chartUnit?: "in" | "cm";
 }
 
 export function splitSize(code: string): { size: string; set: string } {

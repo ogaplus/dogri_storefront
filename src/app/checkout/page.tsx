@@ -14,6 +14,7 @@ import { StoreImage } from "@/components/ui/StoreImage";
 import { ApiError, api } from "@/lib/account-api";
 import { BRAND } from "@/lib/constants";
 import { firstInvalidField, revealFieldError } from "@/lib/field-error";
+import { fetchCourierDelivery, type CourierDelivery } from "@/lib/delivery";
 import { giftLinePrice, giftOptionPrice, giftWrapEstimate, useGiftWrap } from "@/lib/gift-wrap";
 import { payForOrder } from "@/lib/razorpay";
 import { offerHint, offerLine } from "@/lib/coupon-offers";
@@ -25,7 +26,7 @@ import { useCartStore } from "@/store/cart-store";
 import { useInternationalStore } from "@/store/international-store";
 import { useCouponDraftStore } from "@/store/coupon-draft-store";
 import type { CartItem } from "@/types";
-import type { Address, AddressInput, CouponOffer, GiftWrapOption, OrderDetail, Quote } from "@/types/account";
+import type { Address, AddressInput, CodCheck, CouponOffer, GiftWrapOption, OrderDetail, Quote } from "@/types/account";
 
 interface ChosenAddress {
   address: AddressInput;
@@ -340,7 +341,35 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
   const quoteError = fresh ? quoted.error : null;
   const quoteErrorCode = fresh ? quoted.code : null;
   const quoting = Boolean(quoteKey) && !fresh;
-  const cod = quote?.cod ?? lastQuote?.cod ?? null;
+  const deliveryPin =
+    chosen && (!chosen.address.country || chosen.address.country === "IN") ? chosen.address.pincode.trim() : "";
+  const [courierCheck, setCourierCheck] = useState<CourierDelivery | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!/^[1-9]\d{5}$/.test(deliveryPin)) return;
+    void fetchCourierDelivery(deliveryPin).then((info) => {
+      if (live) setCourierCheck(info);
+    });
+    return () => {
+      live = false;
+    };
+  }, [deliveryPin]);
+  const courier = courierCheck && courierCheck.pincode === deliveryPin ? courierCheck : null;
+  const courierNoCod = Boolean(courier && (!courier.serviceable || !courier.cod));
+  const courierBlocked = Boolean(courier && courier.serviceable === false && courier.blockOrders);
+  const codQuoted = quote?.cod ?? lastQuote?.cod ?? null;
+  const cod: CodCheck | null =
+    courierNoCod && (!codQuoted || codQuoted.codAvailable)
+      ? {
+          reason: "pincode",
+          advanceAmount: 0,
+          payOnDelivery: 0,
+          advancePercent: 0,
+          ...codQuoted,
+          codAvailable: false,
+          message: `Cash on delivery isn't available for PIN code ${deliveryPin}. Please pay online.`,
+        }
+      : codQuoted;
   const codBlocked = payment === "cod" && cod !== null && !cod.codAvailable;
 
   const gstinClean = gstin.trim().toUpperCase();
@@ -433,7 +462,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
       requestAnimationFrame(() => revealFieldError(firstInvalidField(formRef.current)));
       return;
     }
-    if (!quote || quoting || hasSoldOut || demoLines.length > 0 || codBlocked) return;
+    if (!quote || quoting || hasSoldOut || demoLines.length > 0 || codBlocked || courierBlocked) return;
     void placeOrder();
   };
 
@@ -980,7 +1009,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   on={payment === "cod"}
                   onSelect={() => setPayment("cod")}
                   title={cod && cod.codAvailable && cod.advanceAmount > 0 ? `Advance ${cod.advancePercent}%, balance cash on delivery` : "Cash on delivery"}
-                  subtitle={cod && !cod.codAvailable ? "Not available for this order" : undefined}
+                  subtitle={courierNoCod ? `Not available for PIN code ${deliveryPin}` : cod && !cod.codAvailable ? "Not available for this order" : undefined}
                   disabled={cod !== null && !cod.codAvailable}
                   border
                 >
@@ -996,7 +1025,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                   {cod.message}
                 </p>
               )}
-              {cod && !cod.codAvailable && payment !== "cod" && cod.message && (
+              {cod && !cod.codAvailable && payment !== "cod" && cod.message && !courierNoCod && (
                 <p className="mt-2 text-[12.5px] text-[#707070]">Cash on delivery: {cod.message}</p>
               )}
             </section>
@@ -1117,6 +1146,14 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                 </Notice>
               )}
               {attempted && signedIn && !chosen && <FieldError>Fill in the delivery address above.</FieldError>}
+              {courierBlocked && (
+                <FieldError>{`Sorry, we can't deliver to PIN code ${deliveryPin} yet. Please use another address.`}</FieldError>
+              )}
+              {courier && courier.serviceable === false && !courier.blockOrders && (
+                <p className="text-[12.5px] leading-relaxed text-[#707070]">
+                  Delivery to PIN code {deliveryPin} may take a few extra days.
+                </p>
+              )}
 
               <button
                 type="button"

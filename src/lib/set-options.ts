@@ -142,28 +142,54 @@ export function sizeSlots(options: ProductOption[], preview = SET_OPTIONS_PREVIE
 /* ------------------------------------------------------------------ size guide */
 
 /**
- * Standard size guide (garment measurements, inches), shown when Studio has no size-chart image
- * for the product. Industry-standard 2-inch grading. TO CONFIRM WITH DOGRI against their own
- * patterns before launch.
+ * DOGRI's measurement chart (garment measurements), shown when Studio has no size-chart image for
+ * the product. Both units come from DOGRI's own chart; Settings → Sizes & sets picks which one the
+ * website shows (chartUnit).
  */
+export type ChartUnit = "in" | "cm";
+
+interface ChartTable {
+  name: string;
+  columns: readonly string[];
+  /** Per size code: measurements in the column order, in inches and in centimetres. */
+  rows: { code: string; bust: number; in: number[]; cm: number[] }[];
+}
+
 export const SIZE_GUIDE = {
-  title: "Suit sets, kurtas & co-ords",
-  note: "All measurements are of the garment, in inches. Fit can vary slightly by style.",
-  columns: ["Size", "Bust", "Waist", "Hip"] as const,
-  rows: [
-    ["S", 38, 36, 43],
-    ["M", 40, 38, 45],
-    ["L", 42, 40, 47],
-    ["XL", 44, 42, 49],
-    ["2XL", 46, 44, 51],
-    ["3XL", 48, 46, 53],
-    ["4XL", 50, 48, 55],
-    ["5XL", 52, 50, 57],
-  ] as [PlannedSize, number, number, number][],
+  title: "Measurement chart",
+  note: {
+    in: "All measurements are of the garment, in inches. Fit can vary slightly by style.",
+    cm: "All measurements are of the garment, in centimetres. Fit can vary slightly by style.",
+  },
+  tables: [
+    {
+      name: "Kurta",
+      columns: ["Length", "Chest", "Waist", "Hip", "Shoulder"],
+      rows: [
+        { code: "M", bust: 38, in: [46, 38, 35, 40.5, 14.5], cm: [116.84, 96.52, 88.9, 102.87, 36.83] },
+        { code: "L", bust: 40, in: [46, 40, 38, 43, 15], cm: [116.84, 101.6, 96.52, 109.22, 38.1] },
+        { code: "XL", bust: 42, in: [46, 42, 40, 45, 15.5], cm: [116.84, 106.68, 101.6, 114.3, 39.37] },
+        { code: "2XL", bust: 44, in: [46, 44.5, 42.5, 47, 16], cm: [116.84, 113.03, 107.95, 119.38, 40.64] },
+        { code: "3XL", bust: 46, in: [46, 46.5, 44.5, 49, 16.5], cm: [116.84, 118.11, 113.03, 124.46, 41.91] },
+      ],
+    },
+    {
+      name: "Bottom",
+      columns: ["Length", "Waist", "Round bottom", "Hip", "Crotch"],
+      rows: [
+        { code: "M", bust: 38, in: [38, 28, 16, 42, 28], cm: [96.52, 71.12, 40.64, 106.68, 71.12] },
+        { code: "L", bust: 40, in: [38, 30, 16, 44, 29], cm: [96.52, 76.2, 40.64, 111.76, 73.66] },
+        { code: "XL", bust: 42, in: [38, 32, 17, 46, 30], cm: [96.52, 81.28, 43.18, 116.84, 76.2] },
+        { code: "2XL", bust: 44, in: [38, 34, 17, 48, 31], cm: [96.52, 86.36, 43.18, 121.92, 78.74] },
+        { code: "3XL", bust: 46, in: [38, 36, 18, 50, 32], cm: [96.52, 91.44, 45.72, 127, 81.28] },
+      ],
+    },
+  ] as ChartTable[],
   howToMeasure: [
-    { name: "Bust", text: "Under the arms, around the fullest part of the bust. Keep the tape flat, not tight." },
+    { name: "Chest", text: "Under the arms, around the fullest part of the chest. Keep the tape flat, not tight." },
     { name: "Waist", text: "Around your natural waist, the narrowest point just above the navel." },
     { name: "Hip", text: "Feet together, around the fullest part of the hips." },
+    { name: "Shoulder", text: "Across the back, from one shoulder edge to the other." },
   ],
   tip: "Between two sizes? Take the larger one. Better still, measure a kurta you love and compare it with the chart.",
 } as const;
