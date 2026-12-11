@@ -5,7 +5,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { BRAND } from "@/lib/constants";
 import { DELIVERY_PROMISE } from "@/lib/set-options";
-import { estimateDelivery, formatDeliveryDate, PIN_PATTERN, type DeliveryEstimate } from "@/lib/delivery";
+import {
+  courierEstimate,
+  estimateDelivery,
+  fetchCourierDelivery,
+  formatDeliveryDate,
+  PIN_PATTERN,
+  type CourierDelivery,
+  type DeliveryEstimate,
+} from "@/lib/delivery";
 import { revealFieldError } from "@/lib/field-error";
 import { SUPPORT_HOURS_TEXT } from "@/lib/support-hours";
 import { cn } from "@/lib/utils";
@@ -20,6 +28,7 @@ const PIN_KEY = "dogri-delivery-pin";
 export function DeliveryCheck() {
   const [pin, setPin] = useState("");
   const [result, setResult] = useState<DeliveryEstimate | null>(null);
+  const [courier, setCourier] = useState<CourierDelivery | null>(null);
   const [error, setError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const uid = useId();
@@ -30,15 +39,25 @@ export function DeliveryCheck() {
       if (saved && PIN_PATTERN.test(saved)) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring a per-device preference after mount
         setPin(saved);
-        setResult(estimateDelivery(saved));
+        const estimate = estimateDelivery(saved);
+        setResult(estimate);
+        if (estimate) void askCourier(saved, estimate);
       }
     } catch {
       // Storage blocked: start empty.
     }
   }, []);
 
+  async function askCourier(forPin: string, estimate: DeliveryEstimate) {
+    const info = await fetchCourierDelivery(forPin);
+    if (inputRef.current && inputRef.current.value !== forPin) return;
+    setCourier(info);
+    if (info) setResult(courierEstimate(info, estimate));
+  }
+
   const check = () => {
     const estimate = estimateDelivery(pin);
+    setCourier(null);
     if (!estimate) {
       setError(true);
       setResult(null);
@@ -47,6 +66,7 @@ export function DeliveryCheck() {
     }
     setError(false);
     setResult(estimate);
+    void askCourier(pin, estimate);
     try {
       window.localStorage.setItem(PIN_KEY, pin);
     } catch {
@@ -102,7 +122,16 @@ export function DeliveryCheck() {
             <CircleAlert className="h-3.5 w-3.5" strokeWidth={2} aria-hidden /> Enter a valid 6-digit PIN code.
           </p>
         )}
-        {result && (
+        {result && courier && courier.serviceable === false ? (
+          <p role="status" className="badge-pop mt-3 flex items-start gap-2 text-[13px] leading-snug text-charcoal">
+            <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" strokeWidth={2} aria-hidden />
+            <span>
+              {courier.blockOrders
+                ? <>Sorry, we can&apos;t deliver to <b>{result.pin}</b> yet.</>
+                : <>Delivery to <b>{result.pin}</b> may take a few extra days. Pay online for this PIN code (no cash on delivery).</>}
+            </span>
+          </p>
+        ) : result && (
           <p role="status" className="badge-pop mt-3 flex items-start gap-2 text-[13px] leading-snug text-charcoal">
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" strokeWidth={2} aria-hidden />
             <span>
@@ -111,6 +140,11 @@ export function DeliveryCheck() {
               <b className="text-terracotta">
                 {formatDeliveryDate(result.from)} – {formatDeliveryDate(result.to)}
               </b>
+              {courier && courier.serviceable && (
+                <span className="mt-0.5 block text-[12.5px] text-charcoal/70">
+                  {courier.cod ? "Cash on delivery available." : "Pay online for this PIN code (no cash on delivery)."}
+                </span>
+              )}
             </span>
           </p>
         )}

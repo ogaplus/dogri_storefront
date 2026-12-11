@@ -1,18 +1,19 @@
 import { eyebrow } from "@/components/commerce/ui";
 import { StoreImage } from "@/components/ui/StoreImage";
-import { SIZE_GUIDE } from "@/lib/set-options";
+import { SIZE_GUIDE, type ChartUnit } from "@/lib/set-options";
 import { cn } from "@/lib/utils";
 import type { PublicImage } from "@/types";
 
 /**
  * Body of the "Size guide" dialog. The product's own chart from Storefront Studio when it has one,
- * otherwise the standard chart (a table of garment measurements, how to measure, a tip).
+ * otherwise DOGRI's measurement chart (kurta and bottom tables in the unit Studio picked).
  */
 export function SizeGuideContent({
   chart,
   title,
   sizes,
   highlight,
+  unit = "in",
 }: {
   /** Studio's size-chart image for this product, if any. */
   chart: PublicImage | null;
@@ -21,6 +22,8 @@ export function SizeGuideContent({
   sizes: readonly string[];
   /** The shopper's chosen size, marked in the table. */
   highlight?: string | null;
+  /** Unit picked in Settings → Sizes & sets; inches when not set. */
+  unit?: ChartUnit;
 }) {
   if (chart) {
     return (
@@ -36,51 +39,69 @@ export function SizeGuideContent({
     );
   }
 
-  const rows = SIZE_GUIDE.rows.filter(([code]) => sizes.includes(code));
-  // No sizes known (a product without options): fall back to the sizes the store sells today, S to 2XL.
-  const shown = rows.length > 0 ? rows : SIZE_GUIDE.rows.slice(0, 5);
+  const unitLabel = unit === "cm" ? "cm" : "in";
 
   return (
     <div className="space-y-6">
       <div>
         <p className={eyebrow}>{SIZE_GUIDE.title}</p>
-        <p className="mt-2 text-[12.5px] leading-relaxed text-charcoal/80">{SIZE_GUIDE.note}</p>
+        <p className="mt-2 text-[12.5px] leading-relaxed text-charcoal/80">{SIZE_GUIDE.note[unit]}</p>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-center text-[13px] tabular-nums">
-          <caption className="sr-only">Size chart, garment measurements in inches</caption>
-          <thead>
-            <tr className="border-y border-border bg-sand/60 text-[10.5px] uppercase tracking-[0.18em] text-muted">
-              {SIZE_GUIDE.columns.map((column, i) => (
-                <th key={column} scope="col" className={cn("px-2 py-2.5 font-normal", i === 0 && "text-left")}>
-                  {column}
-                  {i > 0 && <span className="ml-1 normal-case tracking-normal opacity-70">(in)</span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map(([code, bust, waist, hip]) => {
-              const on = highlight === code;
-              return (
-                <tr
-                  key={code}
-                  aria-current={on ? "true" : undefined}
-                  className={cn("border-b border-border", on && "bg-terracotta/[0.08]")}
-                >
-                  <th scope="row" className={cn("px-2 py-2.5 text-left text-[12.5px]", on ? "font-bold text-terracotta" : "font-bold")}>
-                    {code}
-                  </th>
-                  <td className="px-2 py-2.5">{bust}</td>
-                  <td className="px-2 py-2.5">{waist}</td>
-                  <td className="px-2 py-2.5">{hip}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {SIZE_GUIDE.tables.map((table) => {
+        const rows = table.rows.filter((row) => sizes.includes(row.code));
+        // A product without known sizes (or none in the chart) shows the whole chart.
+        const shown = rows.length > 0 ? rows : table.rows;
+        return (
+          <div key={table.name}>
+            <h4 className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-charcoal">{table.name}</h4>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[30rem] border-collapse text-center text-[13px] tabular-nums">
+                <caption className="sr-only">
+                  {table.name} measurements in {unit === "cm" ? "centimetres" : "inches"}
+                </caption>
+                <thead>
+                  <tr className="border-y border-border bg-sand/60 text-[10px] uppercase tracking-[0.14em] text-muted">
+                    <th scope="col" className="px-2 py-2.5 text-left font-normal">
+                      Size
+                    </th>
+                    {table.columns.map((column) => (
+                      <th key={column} scope="col" className="px-2 py-2.5 font-normal">
+                        {column}
+                        <span className="ml-1 normal-case tracking-normal opacity-70">({unitLabel})</span>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((row) => {
+                    const on = highlight === row.code;
+                    return (
+                      <tr
+                        key={row.code}
+                        aria-current={on ? "true" : undefined}
+                        className={cn("border-b border-border", on && "bg-terracotta/[0.08]")}
+                      >
+                        <th
+                          scope="row"
+                          className={cn("whitespace-nowrap px-2 py-2.5 text-left text-[12.5px] font-bold", on && "text-terracotta")}
+                        >
+                          {row.code} <span className="font-normal text-muted">({row.bust})</span>
+                        </th>
+                        {row[unit].map((value, i) => (
+                          <td key={table.columns[i]} className="px-2 py-2.5">
+                            {value}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })}
 
       <div>
         <h4 className={eyebrow}>How to measure</h4>

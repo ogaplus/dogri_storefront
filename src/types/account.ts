@@ -160,6 +160,7 @@ export interface OrderDetail {
   courierName: string;
   trackingNumber: string;
   trackingUrl: string;
+  shipments?: OrderShipmentView[];
   items: {
     title: string;
     handle: string | null;
@@ -271,4 +272,14 @@ export interface AppNotification {
 export interface NotificationFeed {
   unread: number;
   items: AppNotification[];
+}
+
+export interface OrderShipmentView {
+  number: number;
+  status: string;
+  courierName: string;
+  trackingNumber: string;
+  trackingUrl: string;
+  estimatedDelivery: string | null;
+  trackingEvents?: { at: string; description: string; location: string; status: string | null }[];
 }

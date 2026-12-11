@@ -14,11 +14,12 @@ export const usePdpSetStore = create<PdpSetState>()((set) => ({
   select: (handle, setCode) => set({ handle, setCode }),
 }));
 
-export const ALWAYS_SHOWN_TAGS = ["closeup", "back"];
 
+/**
+ * Every photo and video always stays in the gallery. Choosing a set (e.g. "Top only") only moves
+ * the photos tagged for it to the front; the complete set keeps the Studio order.
+ */
 export function photosForSet<T extends { tag?: string | null }>(images: T[], setCode: string): T[] {
-  const wanted = setCode || "complete";
-  const fits = (img: T) => !img.tag || ALWAYS_SHOWN_TAGS.includes(img.tag) || img.tag === wanted;
-  if (!images.some((img) => img.tag === wanted)) return images;
-  return images.filter(fits);
+  if (!setCode || !images.some((img) => img.tag === setCode)) return images;
+  return [...images.filter((img) => img.tag === setCode), ...images.filter((img) => img.tag !== setCode)];
 }

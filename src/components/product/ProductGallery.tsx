@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Play, ZoomIn } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Volume2, VolumeX, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -14,7 +14,22 @@ import { photosForSet, usePdpSetStore } from "@/store/pdp-set-store";
 const CONTROL = "grid h-9 w-9 place-items-center bg-ivory/90 text-charcoal transition-colors hover:bg-ivory";
 
 /** Studio media can be a video (mp4/webm/mov): those play muted and looped in the gallery. */
-const isVideo = (url: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url);
+/** A gallery item: a photo, or a video (reel) when the Store says so. */
+type GalleryItem = PublicImage & {
+  type?: "image" | "video";
+  mimeType?: string | null;
+  posterUrl?: string | null;
+  durationMs?: number | null;
+};
+
+/** 0:24 style length for a video badge. */
+function videoLength(ms: number | null | undefined): string | null {
+  if (!ms || ms <= 0) return null;
+  const s = Math.max(1, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+const isVideo = (item: GalleryItem) =>
+  item.type === "video" || Boolean(item.mimeType?.startsWith("video/")) || /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(item.url);
 
 /** How far the photo magnifies under the mouse. */
 const ZOOM = 2.2;
@@ -29,7 +44,7 @@ export function ProductGallery({
   title,
   handle,
 }: {
-  images: PublicImage[];
+  images: GalleryItem[];
   title: string;
   handle?: string;
 }) {
@@ -38,11 +53,13 @@ export function ProductGallery({
   return <GalleryView key={active || "complete"} images={shown} title={title} />;
 }
 
-function GalleryView({ images, title }: { images: PublicImage[]; title: string }) {
+function GalleryView({ images, title }: { images: GalleryItem[]; title: string }) {
   const [index, setIndex] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
   // Hover zoom (mouse only): the point under the cursor, in % of the photo, or null when off.
   const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
+  // Videos start muted (so they can autoplay); the shopper can turn the sound on.
+  const [muted, setMuted] = useState(true);
   const touchStartX = useRef<number | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -83,14 +100,14 @@ function GalleryView({ images, title }: { images: PublicImage[]; title: string }
               key={`${img.url}-${i}`}
               type="button"
               onClick={() => setIndex(i)}
-              aria-label={`Show photo ${i + 1} of ${count}`}
+              aria-label={`Show ${isVideo(img) ? "video" : "photo"} ${i + 1} of ${count}`}
               aria-current={i === index}
               className={cn(
                 "relative aspect-[4/5] w-full shrink-0 overflow-hidden border bg-sand transition-opacity",
                 i === index ? "border-charcoal opacity-100" : "border-transparent opacity-60 hover:opacity-100"
               )}
             >
-              <Thumb url={img.url} sizes="76px" />
+              <Thumb item={img} sizes="76px" />
             </button>
           ))}
         </div>
@@ -125,16 +142,36 @@ function GalleryView({ images, title }: { images: PublicImage[]; title: string }
               exit={reduce ? undefined : { opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              {isVideo(current.url) ? (
-                <video
-                  src={current.url}
-                  className="h-full w-full object-cover"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  aria-label={current.alt || `${title} video`}
-                />
+              {isVideo(current) ? (
+                <div className="relative h-full w-full">
+                  <video
+                    src={current.url}
+                    poster={current.posterUrl ?? undefined}
+                    className="h-full w-full object-cover"
+                    autoPlay
+                    muted={muted}
+                    loop
+                    playsInline
+                    preload="auto"
+                    aria-label={current.alt || `${title} video`}
+                  />
+                  <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-charcoal/70 px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.12em] text-ivory backdrop-blur-sm">
+                    <Play className="h-3 w-3 fill-current" aria-hidden />
+                    Video
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMuted((m) => !m);
+                    }}
+                    aria-label={muted ? "Turn sound on" : "Turn sound off"}
+                    aria-pressed={!muted}
+                    className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-charcoal/70 text-ivory backdrop-blur-sm transition-colors hover:bg-charcoal/85"
+                  >
+                    {muted ? <VolumeX className="h-4 w-4" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}
+                  </button>
+                </div>
               ) : (
                 <div
                   className={cn("relative h-full w-full transition-transform duration-200 ease-out", lens ? "cursor-zoom-out" : "cursor-zoom-in")}
@@ -208,14 +245,14 @@ function GalleryView({ images, title }: { images: PublicImage[]; title: string }
                 key={`strip-${img.url}-${i}`}
                 type="button"
                 onClick={() => setIndex(i)}
-                aria-label={`Show photo ${i + 1} of ${count}`}
+                aria-label={`Show ${isVideo(img) ? "video" : "photo"} ${i + 1} of ${count}`}
                 aria-current={i === index}
                 className={cn(
                   "relative aspect-[4/5] w-[68px] shrink-0 overflow-hidden border bg-sand transition-opacity",
                   i === index ? "border-charcoal opacity-100" : "border-transparent opacity-60 hover:opacity-100"
                 )}
               >
-                <Thumb url={img.url} sizes="68px" />
+                <Thumb item={img} sizes="68px" />
               </button>
             ))}
           </div>
@@ -226,8 +263,16 @@ function GalleryView({ images, title }: { images: PublicImage[]; title: string }
       <BodyPortal>
         <Modal open={zoomOpen} onClose={() => setZoomOpen(false)} title={title}>
           <div className="relative aspect-[3/4] w-full bg-sand">
-            {isVideo(current.url) ? (
-              <video src={current.url} className="h-full w-full object-contain" controls autoPlay muted loop playsInline />
+            {isVideo(current) ? (
+              <video
+                src={current.url}
+                poster={current.posterUrl ?? undefined}
+                className="h-full w-full bg-charcoal object-contain"
+                controls
+                autoPlay
+                loop
+                playsInline
+              />
             ) : (
               <StoreImage
                 src={current.url}
@@ -245,16 +290,28 @@ function GalleryView({ images, title }: { images: PublicImage[]; title: string }
 }
 
 /** A gallery thumbnail: the photo, or a video's first frame with a play mark. */
-function Thumb({ url, sizes }: { url: string; sizes: string }) {
-  if (!isVideo(url)) return <StoreImage src={url} alt="" fill className="img-fashion" sizes={sizes} />;
+function Thumb({ item, sizes }: { item: GalleryItem; sizes: string }) {
+  const url = item.url;
+  if (!isVideo(item)) return <StoreImage src={url} alt="" fill className="img-fashion" sizes={sizes} />;
+  const length = videoLength(item.durationMs);
   return (
     <>
-      <video src={`${url}#t=0.1`} className="absolute inset-0 h-full w-full object-cover" muted playsInline preload="metadata" />
-      <span className="absolute inset-0 grid place-items-center bg-charcoal/15">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-ivory/90 text-charcoal">
+      {item.posterUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- poster comes from the image proxy
+        <img src={item.posterUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+      ) : (
+        <video src={`${url}#t=0.1`} className="absolute inset-0 h-full w-full object-cover" muted playsInline preload="metadata" />
+      )}
+      <span className="absolute inset-0 grid place-items-center bg-charcoal/20">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-ivory/95 text-charcoal shadow-sm">
           <Play className="h-3.5 w-3.5 translate-x-px fill-current" aria-hidden />
         </span>
       </span>
+      {length ? (
+        <span className="absolute bottom-1 right-1 rounded bg-charcoal/75 px-1 text-[10px] font-medium tabular-nums leading-4 text-ivory">
+          {length}
+        </span>
+      ) : null}
     </>
   );
 }
