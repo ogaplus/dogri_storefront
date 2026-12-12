@@ -10,7 +10,7 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   className?: string;
-  /** A wide panel (up to 1000px), e.g. the size chart, instead of the narrow default. */
+  /** A wide panel (up to 860px), e.g. the size chart, instead of the narrow default. */
   wide?: boolean;
 }
 
@@ -57,7 +57,7 @@ export function Modal({ open, onClose, title, children, className, wide }: Modal
         aria-label={title}
         className={cn(
           "animate-fade-in relative z-10 max-h-[90vh] w-full overflow-y-auto border border-border bg-ivory outline-none",
-          wide ? "max-w-[1000px]" : "max-w-lg",
+          wide ? "max-w-[860px]" : "max-w-lg",
           className
         )}
       >

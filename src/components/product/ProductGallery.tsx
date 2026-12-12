@@ -96,7 +96,7 @@ function GalleryView({ images, title }: { images: GalleryItem[]; title: string }
       aria-label={`${title} photos`}
     >
       {multiple && (
-        <div className="hidden max-h-[760px] flex-col gap-1.5 overflow-y-auto lg:flex">
+        <div className="hidden max-h-[min(760px,calc(100svh_-_80px))] flex-col gap-1.5 overflow-y-auto lg:flex">
           {images.map((img, i) => (
             <button
               key={`${img.url}-${i}`}
@@ -115,10 +115,13 @@ function GalleryView({ images, title }: { images: GalleryItem[]; title: string }
         </div>
       )}
 
-      <div className="min-w-0">
+      <div className="min-w-0 @container">
+        {/* Desktop: same width, but never taller than the screen below the stuck header, so the whole
+            look (feet included) shows. It gives up at most 15% of the height, trimmed mostly from the
+            space above the head. */}
         <div
           data-product-photo
-          className="group relative aspect-[3/4] img-skeleton overflow-hidden bg-sand outline-none"
+          className="group relative aspect-[3/4] img-skeleton overflow-hidden bg-sand outline-none lg:aspect-auto lg:h-[clamp(113.33cqw,calc(100svh_-_80px),133.33cqw)]"
           tabIndex={multiple ? 0 : -1}
           onKeyDown={(e) => {
             if (!multiple) return;
@@ -193,7 +196,7 @@ function GalleryView({ images, title }: { images: GalleryItem[]; title: string }
                     alt={current.alt || title}
                     fill
                     priority={index === 0}
-                    className="img-fashion"
+                    className="img-fashion lg:object-[50%_85%]"
                     sizes="(max-width: 1023px) 100vw, 1100px"
                   />
                 </div>

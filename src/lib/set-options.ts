@@ -142,57 +142,55 @@ export function sizeSlots(options: ProductOption[], preview = SET_OPTIONS_PREVIE
 /* ------------------------------------------------------------------ size guide */
 
 /**
- * DOGRI's measurement chart (garment measurements), shown when Studio has no size-chart image for
- * the product. Both units come from DOGRI's own chart; Settings → Sizes & sets picks which one the
- * website shows (chartUnit).
+ * The website's measurement chart: sizes are the columns, each table has measurement rows. Values
+ * are inches (null = blank); centimetres are inches × 2.54. Studio → Settings → Sizes & sets can
+ * replace it (sizeChart from GET /options); this is DOGRI's printed chart, used until then.
  */
 export type ChartUnit = "in" | "cm";
 
-interface ChartTable {
-  name: string;
-  columns: readonly string[];
-  /** Per size code: measurements in the column order, in inches and in centimetres. */
-  rows: { code: string; bust: number; in: number[]; cm: number[] }[];
+export interface SizeChart {
+  sizes: { label: string; note: string }[];
+  tables: { title: string; rows: { name: string; values: (number | null)[] }[] }[];
 }
 
-export const SIZE_GUIDE = {
-  title: "Measurement chart",
-  note: {
-    in: "All measurements are of the garment, in inches. Fit can vary slightly by style.",
-    cm: "All measurements are of the garment, in centimetres. Fit can vary slightly by style.",
-  },
+/** Keep in step with DEFAULT_SIZE_CHART in Studio (use-store-sizes.ts). */
+export const DEFAULT_SIZE_CHART: SizeChart = {
+  sizes: [
+    { label: "M", note: "38" },
+    { label: "L", note: "40" },
+    { label: "XL", note: "42" },
+    { label: "XXL", note: "44" },
+    { label: "XXXL", note: "46" },
+  ],
   tables: [
     {
-      name: "Kurta",
-      columns: ["Length", "Chest", "Waist", "Hip", "Shoulder"],
+      title: "Garment measurement (kurta)",
       rows: [
-        { code: "M", bust: 38, in: [46, 38, 35, 40.5, 14.5], cm: [116.84, 96.52, 88.9, 102.87, 36.83] },
-        { code: "L", bust: 40, in: [46, 40, 38, 43, 15], cm: [116.84, 101.6, 96.52, 109.22, 38.1] },
-        { code: "XL", bust: 42, in: [46, 42, 40, 45, 15.5], cm: [116.84, 106.68, 101.6, 114.3, 39.37] },
-        { code: "2XL", bust: 44, in: [46, 44.5, 42.5, 47, 16], cm: [116.84, 113.03, 107.95, 119.38, 40.64] },
-        { code: "3XL", bust: 46, in: [46, 46.5, 44.5, 49, 16.5], cm: [116.84, 118.11, 113.03, 124.46, 41.91] },
+        { name: "Length", values: [46, 46, 46, 46, 46] },
+        { name: "Chest", values: [38, 40, 42, 44.5, 46.5] },
+        { name: "Waist", values: [35, 38, 40, 42.5, 44.5] },
+        { name: "Hip", values: [40.5, 43, 45, 47, 49] },
+        { name: "Shoulder", values: [14.5, 15, 15.5, 16, 16.5] },
       ],
     },
     {
-      name: "Bottom",
-      columns: ["Length", "Waist", "Round bottom", "Hip", "Crotch"],
+      title: "Bottom measurement",
       rows: [
-        { code: "M", bust: 38, in: [38, 28, 16, 42, 28], cm: [96.52, 71.12, 40.64, 106.68, 71.12] },
-        { code: "L", bust: 40, in: [38, 30, 16, 44, 29], cm: [96.52, 76.2, 40.64, 111.76, 73.66] },
-        { code: "XL", bust: 42, in: [38, 32, 17, 46, 30], cm: [96.52, 81.28, 43.18, 116.84, 76.2] },
-        { code: "2XL", bust: 44, in: [38, 34, 17, 48, 31], cm: [96.52, 86.36, 43.18, 121.92, 78.74] },
-        { code: "3XL", bust: 46, in: [38, 36, 18, 50, 32], cm: [96.52, 91.44, 45.72, 127, 81.28] },
+        { name: "Length", values: [38, 38, 38, 38, 38] },
+        { name: "Waist", values: [28, 30, 32, 34, 36] },
+        { name: "Round bottom", values: [16, 16, 17, 17, 18] },
+        { name: "Hip", values: [42, 44, 46, 48, 50] },
+        { name: "Crotch", values: [28, 29, 30, 31, 32] },
       ],
     },
-  ] as ChartTable[],
-  howToMeasure: [
-    { name: "Chest", text: "Under the arms, around the fullest part of the chest. Keep the tape flat, not tight." },
-    { name: "Waist", text: "Around your natural waist, the narrowest point just above the navel." },
-    { name: "Hip", text: "Feet together, around the fullest part of the hips." },
-    { name: "Shoulder", text: "Across the back, from one shoulder edge to the other." },
   ],
-  tip: "Between two sizes? Take the larger one. Better still, measure a kurta you love and compare it with the chart.",
-} as const;
+};
+
+/** One chart value for display: inches as entered (14.5), centimetres with 2 decimals (36.83). */
+export function chartValue(inches: number | null, unit: ChartUnit): string {
+  if (inches === null || !Number.isFinite(inches)) return "–";
+  return unit === "cm" ? (Math.round(inches * 254) / 100).toFixed(2) : String(inches);
+}
 
 /* ------------------------------------------------------------------ PDP copy */
 

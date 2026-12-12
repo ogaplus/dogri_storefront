@@ -772,7 +772,7 @@ export function ProductDetailsClient({
           type="button"
           disabled={!inStock}
           onClick={() => addToCart({ openBag: true })}
-          className={cn(added ? btnSuccess : btnOutline, "h-[52px] px-3 text-[12px] tracking-[0.2em]")}
+          className={cn(added ? btnSuccess : cn(btnOutline, "bg-white"), "h-[52px] px-3 text-[12px] tracking-[0.2em]")}
         >
           {added && <Check className="h-4 w-4" />}
           {added ? "Added" : sizeError ? "Select a size" : "Add to bag"}
@@ -832,7 +832,7 @@ export function ProductDetailsClient({
               type="button"
               disabled={!inStock}
               onClick={() => addToCart({ openBag: true })}
-              className={cn(added ? btnSuccess : btnOutline, "h-11 flex-1 px-2")}
+              className={cn(added ? btnSuccess : cn(btnOutline, "bg-white"), "h-11 flex-1 px-2")}
             >
               {added && <Check className="h-4 w-4" />}
               {added ? "Added" : "Add to bag"}
@@ -847,6 +847,7 @@ export function ProductDetailsClient({
       <BodyPortal>
         <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title="Size Guide" wide>
           <SizeGuideContent
+            chart={sizeNames?.sizeChart}
             unit={sizeNames?.chartUnit === "cm" ? "cm" : "in"}
           />
         </Modal>
