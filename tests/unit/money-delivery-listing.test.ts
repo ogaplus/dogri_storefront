@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyForCountry, FALLBACK_RATES, formatMoney, saneRate } from "@/lib/currency";
+import { applyMarkups, currencyForCountry, FALLBACK_RATES, formatMoney, saneRate } from "@/lib/currency";
 import { categoryInfo, includedPieces, isCompleteSet, setKey, setLabel, setPrice } from "@/lib/set-options";
 import { giftWrapEstimate, giftWrapFrom, giftOptionPrice } from "@/lib/gift-wrap";
 import { estimateDelivery } from "@/lib/delivery";
@@ -20,6 +20,18 @@ import { sizeLabel } from "@/lib/sizes";
 import type { ProductCard } from "@/types";
 
 describe("Currency", () => {
+  it("adds Studio's markup % to shown rates only where valid", () => {
+    const rates = { INR: 1, USD: 0.01, EUR: 0.009 };
+    const out = applyMarkups(rates, { USD: 3, INR: 5, EUR: 25, GBP: 2, JPY: "x" });
+    expect(out.USD).toBeCloseTo(0.0103, 6);
+    expect(out.INR).toBe(1);
+    expect(out.EUR).toBe(0.009);
+    expect(out).not.toHaveProperty("GBP");
+    expect(applyMarkups(rates, null)).toBe(rates);
+    // ₹1,200 at 1$ = ₹100 with 3% shows as $12.36; checkout still charges ₹1,200.
+    expect(formatMoney(1200, "USD", out)).toBe("$12.36");
+  });
+
   it("visitor currency from country", () => {
     expect(currencyForCountry("IN")).toBe("INR");
     expect(currencyForCountry("de")).toBe("EUR");

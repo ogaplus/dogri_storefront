@@ -87,6 +87,29 @@ export function saneRate(code: string, rate: unknown): number {
   return rate > fallback * MAX_DRIFT || rate < fallback / MAX_DRIFT ? fallback : rate;
 }
 
+/** Highest markup the site accepts, whatever the Store sends (matches Studio's 0–20%). */
+const MAX_MARKUP_PCT = 20;
+
+/**
+ * Adds Studio's markup % (Settings → Currency) to the day's rates, so converted prices read a
+ * little higher, close to what the shopper's bank charges after its conversion fee. Display only:
+ * checkout still charges INR. INR, unknown codes and out-of-range values are left unchanged.
+ */
+export function applyMarkups(
+  rates: Record<string, number>,
+  markups: Record<string, unknown> | null | undefined
+): Record<string, number> {
+  if (!markups) return rates;
+  const out: Record<string, number> = { ...rates };
+  for (const [code, value] of Object.entries(markups)) {
+    const pct = Number(value);
+    if (code === BASE_CURRENCY || !(code in out)) continue;
+    if (!Number.isFinite(pct) || pct <= 0 || pct > MAX_MARKUP_PCT) continue;
+    out[code] = out[code] * (1 + pct / 100);
+  }
+  return out;
+}
+
 /** Formats an INR amount in the chosen currency. INR keeps whole rupees; others show cents. */
 export function formatMoney(amountInr: number, currency: string, rates: Record<string, number>): string {
   const rate = currency === BASE_CURRENCY ? 1 : rates[currency];
