@@ -2,6 +2,7 @@
 
 import { forwardRef } from "react";
 import { sizeLabel } from "@/lib/sizes";
+import { COD_FEE_LABEL } from "@/lib/constants";
 import { formatDate, formatPrice } from "@/lib/utils";
 import type { AddressInput, InvoiceData } from "@/types/account";
 
@@ -219,6 +220,12 @@ export const InvoiceSheet = forwardRef<HTMLDivElement, { data: InvoiceData }>(fu
               <div className="flex justify-between">
                 <dt>{order.giftWrapDetail?.title || "Gift wrap"}</dt>
                 <dd className="tabular-nums">{order.giftWrapAmount ? formatPrice(order.giftWrapAmount) : "Free"}</dd>
+              </div>
+            )}
+            {(order.codFeeAmount ?? 0) > 0 && (
+              <div className="flex justify-between">
+                <dt>{COD_FEE_LABEL}</dt>
+                <dd className="tabular-nums">{formatPrice(order.codFeeAmount ?? 0)}</dd>
               </div>
             )}
             {order.discountAmount > 0 && (

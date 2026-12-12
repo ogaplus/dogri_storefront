@@ -211,7 +211,7 @@ export const useCartStore = create<CartState>()(
                 notice: nowSoldOut
                   ? `Size ${item.size} just sold out.`
                   : priceChanged
-                    ? `Price ${price < item.price ? "dropped" : "changed"} from ₹${item.price.toLocaleString("en-IN")} to ₹${price.toLocaleString("en-IN")}.`
+                    ? `Price ${price < item.price ? "dropped" : "changed"} from ₹${item.price.toLocaleString("en-IN")}/- to ₹${price.toLocaleString("en-IN")}/-.`
                     : backOnSale
                       ? null
                       : item.notice ?? null,

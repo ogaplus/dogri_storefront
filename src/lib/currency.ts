@@ -93,7 +93,8 @@ export function formatMoney(amountInr: number, currency: string, rates: Record<s
   if (!rate) return formatMoney(amountInr, BASE_CURRENCY, rates);
   const value = amountInr * rate;
   if (currency === BASE_CURRENCY) {
-    return new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+    // Rupee prices read in the Indian "/-" style: ₹1,758/-
+    return `${new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(value)}/-`;
   }
   // Large-unit currencies (yen, rupees, baht...) read better without decimals.
   const whole = value >= 1000 || ["JPY", "NPR", "LKR", "BDT", "MUR", "THB"].includes(currency);

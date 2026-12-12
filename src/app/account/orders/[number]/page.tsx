@@ -14,7 +14,7 @@ import { btnPrimary, eyebrow, textAction } from "@/components/commerce/ui";
 import { ApiError, api } from "@/lib/account-api";
 import { useRefreshTick } from "@/lib/use-refresh-tick";
 import { payForOrder } from "@/lib/razorpay";
-import { BRAND } from "@/lib/constants";
+import { BRAND, COD_FEE_LABEL } from "@/lib/constants";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
 import type { OrderDetail } from "@/types/account";
@@ -285,6 +285,12 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
                 <div className="flex justify-between">
                   <dt>{order.giftWrapDetail?.title || "Gift wrap"}</dt>
                   <dd>{order.giftWrapAmount ? formatPrice(order.giftWrapAmount) : "Free"}</dd>
+                </div>
+              )}
+              {(order.codFeeAmount ?? 0) > 0 && (
+                <div className="flex justify-between">
+                  <dt>{COD_FEE_LABEL}</dt>
+                  <dd>{formatPrice(order.codFeeAmount ?? 0)}</dd>
                 </div>
               )}
               {order.discountAmount > 0 && (

@@ -49,7 +49,9 @@ export function ProductGallery({
   handle?: string;
 }) {
   const active = usePdpSetStore((state) => (handle && state.handle === handle ? state.setCode : ""));
-  const shown = photosForSet(images, active);
+  const forSet = photosForSet(images, active);
+  // Every photo first, then the video(s): a product's video always sits at the end of the gallery.
+  const shown = [...forSet.filter((item) => !isVideo(item)), ...forSet.filter(isVideo)];
   return <GalleryView key={active || "complete"} images={shown} title={title} />;
 }
 

@@ -24,13 +24,13 @@ describe("checkout offer text", () => {
 
   it("builds a line from the numbers otherwise", () => {
     expect(offerLine(offer())).toBe("10% off");
-    expect(offerLine(offer({ maxDiscount: 500, minOrder: 2999 }))).toBe("10% off up to ₹500 on orders above ₹2,999");
-    expect(offerLine(offer({ discountType: "fixed", discountValue: 300, maxDiscount: 500 }))).toBe("₹300 off");
+    expect(offerLine(offer({ maxDiscount: 500, minOrder: 2999 }))).toBe("10% off up to ₹500/- on orders above ₹2,999/-");
+    expect(offerLine(offer({ discountType: "fixed", discountValue: 300, maxDiscount: 500 }))).toBe("₹300/- off");
   });
 
   it("tells the shopper how far they are from an offer", () => {
-    expect(offerHint(offer({ eligible: false, reason: "min_order", shortBy: 500 }))).toBe("Add items worth ₹500 more to use this");
-    expect(offerHint(offer({ eligible: false, reason: "min_order", shortBy: 499.5 }))).toBe("Add items worth ₹500 more to use this");
+    expect(offerHint(offer({ eligible: false, reason: "min_order", shortBy: 500 }))).toBe("Add items worth ₹500/- more to use this");
+    expect(offerHint(offer({ eligible: false, reason: "min_order", shortBy: 499.5 }))).toBe("Add items worth ₹500/- more to use this");
     expect(offerHint(offer({ eligible: false, reason: "min_quantity", shortBy: 1 }))).toBe("Add 1 more piece to use this");
     expect(offerHint(offer({ eligible: false, reason: "min_quantity", shortBy: 2 }))).toBe("Add 2 more pieces to use this");
   });

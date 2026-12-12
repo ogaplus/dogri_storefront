@@ -41,7 +41,7 @@ export function PairItWith({ items, onNavigate }: { items: ProductCard[]; onNavi
               <span className="mt-2.5 line-clamp-2 text-[10.5px] uppercase leading-snug tracking-[0.12em] transition-colors group-hover:text-terracotta">
                 {product.title}
               </span>
-              <span className="mt-1 block text-[11.5px] text-muted">From {formatPrice(listingPrice(product.handle, product.priceFrom))}</span>
+              <span className="mt-1 block text-[11.5px] text-muted">{formatPrice(listingPrice(product.handle, product.priceFrom))}</span>
               <span className={cn(textAction, "mt-2 inline-block")}>View</span>
             </Link>
           </li>
