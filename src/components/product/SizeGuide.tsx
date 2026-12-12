@@ -1,57 +1,60 @@
+"use client";
+
+import { useState } from "react";
 import { eyebrow } from "@/components/commerce/ui";
-import { StoreImage } from "@/components/ui/StoreImage";
 import { SIZE_GUIDE, type ChartUnit } from "@/lib/set-options";
 import { cn } from "@/lib/utils";
-import type { PublicImage } from "@/types";
+
+const UNITS: { value: ChartUnit; label: string }[] = [
+  { value: "in", label: "Inches" },
+  { value: "cm", label: "CM" },
+];
+
+/** Centimetres as on DOGRI's printed chart (88.90, 127.00); inches as they are (14.5, 46). */
+const show = (value: number, unit: ChartUnit) => (unit === "cm" ? value.toFixed(2) : String(value));
 
 /**
- * Body of the "Size guide" dialog. The product's own chart from Storefront Studio when it has one,
- * otherwise DOGRI's measurement chart (kurta and bottom tables in the unit Studio picked).
+ * Body of the "Size guide" dialog: DOGRI's one measurement chart (kurta and bottom, every size),
+ * the same on every product, with an Inches / CM switch.
  */
 export function SizeGuideContent({
-  chart,
-  title,
-  sizes,
   highlight,
-  unit = "in",
+  unit: initialUnit = "in",
 }: {
-  /** Studio's size-chart image for this product, if any. */
-  chart: PublicImage | null;
-  title: string;
-  /** Sizes this product is sold in (plus the planned ones in preview); the table lists only these. */
-  sizes: readonly string[];
   /** The shopper's chosen size, marked in the table. */
   highlight?: string | null;
-  /** Unit picked in Settings → Sizes & sets; inches when not set. */
+  /** Unit shown first (Settings → Sizes & sets); inches when not set. */
   unit?: ChartUnit;
 }) {
-  if (chart) {
-    return (
-      <div className="relative aspect-[4/5] w-full bg-sand">
-        <StoreImage
-          src={chart.url}
-          alt={chart.alt || `${title} size chart`}
-          fill
-          className="object-contain"
-          sizes="600px"
-        />
-      </div>
-    );
-  }
-
+  const [unit, setUnit] = useState<ChartUnit>(initialUnit);
   const unitLabel = unit === "cm" ? "cm" : "in";
 
   return (
     <div className="space-y-6">
       <div>
-        <p className={eyebrow}>{SIZE_GUIDE.title}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className={eyebrow}>{SIZE_GUIDE.title}</p>
+          <div role="group" aria-label="Measurement unit" className="inline-flex rounded-full border border-border bg-sand/60 p-0.5">
+            {UNITS.map((u) => (
+              <button
+                key={u.value}
+                type="button"
+                aria-pressed={unit === u.value}
+                onClick={() => setUnit(u.value)}
+                className={cn(
+                  "h-8 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors",
+                  unit === u.value ? "bg-terracotta text-white" : "text-charcoal/70 hover:text-charcoal"
+                )}
+              >
+                {u.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <p className="mt-2 text-[12.5px] leading-relaxed text-charcoal/80">{SIZE_GUIDE.note[unit]}</p>
       </div>
 
       {SIZE_GUIDE.tables.map((table) => {
-        const rows = table.rows.filter((row) => sizes.includes(row.code));
-        // A product without known sizes (or none in the chart) shows the whole chart.
-        const shown = rows.length > 0 ? rows : table.rows;
         return (
           <div key={table.name}>
             <h4 className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-charcoal">{table.name}</h4>
@@ -74,7 +77,7 @@ export function SizeGuideContent({
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((row) => {
+                  {table.rows.map((row) => {
                     const on = highlight === row.code;
                     return (
                       <tr
@@ -90,7 +93,7 @@ export function SizeGuideContent({
                         </th>
                         {row[unit].map((value, i) => (
                           <td key={table.columns[i]} className="px-2 py-2.5">
-                            {value}
+                            {show(value, unit)}
                           </td>
                         ))}
                       </tr>

@@ -847,9 +847,6 @@ export function ProductDetailsClient({
       <BodyPortal>
         <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title="Size Guide">
           <SizeGuideContent
-            chart={product.sizeChart}
-            title={product.title}
-            sizes={[...new Set(options.map((o) => splitSize(o.code).size))]}
             highlight={selected ? splitSize(selected.code).size : null}
             unit={sizeNames?.chartUnit === "cm" ? "cm" : "in"}
           />
