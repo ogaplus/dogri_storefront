@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { BRAND } from "@/lib/constants";
 import { buildWhatsAppText } from "@/lib/chat/summary";
 import { SUPPORT_HOURS_TEXT, type SupportStatus } from "@/lib/support-hours";
+import { useCanCall } from "@/lib/use-can-call";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/store/chat-store";
 
@@ -38,9 +39,14 @@ function OptionRow({ icon, title, hint, primary, href, external, onClick }: RowP
         <span className="label-caps block text-[12px]">{title}</span>
         <span className={cn("mt-0.5 block text-[12px] leading-snug", primary ? "text-ivory/80" : "text-muted")}>{hint}</span>
       </span>
-      <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      {(href || onClick) && (
+        <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      )}
     </>
   );
+  if (!href && !onClick) {
+    return <div className={cn(className, "cursor-default")}>{body}</div>;
+  }
   if (href) {
     return (
       <a
@@ -71,6 +77,7 @@ export function CareOptions({
   onCallback: () => void;
 }) {
   const pathname = usePathname();
+  const canCall = useCanCall();
   const messages = useChatStore((s) => s.messages);
   const whatsapp = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(buildWhatsAppText(messages, pathname))}`;
 
@@ -103,9 +110,9 @@ export function CareOptions({
             />
             <OptionRow
               icon={<Phone className="h-5 w-5" aria-hidden />}
-              title="Call us"
+              title={canCall ? "Call us" : "Call us on"}
               hint={BRAND.phone}
-              href={TEL}
+              href={canCall ? TEL : undefined}
             />
             <OptionRow
               icon={<MessageCircle className="h-5 w-5" aria-hidden />}

@@ -12,7 +12,7 @@ import { gstinAddressError, isValidGstin } from "@/lib/gstin-state";
 import { PaymentIcons } from "@/components/ui/PaymentIcons";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { ApiError, api } from "@/lib/account-api";
-import { BRAND } from "@/lib/constants";
+import { BRAND, COD_FEE_LABEL } from "@/lib/constants";
 import { firstInvalidField, revealFieldError } from "@/lib/field-error";
 import { fetchCourierDelivery, type CourierDelivery } from "@/lib/delivery";
 import { giftLinePrice, giftOptionPrice, giftWrapEstimate, useGiftWrap } from "@/lib/gift-wrap";
@@ -1017,6 +1017,11 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                     {cod && cod.advanceAmount > 0
                       ? `Pay ${formatPrice(cod.advanceAmount)} online now (${cod.advancePercent}% advance) and ${formatPrice(cod.payOnDelivery)} in cash when your order arrives.`
                       : "Pay in cash when your order arrives."}
+                    {cod && (cod.codFee ?? 0) > 0 && (
+                      <span className="mt-1 block text-[12.5px]">
+                        A {COD_FEE_LABEL.toLowerCase()} of {formatPrice(cod.codFee ?? 0)} is added to the order.
+                      </span>
+                    )}
                   </p>
                 </PayRow>
               </div>
@@ -1629,6 +1634,12 @@ function Summary({
               Gift wrap <span className="text-[12.5px] text-[#707070]">({giftCostDetail(giftCost)})</span>
             </dt>
             <dd>{giftCost.amount > 0 ? formatPrice(giftCost.amount) : "FREE"}</dd>
+          </div>
+        )}
+        {quote && payment === "cod" && (quote.codFeeAmount ?? 0) > 0 && (
+          <div className="flex justify-between gap-4">
+            <dt>{COD_FEE_LABEL}</dt>
+            <dd>{formatPrice(quote.codFeeAmount ?? 0)}</dd>
           </div>
         )}
         {discounts.map((d) => (

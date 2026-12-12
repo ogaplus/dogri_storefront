@@ -2,12 +2,13 @@ export function cn(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
+/** Rupee price in the Indian "/-" style: ₹1,758/- */
 export function formatPrice(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
+  return `${new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(amount)}/-`;
 }
 
 export function discountPercent(price: number, compareAt?: number | null): number {

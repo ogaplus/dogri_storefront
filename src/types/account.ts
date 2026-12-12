@@ -68,6 +68,8 @@ export interface CodCheck {
   advanceAmount: number;
   payOnDelivery: number;
   advancePercent: number;
+  /** Flat COD handling fee added to COD orders (migration 20261212130000); missing on older APIs. */
+  codFee?: number;
 }
 
 export interface CouponOffer {
@@ -99,6 +101,8 @@ export interface Quote {
   giftWrapOption?: { available: boolean; title: string; description: string; allowMessage: boolean };
   giftWrapOptions?: GiftWrapOption[];
   cod?: CodCheck;
+  /** COD handling fee included in `total` when paying cash on delivery. */
+  codFeeAmount?: number;
   total: number;
 }
 
@@ -142,6 +146,8 @@ export interface OrderDetail {
   coupons?: { code: string; amount: number }[];
   paymentMethod?: "" | "prepaid" | "cod";
   codAdvanceAmount?: number;
+  /** COD handling fee included in `total`. */
+  codFeeAmount?: number;
   giftWrap?: boolean;
   giftWrapAmount?: number;
   giftMessage?: string;

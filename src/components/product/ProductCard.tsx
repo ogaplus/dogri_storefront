@@ -347,9 +347,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         </span>
         {/* Once a size is picked, the price is that size's price (sizes can cost different amounts). */}
         <span className="mt-1.5 flex items-baseline justify-center gap-1.5 sm:gap-2" aria-live="polite">
-          <span className="text-[10px] uppercase tracking-[0.16em] text-muted sm:text-[11px]">
-            {chosen ? `Size ${chosen.code}` : "From"}
-          </span>
+          {chosen && (
+            <span className="text-[10px] uppercase tracking-[0.16em] text-muted sm:text-[11px]">Size {chosen.code}</span>
+          )}
           <span className="text-[14px] font-bold tracking-[0.02em] sm:text-[16px]">{formatPrice(shownPrice)}</span>
           {showCompare && (
             <span className="text-[12px] text-muted line-through sm:text-[13px]">{formatPrice(comparePrice!)}</span>

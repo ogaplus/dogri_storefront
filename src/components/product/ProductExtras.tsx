@@ -178,9 +178,19 @@ export function HelpCard({ productTitle }: { productTitle: string }) {
             <span className="mt-0.5 block text-[12px] text-ivory/75">Talk to our customer care team.</span>
           </p>
           <div className="flex gap-2">
-            <a href={tel} className={cn(action, "border border-ivory/55 text-ivory hover:bg-ivory hover:text-terracotta")}>
+            {/* Phones get a Call button; laptops (no calling) show the number to dial instead. */}
+            <a
+              href={tel}
+              className={cn(action, "border border-ivory/55 text-ivory hover:bg-ivory hover:text-terracotta pointer-fine:hidden")}
+            >
               <Phone className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden /> Call
             </a>
+            <span
+              className={cn(action, "hidden select-all border border-ivory/55 tracking-[0.08em] text-ivory pointer-fine:inline-flex")}
+              title="Our phone number"
+            >
+              <Phone className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden /> {BRAND.phone}
+            </span>
             <a
               href={whatsappChatHref(`Hi ${BRAND.name}, I have a question about ${productTitle}`)}
               target="_blank"

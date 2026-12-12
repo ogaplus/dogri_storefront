@@ -2,6 +2,9 @@
  * Brand details. The Store API has no store-info endpoint yet, so these live in code until
  * DOGRI adds contact details and social links to Storefront Studio.
  */
+/** Name of the flat fee added to cash on delivery orders (amount set in Studio). */
+export const COD_FEE_LABEL = "COD handling fee";
+
 export const BRAND = {
   name: "DOGRI",
   tagline: "Ethnic wear from Jaipur",

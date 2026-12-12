@@ -36,9 +36,9 @@ describe("Currency", () => {
   });
 
   it("formats INR whole and foreign with cents", () => {
-    expect(formatMoney(2499, "INR", FALLBACK_RATES)).toBe("₹2,499");
+    expect(formatMoney(2499, "INR", FALLBACK_RATES)).toBe("₹2,499/-");
     expect(formatMoney(2000, "USD", { USD: 0.012 })).toBe("$24.00");
-    expect(formatMoney(2000, "XYZ", {})).toBe("₹2,000");
+    expect(formatMoney(2000, "XYZ", {})).toBe("₹2,000/-");
   });
 });
 
@@ -74,7 +74,7 @@ describe("Gift wrap", () => {
   });
 
   it("price labels", () => {
-    expect(giftOptionPrice(opt("per_box", 150, 3))).toBe("₹150 per box · up to 3 pieces each");
+    expect(giftOptionPrice(opt("per_box", 150, 3))).toBe("₹150/- per box · up to 3 pieces each");
     expect(giftOptionPrice(opt("per_item", 0))).toBe("Free");
     expect(
       giftWrapFrom({ available: true, title: "", description: "", price: 0, allowMessage: false, options: [opt("per_item", 0), opt("per_box", 150)] })
@@ -146,7 +146,7 @@ describe("Shop listing", () => {
 
 describe("Small helpers", () => {
   it("price, discount, SEO text", () => {
-    expect(formatPrice(12999)).toBe("₹12,999");
+    expect(formatPrice(12999)).toBe("₹12,999/-");
     expect(discountPercent(1500, 2000)).toBe(25);
     expect(discountPercent(2000, 1500)).toBe(0);
     expect(plainText("<p>Silk &amp; cotton&nbsp;kurta</p>")).toBe("Silk & cotton kurta");

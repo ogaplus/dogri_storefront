@@ -245,7 +245,6 @@ export function ProductDetailsClient({
   // A size that sells out while the page is open can no longer be bought.
   const selected = picked?.availability === "In Stock" ? picked : null;
   const inStock = options.some((o) => o.availability === "In Stock");
-  const prices = useMemo(() => [...new Set(options.map((o) => o.price))], [options]);
   // Complete-suit price: the API's price of the chosen size, or the lowest one before a size is chosen.
   const setCheapest = cheapestIn(setCode);
   const completePrice = selected?.price ?? setCheapest?.price ?? product.priceFrom;
@@ -480,9 +479,6 @@ export function ProductDetailsClient({
 
       <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-[22px] font-bold tracking-[0.01em] text-charcoal md:text-[24px]">
-          {!selected && prices.length > 1 ? (
-            <span className="mr-2 text-[11px] font-normal uppercase tracking-[0.16em] text-muted">From</span>
-          ) : null}
           {formatPrice(shownPrice)}
         </span>
         {discount > 0 && compareAt && (

@@ -63,7 +63,7 @@ describe("Bag", () => {
     } as unknown as ProductLine;
     useCartStore.getState().syncLines([line]);
     expect(items()[0].price).toBe(1800);
-    expect(items()[0].notice).toBe("Price dropped from ₹2,000 to ₹1,800.");
+    expect(items()[0].notice).toBe("Price dropped from ₹2,000/- to ₹1,800/-.");
   });
 
   it("'no longer available' notice goes away once the product is back", () => {
