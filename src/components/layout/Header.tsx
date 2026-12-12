@@ -78,6 +78,7 @@ export function Header({
   const rowARef = useRef<HTMLDivElement>(null);
   const toggleRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const closeTimer = useRef<number | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const focusPanel = useRef(false);
 
   // Row A has left the screen (only on desktop, where the header sticks below it).
@@ -137,6 +138,44 @@ export function Header({
     clearClose();
     closeTimer.current = window.setTimeout(() => setActiveMenu(null), 140);
   };
+
+  // An open menu closes when the page scrolls, when the pointer is outside the header, or on a
+  // click elsewhere. Browsers skip mouseleave while the page scrolls under a still pointer (and
+  // the header changes height as it compacts), so hover alone could leave a big menu stuck open.
+  useEffect(() => {
+    if (activeMenu === null) return;
+    const header = headerRef.current;
+    const startY = window.scrollY;
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > 24) setActiveMenu(null);
+    };
+    const outside = (e: PointerEvent) => {
+      const node = e.target as Node | null;
+      return !header || !node || !header.contains(node);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      // Same short delay as mouseleave; not restarted on every move, so it always runs out.
+      if (e.pointerType !== "mouse") return;
+      if (!outside(e)) {
+        // Back over the header or its menu: keep it open.
+        if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+        closeTimer.current = null;
+      } else if (closeTimer.current === null) {
+        closeTimer.current = window.setTimeout(() => setActiveMenu(null), 140);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (outside(e)) setActiveMenu(null);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [activeMenu]);
 
   const wishlistLabel = `Wishlist${savedCount ? ` (${savedCount})` : ""}`;
   const bagLabel = `Open shopping bag${bagCount ? ` (${bagCount} items)` : ""}`;
@@ -210,6 +249,7 @@ export function Header({
     <>
       <AnnouncementBar items={announcements} />
       <header
+        ref={headerRef}
         className={cn("sticky top-0 z-50 border-b border-border bg-ivory lg:-top-20", introOnLoad && "intro-header")}
         onMouseLeave={scheduleClose}
         onBlur={(e) => {
