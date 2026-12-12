@@ -1,5 +1,14 @@
 import { noStoreJson } from "@/lib/chat/rate-limit";
-import { BASE_CURRENCY, CURRENCY_CODES, FALLBACK_RATES, currencyForCountry, saneRate } from "@/lib/currency";
+import { dogriGet } from "@/lib/dogri/client";
+import type { SizeOptionsData } from "@/lib/sizes";
+import {
+  BASE_CURRENCY,
+  CURRENCY_CODES,
+  FALLBACK_RATES,
+  applyMarkups,
+  currencyForCountry,
+  saneRate,
+} from "@/lib/currency";
 
 /** Free daily reference rates (no key), tried in order. Each is cached on the server for 12 hours. */
 const SOURCES: { url: string; read: (body: unknown) => Record<string, number> | null }[] = [
@@ -38,12 +47,24 @@ async function loadRates(): Promise<{ rates: Record<string, number>; live: boole
   return { rates: FALLBACK_RATES, live: false };
 }
 
+/** Markup % per currency from Studio (Settings → Currency). Fails soft to "no markup". */
+async function loadMarkups(): Promise<Record<string, number>> {
+  try {
+    const { data } = await dogriGet<SizeOptionsData>("/options", {}, { live: true, revalidate: 120 });
+    return data?.currencyMarkups ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Display-currency data for the price switcher: units of each supported currency per 1 INR, and
  * the currency suggested for this visitor's country (Vercel's geo header; INR when unknown).
  */
 export async function GET(request: Request) {
-  const { rates, live } = await loadRates();
+  const [{ rates: dayRates, live }, markups] = await Promise.all([loadRates(), loadMarkups()]);
+  // The day's rate plus Studio's markup %; display only, checkout charges INR.
+  const rates = applyMarkups(dayRates, markups);
   const country = request.headers.get("x-vercel-ip-country");
   return noStoreJson({ data: { rates, live, suggested: currencyForCountry(country) } });
 }

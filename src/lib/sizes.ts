@@ -14,6 +14,8 @@ export interface SizeOptionsData {
   chartUnit?: "in" | "cm";
   /** Measurement chart edited in Studio; null/missing = DEFAULT_SIZE_CHART. */
   sizeChart?: import("@/lib/set-options").SizeChart | null;
+  /** Display-currency markup % by code, from Settings → Currency (missing = none). */
+  currencyMarkups?: Record<string, number>;
 }
 
 export function splitSize(code: string): { size: string; set: string } {
