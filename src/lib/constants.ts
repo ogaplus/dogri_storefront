@@ -12,7 +12,7 @@ export const BRAND = {
     "DOGRI brings you kurta sets, anarkalis and co-ords from Jaipur — comfortable fabrics, easy silhouettes and prints for every day and every celebration.",
   logo: { src: "/brand/dogri-logo.png", white: "/brand/dogri-logo-white.png", width: 415, height: 240 },
   email: "info@dogrijaipur.com",
-  phone: "+91 81466 15594",
+  phone: "+91 74809 55555",
   /**
    * DOGRI's WhatsApp Business number (the one the catalogue app sends from through MSG91), used by
    * every click-to-chat button. wa.me links are free: no API call, the chat opens in WhatsApp.

@@ -12,6 +12,8 @@ export interface SizeOptionsData {
   sets: { code: string; label: string; pieces: string[] }[];
   /** Size chart unit picked in Settings → Sizes & sets ("in" when not set). */
   chartUnit?: "in" | "cm";
+  /** Measurement chart edited in Studio; null/missing = DEFAULT_SIZE_CHART. */
+  sizeChart?: import("@/lib/set-options").SizeChart | null;
 }
 
 export function splitSize(code: string): { size: string; set: string } {
