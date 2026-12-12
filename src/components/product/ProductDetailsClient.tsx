@@ -845,9 +845,8 @@ export function ProductDetailsClient({
       </div>
 
       <BodyPortal>
-        <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title="Size Guide">
+        <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title="Size Guide" wide>
           <SizeGuideContent
-            highlight={selected ? splitSize(selected.code).size : null}
             unit={sizeNames?.chartUnit === "cm" ? "cm" : "in"}
           />
         </Modal>

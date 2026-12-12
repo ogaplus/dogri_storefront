@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { eyebrow } from "@/components/commerce/ui";
 import { SIZE_GUIDE, type ChartUnit } from "@/lib/set-options";
 import { cn } from "@/lib/utils";
 
@@ -10,117 +9,126 @@ const UNITS: { value: ChartUnit; label: string }[] = [
   { value: "cm", label: "CM" },
 ];
 
-/** Centimetres as on DOGRI's printed chart (88.90, 127.00); inches as they are (14.5, 46). */
+/** Size names as printed on DOGRI's chart. */
+const CHART_SIZE: Record<string, string> = { "2XL": "XXL", "3XL": "XXXL" };
+
+/** Section headings as printed on DOGRI's chart. */
+const SECTION: Record<string, string> = { Kurta: "Garment measurement (kurta)", Bottom: "Bottom measurement" };
+
+/** Centimetres as on the chart (88.90, 127.00); inches as they are (14.5, 46). */
 const show = (value: number, unit: ChartUnit) => (unit === "cm" ? value.toFixed(2) : String(value));
 
+// The chart's look: bold serif on plain white, dark rules, no tinted rows.
+const LINE = "#3a3433";
+// Lining figures (Georgia's old-style digits drop below the line, unlike the chart).
+const SERIF = 'Charter, "Bitstream Charter", Cambria, "Times New Roman", serif';
+
 /**
- * Body of the "Size guide" dialog: DOGRI's one measurement chart (kurta and bottom, every size),
- * the same on every product, with an Inches / CM switch.
+ * Body of the "Size guide" dialog: DOGRI's measurement chart, drawn like the printed one (kurta and
+ * bottom, every size), the same on every product, with an Inches / CM switch.
  */
-export function SizeGuideContent({
-  highlight,
-  unit: initialUnit = "in",
-}: {
-  /** The shopper's chosen size, marked in the table. */
-  highlight?: string | null;
-  /** Unit shown first (Settings → Sizes & sets); inches when not set. */
-  unit?: ChartUnit;
-}) {
+export function SizeGuideContent({ unit: initialUnit = "in" }: { /** Unit shown first; inches when not set. */ unit?: ChartUnit }) {
   const [unit, setUnit] = useState<ChartUnit>(initialUnit);
-  const unitLabel = unit === "cm" ? "cm" : "in";
+  const sizes = SIZE_GUIDE.tables[0].rows.map((r) => `${CHART_SIZE[r.code] ?? r.code} (${r.bust})`);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className={eyebrow}>{SIZE_GUIDE.title}</p>
-          <div role="group" aria-label="Measurement unit" className="inline-flex rounded-full border border-border bg-sand/60 p-0.5">
-            {UNITS.map((u) => (
-              <button
-                key={u.value}
-                type="button"
-                aria-pressed={unit === u.value}
-                onClick={() => setUnit(u.value)}
-                className={cn(
-                  "h-8 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors",
-                  unit === u.value ? "bg-terracotta text-white" : "text-charcoal/70 hover:text-charcoal"
-                )}
-              >
-                {u.label}
-              </button>
-            ))}
+    <div>
+      <div className="overflow-x-auto">
+        <div
+          className="min-w-[640px] overflow-hidden rounded-xl border-2 bg-white pb-3 font-bold [font-variant-numeric:lining-nums_tabular-nums] text-[#1d1d1b]"
+          style={{ borderColor: LINE, fontFamily: SERIF }}
+        >
+          <div className="relative border-b border-[#d9d4cf] bg-white px-4 py-2">
+            <h4 className="text-center text-[24px] font-bold uppercase leading-tight sm:text-[28px]" style={{ fontFamily: SERIF }}>
+              Measurement chart ({unit === "cm" ? "CM" : "Inches"})
+            </h4>
+            <div className="mt-1.5 flex justify-center font-normal lg:absolute lg:right-3 lg:top-1/2 lg:mt-0 lg:-translate-y-1/2" style={{ fontFamily: "var(--font-body)" }}>
+              <div role="group" aria-label="Measurement unit" className="inline-flex rounded-full border border-border bg-white/80 p-0.5">
+                {UNITS.map((u) => (
+                  <button
+                    key={u.value}
+                    type="button"
+                    aria-pressed={unit === u.value}
+                    onClick={() => setUnit(u.value)}
+                    className={cn(
+                      "h-8 rounded-full px-4 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors",
+                      unit === u.value ? "bg-terracotta text-white" : "text-charcoal/70 hover:text-charcoal"
+                    )}
+                  >
+                    {u.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-        <p className="mt-2 text-[12.5px] leading-relaxed text-charcoal/80">{SIZE_GUIDE.note[unit]}</p>
-      </div>
 
-      {SIZE_GUIDE.tables.map((table) => {
-        return (
-          <div key={table.name}>
-            <h4 className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-charcoal">{table.name}</h4>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[30rem] border-collapse text-center text-[13px] tabular-nums">
-                <caption className="sr-only">
-                  {table.name} measurements in {unit === "cm" ? "centimetres" : "inches"}
-                </caption>
-                <thead>
-                  <tr className="border-y border-border bg-sand/60 text-[10px] uppercase tracking-[0.14em] text-muted">
-                    <th scope="col" className="px-2 py-2.5 text-left font-normal">
-                      Size
-                    </th>
-                    {table.columns.map((column) => (
-                      <th key={column} scope="col" className="px-2 py-2.5 font-normal">
-                        {column}
-                        <span className="ml-1 normal-case tracking-normal opacity-70">({unitLabel})</span>
-                      </th>
+          {SIZE_GUIDE.tables.map((table) => (
+            <section key={table.name} className="px-3 sm:px-4">
+              <h5
+                className="mx-auto mb-2 mt-3 w-fit px-8 py-1 text-center text-[17px] font-bold uppercase sm:text-[18px]"
+                style={{ fontFamily: SERIF }}
+              >
+                {SECTION[table.name] ?? table.name}
+              </h5>
+              <div className="overflow-hidden rounded-lg border-[1.5px]" style={{ borderColor: LINE }}>
+                <table className="w-full border-collapse text-[15px] tabular-nums sm:text-[16px]">
+                  <caption className="sr-only">
+                    {table.name} measurements in {unit === "cm" ? "centimetres" : "inches"}
+                  </caption>
+                  <colgroup>
+                    <col className="w-[7%]" />
+                    <col className="w-[28%]" />
+                    {sizes.map((s) => (
+                      <col key={s} />
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {table.rows.map((row) => {
-                    const on = highlight === row.code;
-                    return (
-                      <tr
-                        key={row.code}
-                        aria-current={on ? "true" : undefined}
-                        className={cn("border-b border-border", on && "bg-terracotta/[0.08]")}
-                      >
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b-[1.5px] text-[14px] uppercase sm:text-[15px] [&>th]:py-1.5" style={{ borderColor: LINE }}>
+                      <th scope="col" className="border-r px-2 py-2 text-center" style={{ borderColor: LINE }}>
+                        No.
+                      </th>
+                      <th scope="col" className="border-r px-3 py-2 text-left" style={{ borderColor: LINE }}>
+                        Garment measurement
+                      </th>
+                      {sizes.map((s, i) => (
                         <th
-                          scope="row"
-                          className={cn("whitespace-nowrap px-2 py-2.5 text-left text-[12.5px] font-bold", on && "text-terracotta")}
+                          key={s}
+                          scope="col"
+                          className={cn("whitespace-nowrap px-2 py-2 text-center", i < sizes.length - 1 && "border-r")}
+                          style={{ borderColor: LINE }}
                         >
-                          {row.code} <span className="font-normal text-muted">({row.bust})</span>
+                          {s}
                         </th>
-                        {row[unit].map((value, i) => (
-                          <td key={table.columns[i]} className="px-2 py-2.5">
-                            {show(value, unit)}
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.columns.map((measure, m) => (
+                      <tr key={measure} className={cn(m > 0 && "border-t border-[#d9d4cf]")}>
+                        <td className="border-r px-2 py-1 text-center" style={{ borderColor: LINE }}>
+                          {m + 1}
+                        </td>
+                        <th scope="row" className="border-r px-3 py-1 text-left font-bold uppercase" style={{ borderColor: LINE }}>
+                          {measure}
+                        </th>
+                        {table.rows.map((row, i) => (
+                          <td
+                            key={row.code}
+                            className={cn("px-2 py-1 text-center", i < table.rows.length - 1 && "border-r")}
+                            style={{ borderColor: LINE }}
+                          >
+                            {show(row[unit][m], unit)}
                           </td>
                         ))}
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      })}
-
-      <div>
-        <h4 className={eyebrow}>How to measure</h4>
-        <dl className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed">
-          {SIZE_GUIDE.howToMeasure.map((step) => (
-            <div key={step.name} className="grid grid-cols-[3.25rem_1fr] gap-x-3">
-              <dt className="font-bold">{step.name}</dt>
-              <dd className="text-charcoal/80">{step.text}</dd>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           ))}
-        </dl>
+        </div>
       </div>
-
-      <p className="border border-border bg-sand/50 p-3.5 text-[12.5px] leading-relaxed text-charcoal/85">
-        {SIZE_GUIDE.tip}
-      </p>
     </div>
   );
 }
