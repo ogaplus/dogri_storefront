@@ -75,7 +75,10 @@ export function NewsletterPopup({ images }: { images: string[] }) {
 
   useEffect(() => {
     if (!open) return;
-    const t = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 350);
+    // Focus the email field only with a mouse: on phones it would throw the keyboard up over the sheet.
+    const t = window.matchMedia("(pointer: fine)").matches
+      ? window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 350)
+      : undefined;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
     return () => {
@@ -106,7 +109,7 @@ export function NewsletterPopup({ images }: { images: string[] }) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[80] grid place-items-center p-4"
+          className="fixed inset-0 z-[80] flex items-end justify-center md:items-center md:p-4"
           initial={reduce ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -117,8 +120,9 @@ export function NewsletterPopup({ images }: { images: string[] }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="newsletter-popup-title"
-            className="relative grid w-full max-w-[860px] overflow-hidden rounded-[22px] bg-ivory shadow-[0_40px_90px_-30px_rgba(46,36,34,0.7)] md:grid-cols-[1.05fr_1fr]"
-            initial={reduce ? false : { opacity: 0, y: 24, scale: 0.97 }}
+            // Phones: a sheet from the bottom that never runs off the screen (scrolls if it must).
+            className="relative grid max-h-[90dvh] w-full max-w-[860px] overflow-y-auto overscroll-contain rounded-t-[24px] bg-ivory shadow-[0_40px_90px_-30px_rgba(46,36,34,0.7)] md:max-h-none md:grid-cols-[1.05fr_1fr] md:overflow-hidden md:rounded-[22px]"
+            initial={reduce ? false : { opacity: 0, y: 40, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -127,12 +131,12 @@ export function NewsletterPopup({ images }: { images: string[] }) {
               type="button"
               onClick={close}
               aria-label="Close"
-              className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-ivory/90 text-charcoal shadow-sm transition-colors hover:bg-white md:bg-charcoal/25 md:text-white md:hover:bg-charcoal/45"
+              className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-ivory/90 text-charcoal shadow-sm md:h-9 md:w-9 transition-colors hover:bg-white md:bg-charcoal/25 md:text-white md:hover:bg-charcoal/45"
             >
               <X className="h-5 w-5" strokeWidth={1.6} />
             </button>
 
-            <div className="print-booti order-2 flex flex-col justify-center px-7 py-9 text-center [--print-opacity:0.05] sm:px-10 md:order-1 md:py-12">
+            <div className="print-booti order-2 flex flex-col justify-center px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-6 text-center [--print-opacity:0.05] sm:px-10 md:order-1 md:py-12">
               {done ? (
                 <div role="status">
                   <p id="newsletter-popup-title" className="text-[22px] uppercase leading-tight tracking-[0.06em] md:text-[26px]">
@@ -144,11 +148,11 @@ export function NewsletterPopup({ images }: { images: string[] }) {
                 </div>
               ) : (
                 <>
-                  <p className="label-caps mb-3 text-[11px] text-terracotta">The {BRAND.name} list</p>
-                  <h2 id="newsletter-popup-title" className="text-[22px] font-bold uppercase leading-[1.2] tracking-[0.04em] md:text-[26px]">
+                  <p className="label-caps mb-2 text-[10.5px] text-terracotta md:mb-3 md:text-[11px]">The {BRAND.name} list</p>
+                  <h2 id="newsletter-popup-title" className="text-[18px] font-bold uppercase leading-[1.25] tracking-[0.04em] md:text-[26px] md:leading-[1.2]">
                     Stay updated on exclusive offers from {BRAND.name}
                   </h2>
-                  <p className="mx-auto mt-3 max-w-sm text-[14px] leading-relaxed text-charcoal/75">
+                  <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-charcoal/75 md:mt-3 md:text-[14px]">
                     New launches, festive edits and members-first offers. No spam, ever.
                   </p>
                   <form
@@ -157,7 +161,7 @@ export function NewsletterPopup({ images }: { images: string[] }) {
                       e.preventDefault();
                       submit();
                     }}
-                    className="mt-7 space-y-3 text-left"
+                    className="mt-5 space-y-2.5 text-left md:mt-7 md:space-y-3"
                   >
                     <label data-field className="block">
                       <span className="sr-only">Email address</span>
@@ -173,7 +177,7 @@ export function NewsletterPopup({ images }: { images: string[] }) {
                           if (error) setError(false);
                         }}
                         placeholder="Your email"
-                        className="h-12 w-full rounded-xl border border-charcoal/20 bg-white px-4 text-[15px] outline-none placeholder:text-muted"
+                        className="h-11 w-full rounded-xl border border-charcoal/20 bg-white px-4 text-[15px] outline-none placeholder:text-muted"
                       />
                       {error && (
                         <span id="newsletter-popup-err" role="alert" className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-terracotta">
@@ -183,14 +187,14 @@ export function NewsletterPopup({ images }: { images: string[] }) {
                     </label>
                     <button
                       type="submit"
-                      className="h-12 w-full rounded-xl bg-terracotta text-[12px] font-bold uppercase tracking-[0.22em] text-white shadow-[0_14px_28px_-16px_rgba(122,26,21,0.9)] transition-colors hover:bg-terracotta-dark"
+                      className="h-11 w-full rounded-xl bg-terracotta text-[12px] font-bold uppercase tracking-[0.22em] text-white shadow-[0_14px_28px_-16px_rgba(122,26,21,0.9)] transition-colors hover:bg-terracotta-dark"
                     >
                       Subscribe
                     </button>
                   </form>
                 </>
               )}
-              <div className="mt-5 flex items-center justify-center gap-3 text-[12px] text-charcoal/60">
+              <div className="mt-4 flex items-center justify-center gap-3 text-[12px] text-charcoal/60 md:mt-5">
                 <span className="h-px w-8 bg-border" />
                 or
                 <span className="h-px w-8 bg-border" />
@@ -200,14 +204,20 @@ export function NewsletterPopup({ images }: { images: string[] }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => remember({ joined: true })}
-                className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-[#25D366]/50 bg-white px-5 py-2.5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-charcoal transition-colors hover:bg-[#25D366] hover:text-white"
+                className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full md:mt-4 border border-[#25D366]/50 bg-white px-5 py-2.5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-charcoal transition-colors hover:bg-[#25D366] hover:text-white"
               >
                 <SocialIcon name="whatsapp" className="h-4 w-4 text-[#25D366]" /> Get updates on WhatsApp
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </div>
 
-            <div className="relative order-1 h-52 overflow-hidden bg-sand sm:h-64 md:order-2 md:h-auto md:min-h-[460px]">
+            {/* Phones: a short photo band (none when Studio has no photos, instead of an empty grey block). */}
+            <div
+              className={cn(
+                "relative order-1 h-40 shrink-0 overflow-hidden bg-sand sm:h-56 md:order-2 md:h-auto md:min-h-[460px]",
+                images.length === 0 && "hidden md:block"
+              )}
+            >
               {images.map((url, i) => (
                 <div
                   key={url}
@@ -223,14 +233,15 @@ export function NewsletterPopup({ images }: { images: string[] }) {
                     fill
                     priority={i === 0}
                     sizes="(max-width: 767px) 100vw, 430px"
-                    className={cn("img-fashion object-cover", i === slide && !reduce && "popup-kenburns")}
+                    // The short phone band shows the outfit, not the empty backdrop above it.
+                    className={cn("img-fashion object-cover object-[50%_28%] md:object-top", i === slide && !reduce && "popup-kenburns")}
                   />
                 </div>
               ))}
               <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-charcoal/55 via-charcoal/5 to-transparent" />
-              <div className="absolute bottom-5 left-5 right-5 text-ivory">
+              <div className="absolute bottom-4 left-5 right-14 text-ivory md:bottom-5 md:right-5">
                 <span className="block text-[11px] uppercase tracking-[0.24em] text-ivory/80">Handcrafted in Jaipur</span>
-                <span className="mt-1 block text-[20px] leading-tight">Ready to ship, festive ready</span>
+                <span className="mt-1 block text-[17px] leading-tight md:text-[20px]">Ready to ship, festive ready</span>
                 {images.length > 1 && (
                   <div className="mt-3 flex gap-1.5" role="group" aria-label="Photos">
                     {images.map((url, i) => (
