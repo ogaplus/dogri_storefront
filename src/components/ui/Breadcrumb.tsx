@@ -22,20 +22,20 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-5">
       <JsonLd data={jsonLd} />
-      <ol className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] uppercase tracking-[0.18em] text-muted">
+      <ol className="flex min-w-0 items-center gap-x-2.5 text-[10.5px] uppercase tracking-[0.18em] text-muted">
         {items.map((item, index) => {
           const last = index === items.length - 1;
           return (
-            <li key={`${item.label}-${index}`} className="flex items-center gap-2.5">
+            <li key={`${item.label}-${index}`} className={last ? "flex min-w-0 items-center gap-2.5" : "flex shrink-0 items-center gap-2.5"}>
               {index > 0 && (
-                <span aria-hidden className="h-px w-3 bg-charcoal/30" />
+                <span aria-hidden className="h-px w-3 shrink-0 bg-charcoal/30" />
               )}
               {item.href && !last ? (
-                <Link href={item.href} className="transition-colors hover:text-terracotta">
+                <Link href={item.href} className="-my-2 inline-block py-2 transition-colors hover:text-terracotta">
                   {item.label}
                 </Link>
               ) : (
-                <span className="text-charcoal" aria-current={last ? "page" : undefined}>
+                <span className="truncate text-charcoal" title={item.label} aria-current={last ? "page" : undefined}>
                   {item.label}
                 </span>
               )}

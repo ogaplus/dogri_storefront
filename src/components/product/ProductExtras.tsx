@@ -186,7 +186,7 @@ export function HelpCard({ productTitle }: { productTitle: string }) {
               <Phone className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden /> Call
             </a>
             <span
-              className={cn(action, "hidden select-all border border-ivory/55 tracking-[0.08em] text-ivory pointer-fine:inline-flex")}
+              className={cn(action, "hidden select-all whitespace-nowrap border border-ivory/55 tracking-[0.08em] text-ivory pointer-fine:inline-flex")}
               title="Our phone number"
             >
               <Phone className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden /> {BRAND.phone}

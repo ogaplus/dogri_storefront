@@ -26,7 +26,8 @@ export function MobileNav({
   const open = useUIStore((s) => s.mobileNavOpen);
   const setOpen = useUIStore((s) => s.setMobileNavOpen);
   const setSearchOpen = useUIStore((s) => s.setSearchOpen);
-  const [expanded, setExpanded] = useState<number | null>(null);
+  // With a single section ("Shop by") a closed accordion leaves the menu looking empty: open it.
+  const [expanded, setExpanded] = useState<number | null>(() => (nav.length === 1 ? 0 : null));
   const reduce = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -237,7 +238,7 @@ export function MobileNav({
                 </li>
               </ul>
               <p className="pt-3 text-[11px] tracking-[0.06em] text-muted">
-                <a href={tel} className="hover:text-terracotta">
+                <a href={tel} className="whitespace-nowrap hover:text-terracotta">
                   {BRAND.phone}
                 </a>
                 <span aria-hidden className="mx-2">

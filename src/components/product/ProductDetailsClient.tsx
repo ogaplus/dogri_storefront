@@ -423,7 +423,7 @@ export function ProductDetailsClient({
           <div>
             <dt className="inline text-muted">Customer care: </dt>
             <dd className="inline">
-              {BRAND.phone} · {BRAND.email}
+              <span className="whitespace-nowrap">{BRAND.phone}</span> · {BRAND.email}
             </dd>
           </div>
         </dl>
@@ -550,7 +550,7 @@ export function ProductDetailsClient({
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-charcoal underline decoration-charcoal/40 underline-offset-[5px] transition-colors hover:text-terracotta hover:decoration-terracotta"
+            className="-my-2 inline-flex items-center gap-1.5 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-charcoal underline decoration-charcoal/40 underline-offset-[5px] transition-colors hover:text-terracotta hover:decoration-terracotta"
           >
             <Ruler className="h-4 w-4" strokeWidth={1.4} aria-hidden /> Size chart
           </button>

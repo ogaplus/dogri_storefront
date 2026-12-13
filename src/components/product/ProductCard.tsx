@@ -340,7 +340,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
 
       <Link href={href} className="block px-1 pb-1.5 pt-2.5 text-center leading-[1.4]">
         <span
-          className="block truncate text-[10px] font-normal uppercase tracking-[0.12em] transition-colors duration-200 group-hover:text-terracotta sm:text-[11px] sm:tracking-[0.2em]"
+          className="line-clamp-2 min-h-[2.8em] text-[11px] font-normal uppercase tracking-[0.08em] transition-colors duration-200 group-hover:text-terracotta sm:line-clamp-1 sm:min-h-0 sm:tracking-[0.2em]"
           title={product.title}
         >
           {product.title}

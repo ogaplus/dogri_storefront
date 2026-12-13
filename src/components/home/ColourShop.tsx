@@ -18,13 +18,40 @@ export interface ColourFamily {
   hex: string;
 }
 
-/** Price bands in INR (what the store prices in); labels follow the shopper's display currency. */
-const BANDS: { id: string; label: (fmt: (n: number) => string) => string; test: (p: number) => boolean }[] = [
-  { id: "all", label: () => "All prices", test: () => true },
-  { id: "u1000", label: (fmt) => `Under ${fmt(1000)}`, test: (p) => p < 1000 },
-  { id: "1000", label: (fmt) => `${fmt(1000)}–${fmt(1499)}`, test: (p) => p >= 1000 && p < 1500 },
-  { id: "1500", label: (fmt) => `${fmt(1500)}+`, test: (p) => p >= 1500 },
-];
+type Band = { id: string; label: (fmt: (n: number) => string) => string; test: (p: number) => boolean };
+
+const ALL_PRICES: Band = { id: "all", label: () => "All prices", test: () => true };
+
+/** "₹3,000–₹3,899/-": the "/-" suffix belongs once, at the end of a range. */
+const bare = (s: string) => s.replace(/\s*\/-$/, "");
+
+/**
+ * Price bands in INR (what the store prices in), cut from the prices actually on sale so no pill is
+ * ever empty: up to three bands split near the thirds, on round numbers (500s, else 100s).
+ * Labels follow the shopper's display currency.
+ */
+function priceBands(prices: number[]): Band[] {
+  const sorted = prices.filter((n) => n > 0).sort((a, b) => a - b);
+  if (sorted.length < 3) return [ALL_PRICES];
+  const min = sorted[0];
+  const max = sorted[sorted.length - 1];
+  const at = (q: number) => sorted[Math.floor(q * (sorted.length - 1))];
+  let cuts: number[] = [];
+  for (const step of [500, 100]) {
+    cuts = [...new Set([at(1 / 3), at(2 / 3)].map((v) => Math.round(v / step) * step))]
+      .filter((c) => c > min && c <= max)
+      .sort((a, b) => a - b);
+    if (cuts.length === 2) break;
+  }
+  const bands: Band[] = cuts.map((c, i) => {
+    if (i === 0) return { id: `u${c}`, label: (fmt) => `Under ${fmt(c)}`, test: (p) => p < c };
+    const prev = cuts[i - 1];
+    return { id: `${prev}-${c}`, label: (fmt) => `${bare(fmt(prev))}–${fmt(c - 1)}`, test: (p) => p >= prev && p < c };
+  });
+  const last = cuts[cuts.length - 1];
+  if (last !== undefined) bands.push({ id: `${last}+`, label: (fmt) => `${fmt(last)} & above`, test: (p) => p >= last });
+  return [ALL_PRICES, ...bands.filter((b) => sorted.some(b.test))];
+}
 
 /** Cards per screenful; "Show more" adds another. */
 const PAGE = 8;
@@ -91,6 +118,7 @@ export function ColourShop({
   const formatPrice = useFormatPrice();
   const [family, setFamily] = useState("all");
   const [band, setBand] = useState("all");
+  const bands = useMemo(() => priceBands(products.map((p) => p.priceFrom)), [products]);
   const [shown, setShown] = useState(PAGE);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const paletteRef = useRef<HTMLDivElement>(null);
@@ -134,9 +162,9 @@ export function ColourShop({
   }, [paletteOpen]);
 
   const matching = useMemo(() => {
-    const test = BANDS.find((b) => b.id === band)!.test;
+    const test = (bands.find((b) => b.id === band) ?? ALL_PRICES).test;
     return products.filter((p) => (family === "all" || p.family === family) && test(p.priceFrom));
-  }, [products, family, band]);
+  }, [products, family, band, bands]);
 
   if (products.length === 0) return null;
 
@@ -193,7 +221,7 @@ export function ColourShop({
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-white/60 p-2.5 md:mt-10 md:p-3">
           <div className="flex flex-wrap gap-2">
-            {BANDS.map((b) => {
+            {bands.map((b) => {
               const on = band === b.id;
               return (
                 <button

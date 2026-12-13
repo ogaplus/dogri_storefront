@@ -81,7 +81,7 @@ function Booti({ className }: { className?: string }) {
 }
 
 const heading = "mb-6 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
-const contactLink = "transition-colors hover:text-white";
+const contactLink = "-my-1.5 inline-block py-1.5 transition-colors hover:text-white";
 
 /**
  * Site footer: four service promises on white cards, then a panel set on a sand, block-printed
@@ -115,7 +115,7 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
                 {link && (
                   <>
                     {" "}
-                    <Link href={link.href} className="text-terracotta underline underline-offset-[3px] transition-colors hover:text-terracotta-dark">
+                    <Link href={link.href} className="py-2 text-terracotta underline underline-offset-[3px] transition-colors hover:text-terracotta-dark">
                       {link.label}
                     </Link>
                   </>
@@ -161,7 +161,7 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
                   </a>
                 </p>
                 <p className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                  <a href={tel} className={cn(contactLink, "inline-flex items-center gap-3.5")}>
+                  <a href={tel} className={cn(contactLink, "inline-flex items-center gap-3.5 whitespace-nowrap")}>
                     <Phone className="h-[18px] w-[18px] shrink-0 text-ivory" strokeWidth={1.3} aria-hidden />
                     {BRAND.phone}
                   </a>

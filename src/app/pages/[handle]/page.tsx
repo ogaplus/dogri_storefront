@@ -148,7 +148,7 @@ export default async function ContentPage({ params }: PageProps) {
               We&apos;re a call or an email away.
             </p>
             <div className="mt-6 space-y-3 text-[13px]">
-              <a href={tel} className="flex items-center gap-3 transition-colors hover:text-terracotta">
+              <a href={tel} className="flex items-center gap-3 whitespace-nowrap transition-colors hover:text-terracotta">
                 <Phone className="h-4 w-4 text-terracotta" strokeWidth={1.3} /> {BRAND.phone}
               </a>
               <a

@@ -14,7 +14,7 @@ import { whatsappChatHref } from "@/lib/whatsapp";
 
 const KEY = "dogri-newsletter-popup";
 /** How long after landing the popup appears. */
-const DELAY_MS = 3000;
+const DELAY_MS = 5000;
 /** After a close, wait this long before showing it again; after a sign-up, never again. */
 const SNOOZE_DAYS = 7;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

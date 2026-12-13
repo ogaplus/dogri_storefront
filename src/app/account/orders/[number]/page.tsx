@@ -323,7 +323,7 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
           <div className="rounded-2xl border border-border bg-white p-5 text-[12.5px] leading-relaxed">
             <p className="mb-1 font-semibold">Need help with this order?</p>
             <p className="text-muted">
-              Call <a href={`tel:${BRAND.phone.replace(/\s+/g, "")}`} className="text-charcoal underline underline-offset-2">{BRAND.phone}</a> or email{" "}
+              Call <a href={`tel:${BRAND.phone.replace(/\s+/g, "")}`} className="whitespace-nowrap text-charcoal underline underline-offset-2">{BRAND.phone}</a> or email{" "}
               <a href={`mailto:${BRAND.email}`} className="text-charcoal underline underline-offset-2">{BRAND.email}</a> and mention {order.number}.
             </p>
           </div>
