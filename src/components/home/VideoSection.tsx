@@ -6,6 +6,7 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { ctaOf } from "@/lib/dogri/links";
 import type { VideoSection as VideoSectionData } from "@/lib/dogri/types";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { cn } from "@/lib/utils";
 
 const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
 
@@ -13,7 +14,7 @@ const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min)
  * Storefront Studio "Video" section: an edge-to-edge Store video that plays muted on a loop
  * (browsers only autoplay muted video), with optional words and a button on top. It pauses while
  * off screen, never autoplays for "reduce motion" visitors, and has its own pause and sound
- * buttons. The frame follows the video's shape, kept between a tall phone crop and a wide band.
+ * buttons.
  */
 export function VideoSection({ section }: { section: VideoSectionData }) {
   const { video, poster, heading, subheading } = section;
@@ -24,8 +25,14 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
   const reduce = useReducedMotion();
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const [natural, setNatural] = useState<number | null>(null);
   // The visitor's own pause wins over scrolling back into view.
   const userPaused = useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.readyState >= 1 && el.videoWidth && el.videoHeight) setNatural(el.videoWidth / el.videoHeight);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
@@ -66,11 +73,9 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
     }
   }
 
-  const ratio = video.width && video.height ? video.width / video.height : 16 / 9;
-  const frame = {
-    "--video-ratio-mobile": clamp(ratio, 4 / 5, 16 / 9),
-    "--video-ratio": clamp(ratio, 1.5, 2.4),
-  } as CSSProperties;
+  const ratio = clamp(natural ?? (video.width && video.height ? video.width / video.height : 16 / 9), 0.5, 3.2);
+  const tall = ratio < 1;
+  const frame = { "--video-ratio": ratio.toFixed(4) } as CSSProperties;
   const hasWords = Boolean(heading || subheading || cta);
   const label = heading || "Dogri video";
 
@@ -79,11 +84,11 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
       data-tone="ivory"
       aria-label={label}
       style={frame}
-      className={
-        contained
-          ? "relative isolate mx-auto my-8 w-[calc(100%-2rem)] max-w-6xl overflow-hidden bg-charcoal aspect-(--video-ratio-mobile) md:my-12 md:aspect-(--video-ratio) md:max-h-[min(80svh,760px)]"
-          : "relative isolate w-full overflow-hidden bg-charcoal aspect-(--video-ratio-mobile) md:aspect-(--video-ratio) md:max-h-[min(80svh,760px)]"
-      }
+      className={cn(
+        "relative isolate overflow-hidden bg-charcoal aspect-(--video-ratio)",
+        contained ? "mx-auto my-8 w-[calc(100%-2rem)] max-w-6xl md:my-12" : "w-full",
+        tall && "md:max-h-[90svh]"
+      )}
     >
       <video
         ref={ref}
@@ -92,10 +97,14 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
         loop
         playsInline
         preload="metadata"
+        onLoadedMetadata={(e) => {
+          const v = e.currentTarget;
+          if (v.videoWidth && v.videoHeight) setNatural(v.videoWidth / v.videoHeight);
+        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         aria-label={label}
-        className="absolute inset-0 -z-10 h-full w-full object-cover"
+        className="absolute inset-0 -z-10 h-full w-full object-contain"
       >
         <source src={video.url} type={video.mimeType || undefined} />
       </video>

@@ -47,7 +47,7 @@ export function AnnouncementBar({ items }: { items: Announcement[] }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div className="container-premium relative flex min-h-9 items-center justify-center gap-2 py-1.5">
+      <div className="container-premium relative flex min-h-7 items-center justify-center gap-2 py-0.5">
         {BRAND.socials.length > 0 && (
           <div className="absolute left-8 top-1/2 hidden -translate-y-1/2 items-center gap-3 xl:flex">
             {BRAND.socials.map((s) => (

@@ -1277,3 +1277,14 @@ input[type="number"]::-webkit-outer-spin-button {
   .dogri-loader-ring { animation-duration: 2.4s; }
   .dogri-loader-logo, .dogri-loader-dot { animation: none; }
 }
+
+@keyframes hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.hero-progress {
+  animation-name: hero-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}

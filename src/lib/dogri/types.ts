@@ -223,12 +223,23 @@ export interface ResponsiveImage {
   mobile: PublicImage | null;
 }
 
+export interface FocusPoint {
+  x: number;
+  y: number;
+}
+
+export interface BannerFocus {
+  desktop: FocusPoint | null;
+  mobile: FocusPoint | null;
+}
+
 export interface PublicBanner {
   placement: BannerPlacement;
   heading: string;
   supportingText: string;
   cta: PublicCta | null;
   image: ResponsiveImage;
+  focus?: BannerFocus;
   textTone: "light" | "dark";
   /** Schedule window (null = open-ended). Only banners active at request time are returned. */
   startsAt: IsoDateTime | null;

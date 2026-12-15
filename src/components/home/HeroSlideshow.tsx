@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { ArtImage } from "@/components/home/ArtImage";
-import type { HeroSlide } from "@/components/home/hero-slides";
+import { focusPositions, type HeroSlide } from "@/components/home/hero-slides";
 import { useHydrated } from "@/lib/use-hydrated";
 import { cn } from "@/lib/utils";
 
@@ -62,11 +62,15 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
 
   if (count === 0) return null;
   const go = (next: number) => setIndex((next + count) % count);
-  const ratioOf = (img: { width?: number | null; height?: number | null } | null | undefined, fallback: number) =>
-    img?.width && img?.height ? img.width / img.height : fallback;
-  const ratio = 16 / 9;
-  const mobileRatio = slides.some((s) => s.image.mobile) ? 4 / 5 : ratio;
-
+  const allMobile = slides.every((s) => s.image.mobile);
+  const ratioOf = (img: { width: number | null; height: number | null } | null) =>
+    img?.width && img?.height ? img.width / img.height : 16 / 9;
+  const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+  const first = slides[0].image;
+  const boxRatio = {
+    "--hero-r-d": clamp(ratioOf(first.desktop), 1.2, 3.2).toFixed(4),
+    "--hero-r-m": clamp(ratioOf(allMobile ? first.mobile : first.desktop), 0.56, 2).toFixed(4),
+  } as CSSProperties;
   return (
     <section
       aria-roledescription="carousel"
@@ -90,8 +94,8 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
       }}
     >
       <div
-        className="relative aspect-(--hero-ratio-m) w-full md:aspect-(--hero-ratio)"
-        style={{ "--hero-ratio": ratio.toFixed(4), "--hero-ratio-m": mobileRatio.toFixed(4) } as React.CSSProperties}
+        className="relative w-full bg-sand aspect-(--hero-r-m) md:aspect-(--hero-r-d)"
+        style={boxRatio}
         aria-live={playing && !held ? "off" : "polite"}
       >
         {slides.map((slide, i) => {
@@ -102,10 +106,9 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
           const Heading = pageHeading && i === 0 ? "h1" : "h2";
           const hasText = Boolean(slide.heading || slide.subheading || slide.eyebrow || slide.cta);
           const intro = i === 0;
-          const deskRatio = ratioOf(slide.image.desktop, ratio);
-          const phoneRatio = slide.image.mobile ? ratioOf(slide.image.mobile, mobileRatio) : deskRatio;
-          const deskFits = Math.abs(deskRatio - ratio) / ratio < 0.03;
-          const phoneFits = Math.abs(phoneRatio - mobileRatio) / mobileRatio < 0.03;
+          const fx = focusPositions(slide.focus);
+          const shown = allMobile ? slide.image : { desktop: slide.image.desktop, mobile: null };
+          const fit = { "--fx-m": fx.mobile, "--fx-d": fx.desktop } as CSSProperties;
 
           return (
             <div
@@ -114,27 +117,15 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}`}
               inert={!active}
-              className={cn("absolute inset-0 transition-opacity ease-in-out", FADE, active ? "z-10 opacity-100" : "opacity-0")}
+              className={cn("absolute inset-0 overflow-hidden transition-opacity ease-in-out", FADE, active ? "z-10 opacity-100" : "opacity-0")}
             >
-              {!(deskFits && phoneFits) && (
-                <div
-                  aria-hidden
-                  className={cn("absolute inset-0 overflow-hidden", phoneFits ? "hidden" : "block", deskFits ? "md:hidden" : "md:block")}
-                >
-                  <ArtImage image={slide.image} alt="" sizes="25vw" className="scale-110 object-cover blur-2xl brightness-90" />
-                </div>
-              )}
-              <div className="absolute inset-0">
+              <div className="absolute inset-0" style={fit}>
                 <ArtImage
-                  image={slide.image}
+                  image={shown}
                   alt={slide.image.desktop.alt || slide.heading}
                   eager={i === 0}
                   quality={85}
-                  className={cn(
-                    "object-center",
-                    phoneFits ? "object-cover" : "object-contain",
-                    deskFits ? "md:object-cover" : "md:object-contain",
-                  )}
+                  className="object-cover object-[var(--fx-m)] md:object-[var(--fx-d)]"
                 />
               </div>
 
@@ -216,53 +207,72 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
 
         {count > 1 && (
           <>
-            <div className="intro-controls absolute inset-x-0 bottom-4 z-20 flex justify-center md:bottom-6">
-              <div className="flex items-center gap-3 rounded-full bg-wine-deep/35 py-1 pl-1.5 pr-3 backdrop-blur-sm md:pr-1.5">
-              <button
-                type="button"
-                aria-label="Previous slide"
-                onClick={() => go(index - 1)}
-                className="hidden h-7 w-7 place-items-center rounded-full text-ivory transition-colors hover:bg-ivory hover:text-charcoal md:grid"
-              >
-                <ChevronLeft className="h-4 w-4" strokeWidth={1.6} />
-              </button>
-              <button
-                type="button"
-                aria-label={paused ? "Play slideshow" : "Pause slideshow"}
-                aria-pressed={paused}
-                onClick={() => setPaused((p) => !p)}
-                disabled={Boolean(reduce)}
-                className="grid h-6 w-6 place-items-center rounded-full text-ivory transition-colors hover:bg-ivory hover:text-charcoal disabled:hidden"
-              >
-                {paused ? <Play className="h-3 w-3 fill-current" /> : <Pause className="h-3 w-3 fill-current" />}
-              </button>
-              <div className="flex items-center gap-1">
-                {slides.map((slide, i) => (
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-24 bg-linear-to-b from-transparent to-black/25 md:h-28" />
+            <div className="intro-controls absolute inset-x-0 bottom-4 z-20 md:bottom-7">
+              <div className="container-premium grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-ivory">
+                <p className="label-caps text-[11px] tabular-nums md:text-[12px]" aria-hidden>
+                  {String(index + 1).padStart(2, "0")}
+                  <span className="mx-2 inline-block h-px w-5 bg-ivory/60 align-middle md:w-7" />
+                  <span className="opacity-70">{String(count).padStart(2, "0")}</span>
+                </p>
+                <div className="flex items-center gap-3 md:gap-4">
                   <button
-                    key={`${slide.heading}-${i}`}
                     type="button"
-                    aria-label={`Go to slide ${i + 1}`}
-                    aria-current={i === index}
-                    onClick={() => go(i)}
-                    className="grid h-6 w-5 place-items-center"
+                    aria-label="Previous slide"
+                    onClick={() => go(index - 1)}
+                    className="hidden h-10 w-10 place-items-center rounded-full border border-ivory/40 transition-colors hover:border-ivory hover:bg-ivory hover:text-charcoal md:grid"
                   >
-                    <span
-                      className={cn(
-                        "block h-[7px] rounded-full bg-ivory transition-all duration-300",
-                        i === index ? "w-[22px] opacity-100" : "w-[7px] opacity-60"
-                      )}
-                    />
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.4} />
                   </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                aria-label="Next slide"
-                onClick={() => go(index + 1)}
-                className="hidden h-7 w-7 place-items-center rounded-full text-ivory transition-colors hover:bg-ivory hover:text-charcoal md:grid"
-              >
-                <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
-              </button>
+                  <div className="flex items-center gap-2 md:gap-3">
+                    {slides.map((slide, i) => (
+                      <button
+                        key={`${slide.heading}-${i}`}
+                        type="button"
+                        aria-label={`Go to slide ${i + 1}`}
+                        aria-current={i === index}
+                        onClick={() => go(i)}
+                        className="group/dot py-3"
+                      >
+                        <span className="relative block h-[2px] w-7 overflow-hidden rounded-full bg-ivory/35 transition-colors group-hover/dot:bg-ivory/60 md:w-12">
+                          {i === index &&
+                            (playing && !held ? (
+                              <span
+                                key={`${index}-${held}`}
+                                className="hero-progress absolute inset-0 origin-left bg-ivory"
+                                style={{ animationDuration: `${INTERVAL_MS}ms` }}
+                              />
+                            ) : (
+                              <span className="absolute inset-0 bg-ivory" />
+                            ))}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Next slide"
+                    onClick={() => go(index + 1)}
+                    className="hidden h-10 w-10 place-items-center rounded-full border border-ivory/40 transition-colors hover:border-ivory hover:bg-ivory hover:text-charcoal md:grid"
+                  >
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.4} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+                    aria-pressed={paused}
+                    onClick={() => setPaused((p) => !p)}
+                    disabled={Boolean(reduce)}
+                    className="grid h-8 w-8 place-items-center rounded-full border border-ivory/40 transition-colors hover:border-ivory hover:bg-ivory hover:text-charcoal disabled:hidden md:h-10 md:w-10"
+                  >
+                    {paused ? (
+                      <Play className="h-3 w-3 fill-current" />
+                    ) : (
+                      <Pause className="h-3 w-3 fill-current" />
+                    )}
+                  </button>
+                </div>
+                <span aria-hidden />
               </div>
             </div>
           </>

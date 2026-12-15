@@ -1,4 +1,5 @@
 import { getImageProps } from "next/image";
+import type { CSSProperties } from "react";
 import type { ResponsiveImage } from "@/lib/dogri/types";
 
 /** Preview photos stop working when the preview ends, so they skip the optimizer (as StoreImage does). */
@@ -16,6 +17,7 @@ export function ArtImage({
   eager = false,
   quality,
   className,
+  style,
 }: {
   image: ResponsiveImage;
   alt?: string;
@@ -23,12 +25,14 @@ export function ArtImage({
   eager?: boolean;
   quality?: number;
   className?: string;
+  style?: CSSProperties;
 }) {
   const common = {
     fill: true as const,
     sizes,
     quality,
     className,
+    style,
     ...(eager ? { loading: "eager" as const, fetchPriority: "high" as const } : {}),
   };
   const desktop = getImageProps({

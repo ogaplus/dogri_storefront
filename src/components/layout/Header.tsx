@@ -250,7 +250,7 @@ export function Header({
       <AnnouncementBar items={announcements} />
       <header
         ref={headerRef}
-        className={cn("sticky top-0 z-50 border-b border-border bg-ivory lg:-top-20", introOnLoad && "intro-header")}
+        className={cn("sticky top-0 z-50 border-b border-border bg-ivory lg:-top-16", introOnLoad && "intro-header")}
         onMouseLeave={scheduleClose}
         onBlur={(e) => {
           const next = e.relatedTarget as Node | null;
@@ -267,7 +267,7 @@ export function Header({
         {/* Row A: search · logo · icons (the whole header on mobile) */}
         <div
           ref={rowARef}
-          className="container-premium grid h-14 grid-cols-[1fr_auto_1fr] items-center lg:h-20"
+          className="container-premium grid h-14 grid-cols-[1fr_auto_1fr] items-center lg:h-16"
         >
           <div className="-ml-2 flex items-center lg:ml-0">
             <button
@@ -298,7 +298,7 @@ export function Header({
           </div>
 
           <Link href="/" aria-label="DOGRI home" className="block">
-            <Logo priority className="h-9 lg:h-14" />
+            <Logo priority className="h-9 lg:h-12" />
           </Link>
 
           <div className="-mr-2 flex items-center justify-end lg:mr-0">
