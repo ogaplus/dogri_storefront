@@ -14,17 +14,20 @@ export function ArtImage({
   alt,
   sizes = "100vw",
   eager = false,
+  quality,
   className,
 }: {
   image: ResponsiveImage;
   alt?: string;
   sizes?: string;
   eager?: boolean;
+  quality?: number;
   className?: string;
 }) {
   const common = {
     fill: true as const,
     sizes,
+    quality,
     className,
     ...(eager ? { loading: "eager" as const, fetchPriority: "high" as const } : {}),
   };

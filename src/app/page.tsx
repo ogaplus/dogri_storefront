@@ -90,7 +90,8 @@ const NEW_ARRIVALS = 12;
  * rows, campaign banner, craft story, photo grid, newsletter: add, hide or drag them in Studio).
  * The website adds three blocks of its own around them, all driven by the store's real data:
  *   hero slideshow → category tiles (collections) → Studio sections… → New Arrivals → Shop by colour
- *   → the newsletter and anything Studio placed after it → recently viewed. (The service promises
+ *   → the newsletter and anything Studio placed after it → recently viewed → any Video sections
+ *   Studio placed last, right above the footer. (The service promises
  *   — returns, worldwide shipping, payment, COD — open the site footer on every page.)
  * New Arrivals and Shop by colour sit just before Studio's newsletter (or after the last section when there is none).
  */
@@ -106,7 +107,12 @@ export default async function HomePage() {
   const sections = homepage?.sections ?? [];
   const heroIndex = sections.findIndex((s) => s.type === "hero");
   const hero = heroIndex >= 0 ? (sections[heroIndex] as HeroSection) : null;
-  const body = sections.filter((_, i) => i !== heroIndex);
+  const studioBody = sections.filter((_, i) => i !== heroIndex);
+  // Video sections at the very end of Studio's list sit last on the page, right above the footer.
+  let closingAt = studioBody.length;
+  while (closingAt > 0 && studioBody[closingAt - 1].type === "video") closingAt--;
+  const body = studioBody.slice(0, closingAt);
+  const closing = studioBody.slice(closingAt);
 
   // Everything before Studio's newsletter, then the newsletter and whatever follows it.
   const newsletterIndex = body.findIndex((s) => s.type === "newsletter");
@@ -176,6 +182,7 @@ export default async function HomePage() {
         heroIsPageHeading={false}
       />
       <RecentlyViewed />
+      <SectionRenderer sections={closing} heroIsPageHeading={false} />
     </>
   );
 }

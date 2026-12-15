@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: dogriImageHosts(),
+    qualities: [75, 85],
   },
   turbopack: {
     rules: {

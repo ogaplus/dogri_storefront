@@ -62,11 +62,10 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
 
   if (count === 0) return null;
   const go = (next: number) => setIndex((next + count) % count);
-  // Desktop frame follows the photos' own shape (Studio hero photos are about 16:9), so nothing
-  // is cut off; it only gets shorter when the screen is too short to show it whole.
-  const first = slides[0].image.desktop;
-  const ratio =
-    first.width && first.height ? Math.min(Math.max(first.width / first.height, 1.5), 2.4) : 16 / 9;
+  const ratioOf = (img: { width?: number | null; height?: number | null } | null | undefined, fallback: number) =>
+    img?.width && img?.height ? img.width / img.height : fallback;
+  const ratio = 16 / 9;
+  const mobileRatio = slides.some((s) => s.image.mobile) ? 4 / 5 : ratio;
 
   return (
     <section
@@ -91,12 +90,8 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
       }}
     >
       <div
-        className={cn(
-          "relative w-full md:aspect-(--hero-ratio) md:max-h-[max(26rem,calc(100svh-10rem))]",
-          // Phones: a tall 4:5 frame (capped to the screen) so the model stays large.
-          "aspect-[4/5] max-h-[calc(100svh-7rem)]"
-        )}
-        style={{ "--hero-ratio": ratio.toFixed(3) } as React.CSSProperties}
+        className="relative aspect-(--hero-ratio-m) w-full md:aspect-(--hero-ratio)"
+        style={{ "--hero-ratio": ratio.toFixed(4), "--hero-ratio-m": mobileRatio.toFixed(4) } as React.CSSProperties}
         aria-live={playing && !held ? "off" : "polite"}
       >
         {slides.map((slide, i) => {
@@ -106,10 +101,11 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
           const centered = slide.align === "center";
           const Heading = pageHeading && i === 0 ? "h1" : "h2";
           const hasText = Boolean(slide.heading || slide.subheading || slide.eyebrow || slide.cta);
-          // Only the first slide has the opening entrance. Its Ken Burns zoom starts once the page
-          // is interactive, so the entrance and the slow zoom never start from two different sizes.
           const intro = i === 0;
-          const zoom = active && (!intro || hydrated);
+          const deskRatio = ratioOf(slide.image.desktop, ratio);
+          const phoneRatio = slide.image.mobile ? ratioOf(slide.image.mobile, mobileRatio) : deskRatio;
+          const deskFits = Math.abs(deskRatio - ratio) / ratio < 0.03;
+          const phoneFits = Math.abs(phoneRatio - mobileRatio) / mobileRatio < 0.03;
 
           return (
             <div
@@ -120,25 +116,26 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
               inert={!active}
               className={cn("absolute inset-0 transition-opacity ease-in-out", FADE, active ? "z-10 opacity-100" : "opacity-0")}
             >
-              {/* A very slow zoom (Ken Burns); it resets only after the slide has faded out. */}
-              <div
-                className={cn(
-                  "absolute inset-0 origin-top",
-                  !reduce &&
-                    (zoom
-                      ? "scale-[1.06] transition-transform duration-[9000ms] ease-linear"
-                      : "transition-transform duration-0 delay-[1000ms]")
-                )}
-              >
-                <div className={cn("absolute inset-0", intro && "intro-image")}>
-                  <ArtImage
-                    image={slide.image}
-                    alt={slide.image.desktop.alt || slide.heading}
-                    eager={i === 0}
-                    // Anchored to the top: when the frame must crop, faces stay in and only the hem goes.
-                    className="object-cover object-top"
-                  />
+              {!(deskFits && phoneFits) && (
+                <div
+                  aria-hidden
+                  className={cn("absolute inset-0 overflow-hidden", phoneFits ? "hidden" : "block", deskFits ? "md:hidden" : "md:block")}
+                >
+                  <ArtImage image={slide.image} alt="" sizes="25vw" className="scale-110 object-cover blur-2xl brightness-90" />
                 </div>
+              )}
+              <div className="absolute inset-0">
+                <ArtImage
+                  image={slide.image}
+                  alt={slide.image.desktop.alt || slide.heading}
+                  eager={i === 0}
+                  quality={85}
+                  className={cn(
+                    "object-center",
+                    phoneFits ? "object-cover" : "object-contain",
+                    deskFits ? "md:object-cover" : "md:object-contain",
+                  )}
+                />
               </div>
 
               {hasText && (

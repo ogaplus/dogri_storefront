@@ -8,6 +8,7 @@ import { ProductRail } from "@/components/home/ProductRail";
 import { ProductTabs, type ProductTab } from "@/components/home/ProductTabs";
 import { PromoBanner } from "@/components/home/PromoBanner";
 import { RichTextBlock } from "@/components/home/RichTextBlock";
+import { VideoSection } from "@/components/home/VideoSection";
 import { ROW_TONES, type WashTone } from "@/components/motion/tones";
 import { ctaOf, type Cta } from "@/lib/dogri/links";
 import type {
@@ -130,6 +131,8 @@ export function SectionRenderer({
             placeholder={section.placeholder}
           />
         );
+      case "video":
+        return <VideoSection section={section} />;
       default:
         return null; // a section type added to the API later
     }

@@ -304,6 +304,28 @@ export interface NewsletterSection {
   placeholder: string;
 }
 
+/** A Store media library video (MP4 / WebM): a direct file for a <video> src. */
+export interface PublicVideo {
+  url: string;
+  /** "video/mp4" or "video/webm". */
+  mimeType: string;
+  width: number | null;
+  height: number | null;
+}
+
+/** Full-width video that plays muted on a loop, with optional words and a button. */
+export interface VideoSection {
+  type: "video";
+  heading: string;
+  subheading: string;
+  cta: PublicCta | null;
+  video: PublicVideo;
+  /** Still image shown until the video plays; null = the video's first frame. */
+  poster: PublicImage | null;
+  layout?: "full" | "contained";
+  autoplay?: boolean;
+}
+
 export type PublicSection =
   | HeroSection
   | ImageTextSection
@@ -312,7 +334,8 @@ export type PublicSection =
   | EditorialSection
   | RichTextSection
   | PromoBannerSection
-  | NewsletterSection;
+  | NewsletterSection
+  | VideoSection;
 
 export type SectionType = PublicSection["type"];
 
