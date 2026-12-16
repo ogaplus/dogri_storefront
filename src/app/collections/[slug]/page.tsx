@@ -10,12 +10,7 @@ import {
   getInStockSizes,
 } from "@/lib/dogri/catalog";
 import { isHandle } from "@/lib/dogri/links";
-import {
-  LISTING_PAGE_SIZE,
-  applyListing,
-  listingFacets,
-  parseListingParams,
-} from "@/lib/dogri/listing";
+import { listingFacets } from "@/lib/dogri/listing";
 import { categoryTiles } from "@/lib/dogri/menu";
 import type { PublicImage } from "@/types";
 import { BRAND } from "@/lib/constants";
@@ -26,7 +21,10 @@ const ALL_HANDLE = "all";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateStaticParams() {
+  return [];
 }
 
 interface ListingHeader {
@@ -83,20 +81,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function CollectionPage({ params, searchParams }: PageProps) {
+export default async function CollectionPage({ params }: PageProps) {
   const { slug } = await params;
   const header = await loadHeader(slug);
   if (!header) notFound();
 
-  const state = parseListingParams(await searchParams);
   const [products, banners] = await Promise.all([
     slug === ALL_HANDLE ? getAllProducts() : getCollectionProducts(slug),
     getBanners("collection_top"),
   ]);
   // Size filter data; if availability is down the page still works without it.
   const sizes = await getInStockSizes(products.map((p) => p.handle)).catch(() => undefined);
-  const matching = applyListing([...products], state, sizes);
-  const visible = matching.slice(0, state.page * LISTING_PAGE_SIZE);
 
   const tiles = categoryTiles(products);
 
@@ -113,10 +108,10 @@ export default async function CollectionPage({ params, searchParams }: PageProps
         />
 
         <CollectionListingClient
-          products={visible}
-          total={matching.length}
+          handle={slug}
+          products={products}
+          sizes={sizes ? Object.fromEntries(sizes) : null}
           facets={listingFacets(products, sizes)}
-          state={state}
           emptyCollection={products.length === 0}
           categoryTiles={tiles}
           heading={slug === ALL_HANDLE ? "Shop all styles" : header.title}

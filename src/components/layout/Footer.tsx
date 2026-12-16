@@ -1,5 +1,22 @@
 import Link from "next/link";
-import { Banknote, Clock, Globe2, Mail, MapPin, MessageCircle, Phone, RotateCcw, ShieldCheck } from "lucide-react";
+import {
+  BadgeCheck,
+  Banknote,
+  Clock,
+  Gift,
+  Globe2,
+  Headphones,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  RotateCcw,
+  Scissors,
+  ShieldCheck,
+  Star,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 import { BRAND } from "@/lib/constants";
 import { SUPPORT_HOURS_TEXT } from "@/lib/support-hours";
 import { cn } from "@/lib/utils";
@@ -9,14 +26,47 @@ import { SocialIcon } from "@/components/ui/SocialIcon";
 import { Logo } from "@/components/ui/Logo";
 import { PaymentIcons } from "@/components/ui/PaymentIcons";
 import { CurrencySwitcher } from "@/components/layout/CurrencySwitcher";
+import type { FooterCard } from "@/lib/dogri/catalog";
 
 export interface FooterColumn {
   title: string;
   links: { label: string; href: string | null }[];
 }
 
+const CARD_ICONS: Record<string, LucideIcon> = {
+  returns: RotateCcw,
+  worldwide: Globe2,
+  shipping: Truck,
+  secure: ShieldCheck,
+  cod: Banknote,
+  gift: Gift,
+  support: Headphones,
+  handmade: Scissors,
+  quality: BadgeCheck,
+  star: Star,
+};
+
+const CARD_COLUMNS = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3", "lg:grid-cols-4"];
+
+interface ServicePromise {
+  icon: LucideIcon;
+  title: string;
+  note: string;
+  link?: { label: string; href: string };
+}
+
+function promisesFrom(cards: FooterCard[] | null | undefined): ServicePromise[] {
+  if (!cards) return PROMISES;
+  return cards.slice(0, 4).map((card) => ({
+    icon: CARD_ICONS[card.icon] ?? Star,
+    title: card.title,
+    note: card.text,
+    link: card.link ?? undefined,
+  }));
+}
+
 /** The four service promises that open the footer on every page. */
-const PROMISES = [
+const PROMISES: ServicePromise[] = [
   {
     icon: RotateCcw,
     title: "Easy returns",
@@ -50,17 +100,25 @@ function FooterLink({ label, href }: { label: string; href: string | null }) {
 const heading = "mb-6 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
 const contactLink = "-my-1.5 inline-block py-1.5 underline-offset-4 transition-colors hover:text-white hover:underline";
 
-export function Footer({ columns }: { columns: FooterColumn[] }) {
+export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: FooterCard[] | null }) {
   const tel = `tel:${BRAND.phone.replace(/\s+/g, "")}`;
+  const promises = promisesFrom(cards);
 
   return (
     <footer id="contact" className="mt-auto bg-ivory text-charcoal">
       <div className="border-t border-border bg-[#faf8f5]">
+      {promises.length > 0 && (
       <div className="px-3 pt-6 sm:px-6 md:px-10 md:pt-8">
-      <ul className="relative mx-auto grid max-w-[1440px] grid-cols-2 gap-px overflow-hidden border border-border bg-border lg:grid-cols-4">
-        {PROMISES.map(({ icon: Icon, title, note, link }) => (
+      <ul
+        className={cn(
+          "relative mx-auto grid max-w-[1440px] grid-cols-2 gap-px overflow-hidden border border-border bg-border",
+          promises.length === 1 && "grid-cols-1",
+          CARD_COLUMNS[promises.length]
+        )}
+      >
+        {promises.map(({ icon: Icon, title, note, link }, index) => (
           <li
-            key={title}
+            key={`${index}-${title}`}
             className="group flex items-center gap-3 bg-white px-3.5 py-3 md:gap-3.5 md:px-5 md:py-3.5"
           >
             <span className="grid h-8 w-8 shrink-0 place-items-center text-terracotta">
@@ -84,6 +142,7 @@ export function Footer({ columns }: { columns: FooterColumn[] }) {
         ))}
       </ul>
       </div>
+      )}
 
             <div className="pt-6 md:pt-8">
         <div className="overflow-hidden border-t border-border bg-white">

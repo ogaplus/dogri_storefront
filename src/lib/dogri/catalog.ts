@@ -19,6 +19,7 @@ import type {
   Sitemap,
 } from "./types";
 import type { ProductLine } from "@/types";
+import type { SizeOptionsData } from "@/lib/sizes";
 
 /** The Store API returns at most 50 items per page. */
 const PAGE_LIMIT = 50;
@@ -37,6 +38,22 @@ export const getHomepage = cache(async (): Promise<PageDetail | null> => {
 });
 
 /** Header and footer menus. A failure renders empty menus instead of breaking every page. */
+export interface FooterCard {
+  icon: string;
+  title: string;
+  text: string;
+  link: { label: string; href: string } | null;
+}
+
+export const getFooterCards = cache(async (): Promise<FooterCard[] | null> => {
+  try {
+    const { data } = await dogriGet<{ footerCards?: FooterCard[] | null }>("/store", {}, { live: true, revalidate: 60 });
+    return Array.isArray(data.footerCards) ? data.footerCards : null;
+  } catch {
+    return null;
+  }
+});
+
 export const getNavigation = cache(async (): Promise<Navigation> => {
   try {
     const { data } = await dogriGet<Navigation>("/navigation");
@@ -268,3 +285,8 @@ export const getCollectionCover = cache(async (handle: string): Promise<PublicIm
     return null;
   }
 });
+
+export async function getSizeOptions(): Promise<SizeOptionsData> {
+  const { data } = await dogriGet<SizeOptionsData>("/options", {}, { live: true, revalidate: 120 });
+  return data;
+}

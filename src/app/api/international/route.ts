@@ -1,5 +1,8 @@
 import { dogriGet } from "@/lib/dogri/client";
-import { apiError, json } from "@/lib/dogri/api-response";
+import { apiError } from "@/lib/dogri/api-response";
+
+export const dynamic = "force-static";
+export const revalidate = 60;
 
 interface InternationalData {
   enabled: boolean;
@@ -11,7 +14,7 @@ interface InternationalData {
 export async function GET() {
   try {
     const { data } = await dogriGet<InternationalData>("/international", {}, { live: true, revalidate: 60 });
-    return json(data);
+    return Response.json(data);
   } catch (error) {
     return apiError("international", error);
   }

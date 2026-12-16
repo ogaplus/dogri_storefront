@@ -13,6 +13,7 @@ import {
   getCollectionProducts,
   getPages,
   getProduct,
+  getSizeOptions,
 } from "@/lib/dogri/catalog";
 import { isHandle } from "@/lib/dogri/links";
 import { BRAND } from "@/lib/constants";
@@ -22,6 +23,10 @@ import type { ProductCard as ProductCardData, ProductDetail } from "@/types";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateStaticParams() {
+  return [];
 }
 
 async function loadProduct(params: PageProps["params"]) {
@@ -121,9 +126,10 @@ export default async function ProductPage({ params }: PageProps) {
   const product = await loadProduct(params);
   if (!product) notFound();
 
-  const [related, pages] = await Promise.all([
+  const [related, pages, sizeOptions] = await Promise.all([
     relatedProducts(product).catch(() => []),
     getPages().catch(() => []),
+    getSizeOptions().catch(() => null),
   ]);
   const shippingPage = pages.find((page) => page.handle.includes("shipping"));
   const { reviews, sample } = productReviews(product.handle, product.images.map((img) => img.url));
@@ -154,6 +160,7 @@ export default async function ProductPage({ params }: PageProps) {
           <StickyColumn offset={96}>
             <ProductDetailsClient
               product={product}
+              sizeOptions={sizeOptions}
               shippingPageHref={shippingPage ? `/pages/${shippingPage.handle}` : null}
             />
           </StickyColumn>

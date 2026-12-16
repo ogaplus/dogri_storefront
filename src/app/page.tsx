@@ -4,7 +4,7 @@ import { ColourShop } from "@/components/home/ColourShop";
 import { ProductRail } from "@/components/home/ProductRail";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
 import { IntroCurtain } from "@/components/home/IntroCurtain";
-import { bannerSlide, heroSlide } from "@/components/home/hero-slides";
+import { bannerSlide, heroSlides } from "@/components/home/hero-slides";
 import { ScrollFx } from "@/components/motion/ScrollFx";
 import { RecentlyViewed } from "@/components/product/RecentlyViewed";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
@@ -121,7 +121,7 @@ export default async function HomePage() {
   const afterColour = newsletterIndex >= 0 ? body.slice(newsletterIndex) : [];
 
   // Hero slides: Studio's hero section, then its scheduled hero banners.
-  const slides = [...(hero ? [heroSlide(hero)] : []), ...heroBanners.map(bannerSlide)];
+  const slides = [...(hero ? heroSlides(hero) : []), ...heroBanners.map(bannerSlide)];
 
   // Categories: collections marked "Featured" in Studio first, skipping any collection the page
   // already shows as a product row (New Arrivals, Bestsellers…). Up to six tiles.

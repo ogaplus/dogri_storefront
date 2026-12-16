@@ -1,18 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useMemo, useRef, useState, useTransition } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowUpDown, ChevronDown, Minus, Plus, SlidersHorizontal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { CategoryStrip } from "@/components/collection/CategoryStrip";
+import { CollectionWaitlist } from "@/components/collection/CollectionWaitlist";
 import { ListingBanner } from "@/components/collection/ListingBanner";
 import { btnOutline, btnPrimary, eyebrow, fieldInput, textAction } from "@/components/commerce/ui";
 import { ProductCard } from "@/components/product/ProductCard";
 import {
+  LISTING_PAGE_SIZE,
   SORT_OPTIONS,
   activeFilterCount,
+  applyListing,
+  parseListingParams,
   attributeKey,
   attributeLabel,
   categoryLabel,
@@ -33,12 +36,10 @@ import { Spinner } from "@/components/ui/Loader";
 type ListFilterKey = "category" | "fabric" | "colour";
 
 interface Props {
-  /** Products to show (already filtered, sorted and cut to the current page on the server). */
+  handle: string;
   products: ProductCardData[];
-  /** Products matching the filters, before paging. */
-  total: number;
+  sizes: Record<string, SizeCode[]> | null;
   facets: ListingFacets;
-  state: ListingState;
   /** The collection has no products at all (as opposed to none matching the filters). */
   emptyCollection: boolean;
   /** One photo tile per category in the whole collection (empty = no strip). */
@@ -51,18 +52,51 @@ interface Props {
 /** The banner sits after this many products in the DOM; the grid places it in the second row. */
 const BANNER_AFTER = 3;
 
-export function CollectionListingClient({
-  products,
-  total,
+const DEFAULT_STATE = parseListingParams({});
+
+const GRID_PHOTO_SIZES = "(max-width: 767px) 50vw, (max-width: 1535px) 30vw, 22vw";
+
+function searchRecord(search: URLSearchParams): Record<string, string[]> {
+  const record: Record<string, string[]> = {};
+  search.forEach((value, key) => {
+    (record[key] ??= []).push(value);
+  });
+  return record;
+}
+
+export function CollectionListingClient(props: Props) {
+  return (
+    <Suspense fallback={<Listing {...props} state={DEFAULT_STATE} />}>
+      <ListingFromUrl {...props} />
+    </Suspense>
+  );
+}
+
+function ListingFromUrl(props: Props) {
+  const search = useSearchParams();
+  const state = useMemo(() => parseListingParams(searchRecord(search)), [search]);
+  return <Listing {...props} state={state} />;
+}
+
+function Listing({
+  handle,
+  products: allProducts,
+  sizes,
   facets,
   state,
   emptyCollection,
   categoryTiles,
   banner,
   heading,
-}: Props) {
-  const router = useRouter();
+}: Props & { state: ListingState }) {
   const pathname = usePathname();
+  const sizeIndex = useMemo(() => (sizes ? new Map(Object.entries(sizes)) : undefined), [sizes]);
+  const matching = useMemo(
+    () => applyListing([...allProducts], state, sizeIndex),
+    [allProducts, state, sizeIndex]
+  );
+  const total = matching.length;
+  const products = matching.slice(0, state.page * LISTING_PAGE_SIZE);
   const [pending, startTransition] = useTransition();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const reduce = useReducedMotion();
@@ -83,7 +117,7 @@ export function CollectionListingClient({
 
   const navigate = (next: ListingState) => {
     startTransition(() => {
-      router.push(hrefOf(next), { scroll: false });
+      window.history.pushState(null, "", hrefOf(next));
     });
   };
 
@@ -231,9 +265,9 @@ export function CollectionListingClient({
     </div>
   );
 
-  const cells = products.map((product) => (
+  const cells = products.map((product, index) => (
     <div key={product.handle} className="animate-fade-in">
-      <ProductCard product={product} />
+      <ProductCard product={product} sizes={GRID_PHOTO_SIZES} eager={index < 4} />
     </div>
   ));
   if (banner && products.length >= 2) {
@@ -248,17 +282,7 @@ export function CollectionListingClient({
   }
 
   if (emptyCollection) {
-    return (
-      <div className="flex flex-col items-center py-16 text-center">
-        <h2 className="mb-3 font-serif text-[22px] tracking-[0.04em] md:text-[26px]">New pieces are on their way</h2>
-        <p className="mb-8 max-w-md text-[13px] leading-relaxed text-muted">
-          This collection has no products yet. Explore everything else in the meantime.
-        </p>
-        <Link href="/collections/all" className={cn(btnPrimary, "h-11 px-8")}>
-          Shop All
-        </Link>
-      </div>
-    );
+    return <CollectionWaitlist handle={handle} title={heading ?? ""} />;
   }
 
   return (

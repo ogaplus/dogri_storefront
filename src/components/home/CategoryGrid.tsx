@@ -23,9 +23,12 @@ export function CategoryGrid({ tiles }: { tiles: CategoryTile[] }) {
         Shop by category
       </h2>
       <div className="container-premium">
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 lg:grid-cols-6">
+        <ul className="flex flex-wrap justify-center gap-x-3 gap-y-8 md:gap-x-5">
           {tiles.map((tile, i) => (
-            <li key={tile.href}>
+            <li
+              key={tile.href}
+              className="w-[calc((100%_-_0.75rem)/2)] md:w-[calc((100%_-_2.5rem)/3)] lg:w-[calc((100%_-_6.25rem)/6)]"
+            >
               <ScrollIn delay={(i % 6) * 0.07}>
                 <Link href={tile.href} className="group block text-center">
                   <span className="sa-wipe sa-zoom relative block aspect-[4/5] overflow-hidden bg-sand">

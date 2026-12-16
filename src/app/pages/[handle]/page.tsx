@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/pages/ContactForm";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Mail, Phone } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { SectionRenderer } from "@/components/sections/SectionRenderer";
 import { TocNav, type TocItem } from "@/components/pages/TocNav";
-import { getPage, getPages } from "@/lib/dogri/catalog";
+import { getPage } from "@/lib/dogri/catalog";
 import { isHandle } from "@/lib/dogri/links";
 import type { PageDetail } from "@/lib/dogri/types";
 import { BRAND } from "@/lib/constants";
@@ -14,6 +13,10 @@ import { OG_BASE } from "@/lib/site";
 
 interface PageProps {
   params: Promise<{ handle: string }>;
+}
+
+export async function generateStaticParams() {
+  return [];
 }
 
 async function loadPage(params: PageProps["params"]) {
@@ -72,6 +75,60 @@ function textBody(page: PageDetail) {
   return { html, toc };
 }
 
+const CONTACT_KINDS: Record<string, string> = {
+  visit: "visit",
+  address: "visit",
+  call: "call",
+  phone: "call",
+  email: "email",
+  mail: "email",
+  whatsapp: "whatsapp",
+};
+
+function contactLines(html: string) {
+  return html.replace(
+    /<p>\s*<strong>\s*([A-Za-z ]+?)\s*:?\s*<\/strong>\s*:?\s*([\s\S]*?)<\/p>/g,
+    (all, label: string, rest: string) => {
+      const kind = CONTACT_KINDS[label.trim().toLowerCase()];
+      if (!kind) return all;
+      let body = rest.trim();
+      if (kind === "call" && !/<a\b/.test(body)) {
+        body = `<a href="tel:${decode(body).replace(/[^\d+]/g, "")}">${body}</a>`;
+      }
+      return `<p class="contact-line" data-kind="${kind}"><span class="sr-only">${label.trim()}: </span>${body}</p>`;
+    }
+  );
+}
+
+function VisitMap() {
+  const place = encodeURIComponent(BRAND.address);
+  return (
+    <figure className="overflow-hidden rounded-2xl border border-border bg-white shadow-[0_18px_40px_-28px_rgb(46_36_34/0.45)]">
+      <iframe
+        title={`Map to ${BRAND.name} in Jaipur`}
+        src={`https://maps.google.com/maps?q=${place}&z=15&output=embed`}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        className="block h-[240px] w-full border-0 [filter:grayscale(0.35)_sepia(0.12)] md:h-[270px]"
+      />
+      <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4">
+        <span>
+          <span className="label-caps block text-[11px] text-terracotta">Find us</span>
+          <span className="mt-1 block text-[14px] text-charcoal">Jaipur, Rajasthan</span>
+        </span>
+        <a
+          href={`https://www.google.com/maps/dir/?api=1&destination=${place}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-full border border-terracotta px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-terracotta transition-colors hover:bg-terracotta hover:text-ivory"
+        >
+          Get directions <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+        </a>
+      </figcaption>
+    </figure>
+  );
+}
+
 /** Centred page title with a hairline, booti and hairline underneath. */
 function PageTitle({ title }: { title: string }) {
   return (
@@ -98,11 +155,22 @@ export default async function ContentPage({ params }: PageProps) {
   const textOnly = page.sections.length > 0 && page.sections.every((s) => s.type === "rich_text");
 
   if (textOnly) {
-    const { html, toc } = textBody(page);
-    const others = (await getPages().catch(() => [])).filter((p) => p.handle !== page.handle);
-    const tel = `tel:${BRAND.phone.replace(/\s+/g, "")}`;
     const isContact = page.handle === "contact-us" || page.handle === "contact";
+    const body = textBody(page);
+    const toc = body.toc;
     const hasToc = toc.length > 1 && !isContact;
+    const html = isContact ? contactLines(body.html) : body.html;
+    const article = (
+      <article
+        className={
+          "dogri-rich-text page-text text-[14.5px] leading-[1.9] tracking-[0.02em] text-charcoal/85 md:text-[15px] " +
+          "[&>:first-child]:mt-0 [&_h2]:mt-12 [&_h2]:text-[clamp(1.2rem,1.05rem+0.5vw,1.5rem)] [&_h2]:leading-snug " +
+          "[&_h3]:text-[1.1rem] [&_a]:text-terracotta [&_a]:decoration-terracotta/40 " +
+          (hasToc || isContact ? "max-w-[720px]" : "mx-auto max-w-[720px]")
+        }
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
 
     return (
       <div className="container-premium pb-20 pt-6 md:pb-28 md:pt-10">
@@ -128,56 +196,17 @@ export default async function ContentPage({ params }: PageProps) {
           )}
 
           {/* Text */}
-          <article
-            className={
-              "dogri-rich-text page-text text-[14.5px] leading-[1.9] tracking-[0.02em] text-charcoal/85 md:text-[15px] " +
-              "[&>:first-child]:mt-0 [&_h2]:mt-12 [&_h2]:text-[clamp(1.2rem,1.05rem+0.5vw,1.5rem)] [&_h2]:leading-snug " +
-              "[&_h3]:text-[1.1rem] [&_a]:text-terracotta [&_a]:decoration-terracotta/40 " +
-              (hasToc || isContact ? "max-w-[720px]" : "mx-auto max-w-[720px]")
-            }
-            dangerouslySetInnerHTML={{ __html: html }}
-          />
+          {isContact ? (
+            <div className="min-w-0 max-w-[720px] space-y-10">
+              {article}
+              <VisitMap />
+            </div>
+          ) : (
+            article
+          )}
           {isContact && <ContactForm />}
         </div>
 
-        {/* Help */}
-        <div className="mt-16 grid gap-12 border-t border-border pt-12 md:mt-24 md:grid-cols-2 md:gap-16">
-          <div>
-            <p className="kicker">Need help?</p>
-            <p className="display-title mt-4 max-w-sm text-[clamp(22px,2.4vw,28px)] leading-snug">
-              We&apos;re a call or an email away.
-            </p>
-            <div className="mt-6 space-y-3 text-[13px]">
-              <a href={tel} className="flex items-center gap-3 whitespace-nowrap transition-colors hover:text-terracotta">
-                <Phone className="h-4 w-4 text-terracotta" strokeWidth={1.3} /> {BRAND.phone}
-              </a>
-              <a
-                href={`mailto:${BRAND.email}`}
-                className="flex items-center gap-3 break-all transition-colors hover:text-terracotta"
-              >
-                <Mail className="h-4 w-4 shrink-0 text-terracotta" strokeWidth={1.3} /> {BRAND.email}
-              </a>
-            </div>
-          </div>
-          {others.length > 0 && (
-            <div>
-              <p className="kicker">More help</p>
-              <ul className="mt-4 divide-y divide-border border-y border-border">
-                {others.map((p) => (
-                  <li key={p.handle}>
-                    <Link
-                      href={`/pages/${p.handle}`}
-                      className="group flex items-center justify-between py-3.5 text-[13px] transition-colors hover:text-terracotta"
-                    >
-                      {p.title}
-                      <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={1.3} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
       </div>
     );
   }

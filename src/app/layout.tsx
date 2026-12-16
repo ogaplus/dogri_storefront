@@ -16,6 +16,7 @@ import {
   getCollectionProducts,
   getCollections,
   getHomepage,
+  getFooterCards,
   getNavigation,
 } from "@/lib/dogri/catalog";
 import { linkHref, toFooterColumns, toNavEntries } from "@/lib/dogri/links";
@@ -58,7 +59,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // All cached (React cache + 60s fetch cache); a failure only drops the extras, never the page.
-  const [navigation, announcements, collections, readyToShip, products, homepage, heroBanners] = await Promise.all([
+  const [navigation, announcements, collections, readyToShip, products, homepage, heroBanners, footerCards] = await Promise.all([
     getNavigation(),
     getBanners("announcement"),
     getCollections().catch(() => [] as CollectionCard[]),
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     getAllProducts().catch(() => [] as ProductCard[]),
     getHomepage().catch(() => null),
     getBanners("home_hero"),
+    getFooterCards(),
   ]);
   // Studio's menu first and intact (with collection photo tiles); the website's "Shop by" goes
   // before Sale.
@@ -111,7 +113,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </HideOnPaths>
           <main className="flex-1 w-full min-w-0">{children}</main>
           <HideOnPaths paths={["/checkout"]}>
-            <Footer columns={toFooterColumns(navigation.footer)} />
+            <Footer columns={toFooterColumns(navigation.footer)} cards={footerCards} />
           </HideOnPaths>
           <NewsletterPopup images={popupImages} />
         </AppProviders>

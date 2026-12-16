@@ -1,6 +1,6 @@
 "use client";
 
-import { setName, sizeLabel, splitSize, useSizeOptions } from "@/lib/sizes";
+import { setName, sizeLabel, splitSize, useSizeOptions, type SizeOptionsData } from "@/lib/sizes";
 import { usePdpSetStore } from "@/store/pdp-set-store";
 import Link from "next/link";
 import { StoreImage } from "@/components/ui/StoreImage";
@@ -110,9 +110,11 @@ const RETURNS_PAGE_HREF = "/pages/returns-exchanges";
 
 export function ProductDetailsClient({
   product,
+  sizeOptions = null,
   shippingPageHref,
 }: {
   product: ProductDetail;
+  sizeOptions?: SizeOptionsData | null;
   /** Link to the shipping policy page, when Storefront Studio has one. */
   shippingPageHref: string | null;
 }) {
@@ -160,7 +162,7 @@ export function ProductDetailsClient({
   useEffect(() => {
     selectGallerySet(product.handle, setCode);
   }, [product.handle, setCode, selectGallerySet]);
-  const sizeNames = useSizeOptions();
+  const sizeNames = useSizeOptions(sizeOptions);
   const shownOptions = useMemo(
     () => options.filter((o) => splitSize(o.code).set === setCode && o.availability === "In Stock"),
     [options, setCode]

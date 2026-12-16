@@ -58,27 +58,27 @@ export function SizeGuideContent({
       </div>
 
       <div className="overflow-hidden rounded-lg border border-charcoal/60 bg-white">
-        <h4 className={cn("border-b px-3 py-2.5 text-center text-[14px] font-bold uppercase tracking-[0.14em] sm:text-[16px]", rule)}>
+        <h4 className={cn("border-b px-3 py-2 text-center text-[12.5px] font-bold uppercase tracking-[0.12em]", rule)}>
           Measurement chart ({unit === "cm" ? "CM" : "Inches"})
         </h4>
 
-        <div className="space-y-3 px-2 pb-3 sm:px-4 sm:pb-4">
+        <div className="space-y-2 px-2 pb-2.5 sm:px-3 sm:pb-3">
           {data.tables.map((table, t) => (
             <section key={`${table.title}-${t}`}>
-              <h5 className="mb-2 mt-3 text-center text-[11.5px] font-bold uppercase tracking-[0.16em] text-charcoal/85 sm:text-[12.5px]">
+              <h5 className="mb-1.5 mt-2.5 text-center text-[11.5px] font-semibold uppercase tracking-[0.12em] text-charcoal">
                 {table.title}
               </h5>
               <div className="overflow-x-auto rounded-md border border-charcoal/50">
-                <table className="w-full border-collapse text-[12.5px] tabular-nums text-charcoal sm:text-[14px]">
+                <table className="w-full border-collapse text-[12px] leading-tight tabular-nums text-charcoal sm:text-[12.5px]">
                   <caption className="sr-only">
                     {table.title} in {unit === "cm" ? "centimetres" : "inches"}
                   </caption>
                   <thead>
-                    <tr className="border-b border-charcoal/50 text-[10.5px] font-bold uppercase tracking-[0.06em] sm:text-[11.5px]">
-                      <th scope="col" className={cn("hidden w-12 border-r px-2 py-2 text-center sm:table-cell", rule)}>
+                    <tr className="border-b border-charcoal/50 font-semibold uppercase tracking-[0.04em]">
+                      <th scope="col" className={cn("hidden w-10 border-r px-2 py-1.5 text-center sm:table-cell", rule)}>
                         No.
                       </th>
-                      <th scope="col" className={cn("border-r px-2 py-2 text-left sm:px-3", rule)}>
+                      <th scope="col" className={cn("border-r px-2 py-1.5 text-left sm:px-3", rule)}>
                         <span className="sm:hidden">Size</span>
                         <span className="hidden sm:inline">Garment measurement</span>
                       </th>
@@ -86,11 +86,11 @@ export function SizeGuideContent({
                         <th
                           key={`${size.label}-${i}`}
                           scope="col"
-                          className={cn("px-1 py-2 text-center sm:px-2", i < data.sizes.length - 1 && cn("border-r", rule))}
+                          className={cn("px-1 py-1.5 text-center sm:px-2", i < data.sizes.length - 1 && cn("border-r", rule))}
                         >
                           {size.label}
                           {size.note ? (
-                            <span className="block font-semibold normal-case tracking-normal text-charcoal/60 sm:ml-1 sm:inline sm:text-charcoal">
+                            <span className="block normal-case tracking-normal sm:ml-1 sm:inline">
                               ({size.note})
                             </span>
                           ) : null}
@@ -101,11 +101,11 @@ export function SizeGuideContent({
                   <tbody>
                     {table.rows.map((row, r) => (
                       <tr key={`${row.name}-${r}`} className={cn(r > 0 && cn("border-t", rule))}>
-                        <td className={cn("hidden border-r px-2 py-[5px] text-center text-charcoal/70 sm:table-cell", rule)}>{r + 1}</td>
+                        <td className={cn("hidden border-r px-2 py-1 text-center sm:table-cell", rule)}>{r + 1}</td>
                         <th
                           scope="row"
                           className={cn(
-                            "border-r px-2 py-[5px] text-left text-[10.5px] font-bold uppercase tracking-[0.06em] sm:px-3 sm:text-[12.5px]",
+                            "border-r px-2 py-1 text-left font-semibold uppercase tracking-[0.04em] sm:px-3",
                             rule
                           )}
                         >
@@ -114,7 +114,7 @@ export function SizeGuideContent({
                         {data.sizes.map((size, i) => (
                           <td
                             key={`${size.label}-${i}`}
-                            className={cn("px-1 py-[5px] text-center sm:px-2", i < data.sizes.length - 1 && cn("border-r", rule))}
+                            className={cn("px-1 py-1 text-center sm:px-2", i < data.sizes.length - 1 && cn("border-r", rule))}
                           >
                             {chartValue(row.values[i] ?? null, unit)}
                           </td>

@@ -43,9 +43,13 @@ let cache: SizeOptionsData | null = null;
 let loading: Promise<SizeOptionsData | null> | null = null;
 
 /** Size and set names, loaded once per page view. */
-export function useSizeOptions(): SizeOptionsData | null {
-  const [data, setData] = useState<SizeOptionsData | null>(cache);
+export function useSizeOptions(initial: SizeOptionsData | null = null): SizeOptionsData | null {
+  const [data, setData] = useState<SizeOptionsData | null>(initial ?? cache);
   useEffect(() => {
+    if (initial) {
+      cache = initial;
+      return;
+    }
     if (cache) return;
     loading ??= fetch("/api/size-options")
       .then((r) => (r.ok ? (r.json() as Promise<SizeOptionsData>) : null))
@@ -56,6 +60,6 @@ export function useSizeOptions(): SizeOptionsData | null {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [initial]);
   return data;
 }

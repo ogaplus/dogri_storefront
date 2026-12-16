@@ -17,6 +17,7 @@ import {
 import { revealFieldError } from "@/lib/field-error";
 import { SUPPORT_HOURS_TEXT } from "@/lib/support-hours";
 import { cn } from "@/lib/utils";
+import { Spinner } from "@/components/ui/Loader";
 import { whatsappChatHref } from "@/lib/whatsapp";
 
 const PIN_KEY = "dogri-delivery-pin";
@@ -25,10 +26,33 @@ const PIN_KEY = "dogri-delivery-pin";
  * "Check delivery date": the shopper types a PIN code and sees an estimated delivery window for
  * their area (zone table in lib/delivery). The last PIN is remembered on this device.
  */
+const COURIER_WAIT_MS = 6000;
+
+function cityName(value: string | null | undefined): string {
+  return (value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function dayWord(n: number): string {
+  return `${n} ${n === 1 ? "day" : "days"}`;
+}
+
+function deliveryMath(result: DeliveryEstimate, courier: CourierDelivery | null): string {
+  const transit = courier?.serviceable ? (courier.daysAir ?? courier.daysSurface ?? null) : null;
+  if (transit != null && courier?.estimatedDate) {
+    const city = cityName(courier.city);
+    return `1 day to pack + ${dayWord(transit)} in transit${city ? ` to ${city}` : ""}, with up to 2 days' buffer.`;
+  }
+  return `Usual delivery time for ${result.area === "your area" ? "your area" : result.area}: ${result.minDays}–${result.maxDays} days.`;
+}
+
 export function DeliveryCheck() {
   const [pin, setPin] = useState("");
   const [result, setResult] = useState<DeliveryEstimate | null>(null);
   const [courier, setCourier] = useState<CourierDelivery | null>(null);
+  const [checking, setChecking] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const uid = useId();
@@ -40,7 +64,6 @@ export function DeliveryCheck() {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring a per-device preference after mount
         setPin(saved);
         const estimate = estimateDelivery(saved);
-        setResult(estimate);
         if (estimate) void askCourier(saved, estimate);
       }
     } catch {
@@ -49,10 +72,18 @@ export function DeliveryCheck() {
   }, []);
 
   async function askCourier(forPin: string, estimate: DeliveryEstimate) {
-    const info = await fetchCourierDelivery(forPin);
-    if (inputRef.current && inputRef.current.value !== forPin) return;
+    setChecking(forPin);
+    const info = await Promise.race([
+      fetchCourierDelivery(forPin),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), COURIER_WAIT_MS)),
+    ]);
+    if (inputRef.current && inputRef.current.value !== forPin) {
+      setChecking((current) => (current === forPin ? null : current));
+      return;
+    }
+    setChecking(null);
     setCourier(info);
-    if (info) setResult(courierEstimate(info, estimate));
+    setResult(info ? courierEstimate(info, estimate) : estimate);
   }
 
   const check = () => {
@@ -65,7 +96,7 @@ export function DeliveryCheck() {
       return;
     }
     setError(false);
-    setResult(estimate);
+    setResult(null);
     void askCourier(pin, estimate);
     try {
       window.localStorage.setItem(PIN_KEY, pin);
@@ -122,7 +153,14 @@ export function DeliveryCheck() {
             <CircleAlert className="h-3.5 w-3.5" strokeWidth={2} aria-hidden /> Enter a valid 6-digit PIN code.
           </p>
         )}
-        {result && courier && courier.serviceable === false ? (
+        {checking ? (
+          <p role="status" className="mt-3 flex items-center gap-2 text-[13px] leading-snug text-charcoal">
+            <Spinner className="h-4 w-4 shrink-0 text-terracotta" />
+            <span>
+              Checking delivery to <b>{checking}</b>…
+            </span>
+          </p>
+        ) : result && courier && courier.serviceable === false ? (
           <p role="status" className="badge-pop mt-3 flex items-start gap-2 text-[13px] leading-snug text-charcoal">
             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-terracotta" strokeWidth={2} aria-hidden />
             <span>
@@ -140,6 +178,7 @@ export function DeliveryCheck() {
               <b className="text-terracotta">
                 {formatDeliveryDate(result.from)} – {formatDeliveryDate(result.to)}
               </b>
+              <span className="mt-0.5 block text-[12px] text-charcoal/70">{deliveryMath(result, courier)}</span>
               {courier && courier.serviceable && (
                 <span className="mt-0.5 block text-[12.5px] text-charcoal/70">
                   {courier.cod ? "Cash on delivery available." : "Pay online for this PIN code (no cash on delivery)."}

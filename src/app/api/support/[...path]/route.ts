@@ -21,6 +21,7 @@ import { SUPPORT_LIMITS } from "@/lib/chat/types";
  *   POST /api/support/auth/sign-out
  *   GET  /api/support/conversation        ?after=<ISO time>
  *   POST /api/support/messages            { body, clientId?, sourcePath? }
+ *   POST /api/support/waitlist            { email, collection, sourcePath? }
  */
 
 const MINUTE = 60_000;
@@ -48,6 +49,12 @@ const schemas = {
     message: z.string().trim().min(5, "Write a little more (at least 5 characters).").max(3000),
     sourcePath: z.string().max(200).optional(),
     // Honeypot: real people never fill it.
+    website: z.string().max(0).optional(),
+  }),
+  waitlist: z.object({
+    email,
+    collection: z.string().trim().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(80),
+    sourcePath: sourcePath.optional(),
     website: z.string().max(0).optional(),
   }),
   requestCode: z.object({ email }),
@@ -110,6 +117,16 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
     void _honeypot;
     const token = (await getSupportToken()) ?? undefined;
     return relay(await supportFetch("POST", "/contact", form, token, ip), [201]);
+  }
+
+  if (method === "POST" && key === "waitlist") {
+    const blocked = limited(`support:waitlist:ip:${ip}`, 10, 60 * MINUTE);
+    if (blocked) return blocked;
+    const parsed = schemas.waitlist.safeParse(await readJson(request));
+    if (!parsed.success) return invalid(parsed.error);
+    const { website: _honeypot, ...form } = parsed.data;
+    void _honeypot;
+    return relay(await supportFetch("POST", "/waitlist", form, undefined, ip), [201]);
   }
 
   if (method === "POST" && key === "auth/request-code") {

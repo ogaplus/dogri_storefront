@@ -41,6 +41,9 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: dogriImageHosts(),
     qualities: [75, 85],
+    minimumCacheTTL: 2678400,
+    deviceSizes: [640, 828, 1080, 1440, 1920, 2560],
+    imageSizes: [64, 128, 256, 384],
   },
   turbopack: {
     rules: {

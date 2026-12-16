@@ -54,6 +54,7 @@ export interface CourierDelivery {
   daysAir?: number | null;
   daysSurface?: number | null;
   estimatedDate?: string | null;
+  city?: string | null;
   blockOrders?: boolean;
   message?: string;
 }

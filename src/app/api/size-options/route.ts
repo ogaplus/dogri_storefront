@@ -1,12 +1,13 @@
-import { dogriGet } from "@/lib/dogri/client";
-import { apiError, json } from "@/lib/dogri/api-response";
-import type { SizeOptionsData } from "@/lib/sizes";
+import { getSizeOptions } from "@/lib/dogri/catalog";
+import { apiError } from "@/lib/dogri/api-response";
+
+export const dynamic = "force-static";
+export const revalidate = 120;
 
 /** Store sizes and set combinations (names, pieces), from Settings → Sizes & sets. */
 export async function GET() {
   try {
-    const { data } = await dogriGet<SizeOptionsData>("/options", {}, { live: true, revalidate: 120 });
-    return json(data);
+    return Response.json(await getSizeOptions());
   } catch (error) {
     return apiError("size-options", error);
   }

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { Editorial } from "@/components/home/Editorial";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
-import { bannerSlide, heroSlide } from "@/components/home/hero-slides";
+import { bannerSlide, heroSlides } from "@/components/home/hero-slides";
 import { ImageText } from "@/components/home/ImageText";
 import { Newsletter } from "@/components/home/Newsletter";
 import { ProductRail } from "@/components/home/ProductRail";
@@ -92,7 +92,7 @@ export function SectionRenderer({
         return (
           <HeroSlideshow
             pageHeading={index === 0 && heroIsPageHeading}
-            slides={[heroSlide(section), ...(index === firstHero ? heroBanners.map(bannerSlide) : [])]}
+            slides={[...heroSlides(section), ...(index === firstHero ? heroBanners.map(bannerSlide) : [])]}
           />
         );
       case "featured_collection":

@@ -32,7 +32,15 @@ const PHOTO_SIZES = "(max-width: 767px) 65vw, (max-width: 1535px) 40vw, 25vw";
  * "+" button (touch): pick a size (required), then "Add to bag", and the photo flies into the bag.
  * With a mouse, hovering also cycles through the product's other photos (loaded with the sizes).
  */
-export function ProductCard({ product }: { product: ProductCardData }) {
+export function ProductCard({
+  product,
+  sizes = PHOTO_SIZES,
+  eager = false,
+}: {
+  product: ProductCardData;
+  sizes?: string;
+  eager?: boolean;
+}) {
   const formatPrice = useFormatPrice();
   const listingPrice = useListingPrice();
   const shipsToVisitor = useShipsToVisitor();
@@ -170,7 +178,8 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 src={product.image.url}
                 alt={product.image.alt || product.title}
                 fill
-                sizes={PHOTO_SIZES}
+                sizes={sizes}
+                {...(eager ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
                 className="img-fashion"
               />
             )}
@@ -182,7 +191,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                   src={img.url}
                   alt=""
                   fill
-                  sizes={PHOTO_SIZES}
+                  sizes={sizes}
                   className={cn(
                     "img-fashion transition-opacity duration-500 ease-out",
                     slide === i + 1 ? "opacity-100" : "opacity-0"

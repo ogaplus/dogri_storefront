@@ -255,6 +255,7 @@ export interface HeroSection {
   subheading: string;
   cta: PublicCta | null;
   image: ResponsiveImage;
+  slides?: PublicImage[];
   textTone: "light" | "dark";
   align: "left" | "center";
 }

@@ -10,6 +10,7 @@ interface PayStart {
   amount: number;
   currency: string;
   orderNumber: string;
+  notes?: Record<string, string>;
   prefill: { name: string; email: string; contact: string };
 }
 
@@ -81,6 +82,7 @@ export async function payForOrder(orderNumber: string): Promise<PayResult> {
       name: "DOGRI",
       description: `Order ${start.orderNumber}`,
       prefill: start.prefill,
+      notes: start.notes ?? { order_number: start.orderNumber, source: "DOGRI website" },
       theme: { color: "#ab3335" },
       handler: (response: RazorpaySuccess) => {
         api<OrderDetail>("POST", `/api/account/orders/${encodeURIComponent(orderNumber)}/pay/verify`, response)

@@ -26,6 +26,20 @@ export function heroSlide(section: HeroSection): HeroSlide {
   };
 }
 
+export function heroSlides(section: HeroSection): HeroSlide[] {
+  const first = heroSlide(section);
+  const photos = (section.slides ?? []).map(
+    (photo): HeroSlide => ({
+      ...first,
+      eyebrow: "",
+      heading: "",
+      subheading: "",
+      image: { desktop: photo, mobile: null },
+    })
+  );
+  return [first, ...photos];
+}
+
 export function bannerSlide(banner: PublicBanner): HeroSlide {
   return {
     eyebrow: "",
