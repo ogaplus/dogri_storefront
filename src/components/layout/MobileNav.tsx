@@ -161,13 +161,13 @@ export function MobileNav({
                                         <Link
                                           href={item.href}
                                           onClick={close}
-                                          className="text-[14px] text-charcoal/85 transition-colors hover:text-terracotta"
+                                          className="text-[13px] uppercase tracking-[0.08em] text-charcoal/85 transition-colors hover:text-terracotta"
                                         >
                                           {item.swatch && <Swatch colour={item.swatch} />}
                                           {item.label}
                                         </Link>
                                       ) : (
-                                        <span className="text-[14px] text-charcoal/85">{item.label}</span>
+                                        <span className="text-[13px] uppercase tracking-[0.08em] text-charcoal/85">{item.label}</span>
                                       )}
                                     </li>
                                   ))}

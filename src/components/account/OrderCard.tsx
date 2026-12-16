@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, RotateCcw, ShoppingBag } from "lucide-react";
+import { prefetchAccount } from "@/lib/account-api";
 import { sizeLabel } from "@/lib/sizes";
 import { whatsappChatHref } from "@/lib/whatsapp";
 import { cn, formatDate, formatPrice } from "@/lib/utils";
@@ -317,10 +318,16 @@ export function OrderCard({ order }: { order: OrderRow }) {
   const items = order.items ?? order.previews.map((p, i) => ({ lineNumber: i + 1, title: p.title, imageUrl: p.imageUrl, handle: null, size: "", quantity: 1 }));
   const extra = Math.max(0, order.itemCount - items.reduce((n, i) => n + i.quantity, 0));
   const base = `/account/orders/${encodeURIComponent(order.number)}`;
+  const prefetchDetail = () => prefetchAccount(`/api/account/orders/${encodeURIComponent(order.number)}`);
   const label = "text-[11px] uppercase tracking-[0.08em] text-muted";
 
   return (
-    <article className="rounded-xl border border-border bg-white">
+    <article
+      className="rounded-xl border border-border bg-white"
+      onMouseEnter={prefetchDetail}
+      onFocusCapture={prefetchDetail}
+      onTouchStart={prefetchDetail}
+    >
       {/* Facts strip */}
       <div className="flex flex-wrap items-start gap-x-8 gap-y-3 rounded-t-xl border-b border-border px-4 py-3 text-[12.5px] sm:px-5">
         <div>

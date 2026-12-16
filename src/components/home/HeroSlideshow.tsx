@@ -210,11 +210,7 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
             <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[15] h-24 bg-linear-to-b from-transparent to-black/25 md:h-28" />
             <div className="intro-controls absolute inset-x-0 bottom-4 z-20 md:bottom-7">
               <div className="container-premium grid grid-cols-[1fr_auto_1fr] items-center gap-4 text-ivory">
-                <p className="label-caps text-[11px] tabular-nums md:text-[12px]" aria-hidden>
-                  {String(index + 1).padStart(2, "0")}
-                  <span className="mx-2 inline-block h-px w-5 bg-ivory/60 align-middle md:w-7" />
-                  <span className="opacity-70">{String(count).padStart(2, "0")}</span>
-                </p>
+                <span aria-hidden />
                 <div className="flex items-center gap-3 md:gap-4">
                   <button
                     type="button"

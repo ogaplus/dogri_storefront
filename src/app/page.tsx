@@ -82,6 +82,7 @@ const inStock = (p: ProductCard) => p.availability === "In Stock" && p.image !==
 
 /** Most products the colour section filters through (newest first). */
 const COLOUR_PRODUCTS = 120;
+const SHOW_COLOUR_SHOP = false;
 /** Most products in the New Arrivals row (newest first). */
 const NEW_ARRIVALS = 12;
 
@@ -143,14 +144,14 @@ export default async function HomePage() {
     }))
   );
 
-  // Shop by colour: in-stock products tagged with the colour family of their colour attribute;
-  // only families that have products get a swatch.
-  const colourProducts = spreadLookalikes(
-    allProducts
-      .filter(inStock)
-      .slice(0, COLOUR_PRODUCTS)
-      .map((p) => ({ ...p, family: colourFamily(p.attributes.colour) }))
-  );
+  const colourProducts = SHOW_COLOUR_SHOP
+    ? spreadLookalikes(
+        allProducts
+          .filter(inStock)
+          .slice(0, COLOUR_PRODUCTS)
+          .map((p) => ({ ...p, family: colourFamily(p.attributes.colour) }))
+      )
+    : [];
   const colourFamilies = COLOUR_FAMILIES.filter((f) => colourProducts.some((p) => p.family === f.id)).map(
     ({ id, name, hex }) => ({ id, name, hex })
   );
@@ -175,7 +176,7 @@ export default async function HomePage() {
       <CategoryGrid tiles={tiles} />
       <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />
       <ProductRail title="New Arrivals" products={newArrivals} viewAll={{ label: "View all", href: "/collections/all" }} />
-      <ColourShop products={colourProducts} families={colourFamilies} />
+      {SHOW_COLOUR_SHOP && <ColourShop products={colourProducts} families={colourFamilies} />}
       <SectionRenderer
         sections={afterColour}
         stripBanners={beforeColour.length === 0 ? stripBanners : []}

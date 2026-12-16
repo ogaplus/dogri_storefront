@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpDown, Minus, Plus, SlidersHorizontal, X } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Minus, Plus, SlidersHorizontal, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { CategoryStrip } from "@/components/collection/CategoryStrip";
@@ -45,13 +45,11 @@ interface Props {
   categoryTiles: CategoryTile[];
   /** Studio's "collection_top" banner, shown as a wide tile after the first row of products. */
   banner: PublicBanner | null;
+  heading?: string;
 }
 
 /** The banner sits after this many products in the DOM; the grid places it in the second row. */
 const BANNER_AFTER = 3;
-
-const SORT_SELECT =
-  "border border-border bg-white px-3 py-2 text-[12px] tracking-[0.04em] outline-none transition-colors focus:border-terracotta";
 
 export function CollectionListingClient({
   products,
@@ -61,6 +59,7 @@ export function CollectionListingClient({
   emptyCollection,
   categoryTiles,
   banner,
+  heading,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -274,20 +273,44 @@ export function CollectionListingClient({
         }}
       />
 
+      {heading && (
+        <h2 className="mb-6 text-center font-sans text-[18px] font-bold uppercase tracking-[0.14em] md:text-[22px]">
+          {heading}
+        </h2>
+      )}
+
       <div
         ref={resultsRef}
-        className="mb-6 flex scroll-mt-28 flex-wrap items-center justify-between gap-3 border-b border-border pb-4 md:scroll-mt-36"
+        className="mb-6 grid scroll-mt-28 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border pb-4 md:scroll-mt-36"
       >
-        <p className={eyebrow} aria-live="polite">
+        <button
+          type="button"
+          onClick={() => {
+            if (window.matchMedia("(min-width: 1024px)").matches) {
+              document.getElementById("listing-filters")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+            } else {
+              setDrawerOpen(true);
+            }
+          }}
+          className="flex items-center gap-2 justify-self-start text-[12px] uppercase tracking-[0.14em]"
+        >
+          <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
+          Filter{activeCount > 0 && ` (${activeCount})`}
+          <span aria-hidden>&gt;</span>
+        </button>
+        <p className="text-center text-[12px] uppercase tracking-[0.14em]" aria-live="polite">
           {total} {total === 1 ? "product" : "products"}
           {pending && <span className="ml-2 normal-case tracking-normal">Updating…</span>}
         </p>
-        <label className="hidden items-center gap-3 lg:flex">
-          <span className={eyebrow}>Sort</span>
+        <label className="relative flex items-center gap-1 justify-self-end text-[12px] uppercase tracking-[0.14em]">
+          <span className="sr-only">Sort</span>
+          {SORT_OPTIONS.find((o) => o.value === state.sort)?.label ?? "Sort"}
+          <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.5} />
           <select
+            aria-label="Sort products"
             value={state.sort}
             onChange={(e) => navigate({ ...state, sort: e.target.value as ListingSort, page: 1 })}
-            className={SORT_SELECT}
+            className="absolute inset-0 cursor-pointer opacity-0"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -330,7 +353,7 @@ export function CollectionListingClient({
       )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[230px_1fr]">
-        <aside className="hidden max-h-[calc(100vh-9rem)] self-start overflow-y-auto pr-3 lg:sticky lg:top-32 lg:block">
+        <aside id="listing-filters" className="hidden max-h-[calc(100vh-9rem)] self-start overflow-y-auto pr-3 lg:sticky lg:top-32 lg:block">
           {filterPanel(true)}
         </aside>
 

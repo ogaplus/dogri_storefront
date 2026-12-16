@@ -2,12 +2,14 @@
 
 import { sizeLabel } from "@/lib/sizes";
 import Link from "next/link";
+import { MapPin } from "lucide-react";
 import { Suspense, use, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SignInForm } from "@/components/account/SignInForm";
 import { fieldInput, fieldLabel } from "@/components/commerce/ui";
 import { ApiError, api } from "@/lib/account-api";
 import { CONCERN_REASONS, EXCHANGE_SIZES } from "@/lib/concerns";
+import { BRAND } from "@/lib/constants";
 import { cn, formatDate, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
 import type { Concern, ConcernKind, OrderDetail } from "@/types/account";
@@ -249,6 +251,17 @@ function HelpInner({ number }: { number: string }) {
             placeholder={kind === "issue" ? "For example: the parcel arrived but the dupatta was missing." : ""}
           />
         </div>
+        {kind !== "issue" && (
+          <div className="flex gap-3 rounded-lg border border-border bg-white p-3.5 text-[13px] leading-relaxed">
+            <MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#ab3335]" strokeWidth={1.6} aria-hidden />
+            <div className="min-w-0">
+              <p className="font-semibold text-charcoal">Return at this address</p>
+              <p className="mt-0.5 text-charcoal">
+                {BRAND.name}, {BRAND.address}
+              </p>
+            </div>
+          </div>
+        )}
         {actions.returnsPolicy.policyNote && kind !== "issue" && (
           <p className="rounded-lg bg-sand/60 p-3 text-[12.5px] leading-relaxed">{actions.returnsPolicy.policyNote}</p>
         )}

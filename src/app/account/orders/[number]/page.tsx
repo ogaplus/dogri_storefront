@@ -7,11 +7,12 @@ import { useSearchParams } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { AddressText } from "@/components/account/AddressForm";
 import { OrderActions, OrderCancelPanel } from "@/components/account/OrderActions";
+import { PaymentInfo } from "@/components/account/PaymentDetails";
 import { OrderProgress, StatusPill } from "@/components/account/OrderStatus";
 import { TrackingTimeline } from "@/components/account/TrackingTimeline";
 import { SignInForm } from "@/components/account/SignInForm";
 import { btnPrimary, eyebrow, textAction } from "@/components/commerce/ui";
-import { ApiError, api } from "@/lib/account-api";
+import { ApiError, loadAccount, peekAccount } from "@/lib/account-api";
 import { useRefreshTick } from "@/lib/use-refresh-tick";
 import { payForOrder } from "@/lib/razorpay";
 import { BRAND, COD_FEE_LABEL } from "@/lib/constants";
@@ -20,11 +21,20 @@ import { useAccountStore } from "@/store/account-store";
 import type { OrderDetail } from "@/types/account";
 import { PageLoader } from "@/components/ui/Loader";
 
+const PAID_VIA: Record<string, string> = {
+  upi: "UPI",
+  card: "Card",
+  netbanking: "Net banking",
+  wallet: "Wallet",
+  bank_transfer: "Bank transfer",
+};
+
 export default function OrderPage({ params }: { params: Promise<{ number: string }> }) {
   const { number } = use(params);
   const status = useAccountStore((s) => s.status);
   const placed = useSearchParams().get("placed") === "1";
-  const [order, setOrder] = useState<OrderDetail | null>(null);
+  const detailPath = `/api/account/orders/${encodeURIComponent(number)}`;
+  const [order, setOrder] = useState<OrderDetail | null>(() => peekAccount<OrderDetail>(detailPath) ?? null);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [payMessage, setPayMessage] = useState<string | null>(null);
@@ -54,14 +64,19 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
 
   // Re-read when the shopper comes back to the tab (status changed in the admin panel).
   const refreshTick = useRefreshTick();
+  const isGuest = status === "guest";
   useEffect(() => {
-    if (status !== "signed-in") return;
-    api<OrderDetail>("GET", `/api/account/orders/${encodeURIComponent(number)}`)
-      .then(setOrder)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load this order."));
-  }, [status, number, refreshTick]);
+    if (isGuest) return;
+    let alive = true;
+    loadAccount<OrderDetail>(detailPath)
+      .then((next) => alive && (setOrder(next), setError(null)))
+      .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Couldn't load this order."));
+    return () => {
+      alive = false;
+    };
+  }, [isGuest, detailPath, refreshTick]);
 
-  if (status === "loading") return <PageLoader />;
+  if (status === "loading" && !order) return <PageLoader />;
   if (status === "guest") {
     return (
       <div className="container-premium flex justify-center py-12">
@@ -83,6 +98,8 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
 
   const trackingHref = order.trackingUrl || null;
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const onlinePayment = order.paymentLog?.payments.find((p) => p.method !== "cod");
+  const paidVia = onlinePayment ? PAID_VIA[onlinePayment.method] ?? "" : "";
 
   return (
     <div className="container-premium py-8 md:py-12 max-w-5xl">
@@ -166,10 +183,12 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
             <p className={`${eyebrow} mb-2`}>Payment</p>
             <p className="text-[13px] font-semibold">
               {order.paymentMethod === "cod" ? "Cash on delivery" : order.paymentMethod === "prepaid" ? "Paid online" : "—"}
+              {paidVia ? <span className="font-normal text-muted"> · {paidVia}</span> : null}
             </p>
             <p className="mt-1 text-[13px] text-muted">
               {(order.amountPaid ?? 0) > 0 ? `${formatPrice(order.amountPaid ?? 0)} received` : order.paymentMethod === "cod" ? `${formatPrice(order.total - (order.codAdvanceAmount ?? 0))} to pay on delivery` : ""}
             </p>
+            <PaymentInfo order={order} />
             {order.gstin && <p className="mt-1 text-[12.5px]">GSTIN {order.gstin}</p>}
           </div>
           <div className="px-5 py-4 md:px-7">

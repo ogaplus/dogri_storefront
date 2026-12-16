@@ -230,7 +230,7 @@ export function Header({
               href={item.href}
               onClick={() => setActiveMenu(null)}
               className={cn(
-                "text-[13px] text-charcoal/80 transition-colors hover:text-terracotta",
+                "text-[12.5px] uppercase tracking-[0.08em] text-charcoal/80 transition-colors hover:text-terracotta",
                 nowrap && "whitespace-nowrap"
               )}
             >
@@ -238,7 +238,7 @@ export function Header({
               {item.label}
             </Link>
           ) : (
-            <span className="text-[13px] text-charcoal/80">{item.label}</span>
+            <span className="text-[12.5px] uppercase tracking-[0.08em] text-charcoal/80">{item.label}</span>
           )}
         </li>
       ))}

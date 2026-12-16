@@ -7,7 +7,7 @@ import { ChevronDown, Headphones, MapPin, MessageSquareWarning, Package, User } 
 import { AddressForm, AddressText } from "@/components/account/AddressForm";
 import { SignInForm } from "@/components/account/SignInForm";
 import { PageHeading, btnOutline, btnPrimary, fieldInput, fieldLabel, textAction } from "@/components/commerce/ui";
-import { ApiError, api } from "@/lib/account-api";
+import { ApiError, api, loadAccount, peekAccount, prefetchAccount } from "@/lib/account-api";
 import { useRefreshTick } from "@/lib/use-refresh-tick";
 import { cn, formatDate } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
@@ -62,6 +62,10 @@ function AccountPageInner() {
   const params = useSearchParams();
   const router = useRouter();
   const tab = (TABS.find((t) => t.id === params.get("tab"))?.id ?? null) as Tab | null;
+
+  useEffect(() => {
+    if (tab === null || tab === "orders") prefetchAccount(ordersUrl("all", "any", 1));
+  }, [tab]);
 
   if (status === "loading") {
     return <div className="container-premium py-16 text-center text-[13px] text-muted">Loading your account…</div>;
@@ -308,41 +312,66 @@ function GoToPage({ pages, onGo }: { pages: number; onGo: (n: number) => void })
   );
 }
 
+function ordersUrl(status: string, period: string, page: number): string {
+  const chosen = periodOptions().find((p) => p.value === period);
+  const q = new URLSearchParams({
+    limit: String(ORDERS_PER_PAGE),
+    offset: String((page - 1) * ORDERS_PER_PAGE),
+    status,
+  });
+  if (chosen?.since) q.set("since", chosen.since);
+  if (chosen?.until) q.set("until", chosen.until);
+  return `/api/account/orders?${q.toString()}`;
+}
+
+function OrdersSkeleton() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading orders">
+      {Array.from({ length: ORDERS_PER_PAGE }, (_, i) => (
+        <div key={i} className="animate-pulse overflow-hidden rounded-xl border border-border bg-white">
+          <div className="h-12 bg-sand/60" />
+          <div className="flex gap-4 p-4">
+            <div className="h-24 w-20 shrink-0 rounded bg-sand/70" />
+            <div className="flex-1 space-y-2.5 py-1">
+              <div className="h-3.5 w-2/5 rounded bg-sand/80" />
+              <div className="h-3 w-3/5 rounded bg-sand/60" />
+              <div className="h-3 w-1/4 rounded bg-sand/60" />
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function OrdersTab() {
   const [status, setStatus] = useState("all");
   const [period, setPeriod] = useState("any");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<OrdersPage | null>(null);
+  const [fetched, setFetched] = useState<OrdersPage | null>(null);
   const key = `${status}|${period}|${page}`;
+  const url = ordersUrl(status, period, page);
+  const cached = peekAccount<OrdersPage>(url);
+  const data = cached ?? fetched;
   const [loadedKey, setLoadedKey] = useState("");
-  const loading = loadedKey !== key;
+  const loading = loadedKey !== key && !cached;
   const [error, setError] = useState<string | null>(null);
   const periods = periodOptions();
   const refreshTick = useRefreshTick();
 
   useEffect(() => {
-    const chosen = periods.find((p) => p.value === period);
-    const q = new URLSearchParams({
-      limit: String(ORDERS_PER_PAGE),
-      offset: String((page - 1) * ORDERS_PER_PAGE),
-      status,
-    });
-    if (chosen?.since) q.set("since", chosen.since);
-    if (chosen?.until) q.set("until", chosen.until);
     let alive = true;
-    api<OrdersPage>("GET", `/api/account/orders?${q.toString()}`)
-      .then((d) => alive && (setData(d), setError(null)))
+    loadAccount<OrdersPage>(ordersUrl(status, period, page))
+      .then((d) => alive && (setFetched(d), setError(null)))
       .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Couldn't load your orders."))
       .finally(() => alive && setLoadedKey(`${status}|${period}|${page}`));
     return () => {
       alive = false;
     };
-    // periods is rebuilt each render from the same date; period is the real input.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, period, page, refreshTick]);
 
   if (error && !data) return <p className="text-[13px] text-terracotta">{error}</p>;
-  if (!data) return <p className="text-[13px] text-muted">Loading orders…</p>;
+  if (!data) return <OrdersSkeleton />;
   const noOrdersAtAll = (data.counts?.all ?? data.total) === 0 && status === "all" && period === "any";
   if (noOrdersAtAll) {
     return (

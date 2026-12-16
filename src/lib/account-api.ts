@@ -13,7 +13,38 @@ export class ApiError extends Error {
   }
 }
 
+const accountCache = new Map<string, unknown>();
+const accountInflight = new Map<string, Promise<unknown>>();
+
+export function peekAccount<T>(path: string): T | undefined {
+  return accountCache.get(path) as T | undefined;
+}
+
+export function loadAccount<T>(path: string): Promise<T> {
+  const running = accountInflight.get(path);
+  if (running) return running as Promise<T>;
+  const request = api<T>("GET", path)
+    .then((data) => {
+      accountCache.set(path, data);
+      return data;
+    })
+    .finally(() => accountInflight.delete(path));
+  accountInflight.set(path, request);
+  return request;
+}
+
+export function prefetchAccount(path: string): void {
+  if (accountCache.has(path) || accountInflight.has(path)) return;
+  void loadAccount(path).catch(() => undefined);
+}
+
+export function clearAccountCache(): void {
+  accountCache.clear();
+  accountInflight.clear();
+}
+
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (method !== "GET") clearAccountCache();
   let res: Response;
   try {
     res = await fetch(path, {

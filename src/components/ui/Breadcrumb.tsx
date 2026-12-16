@@ -8,7 +8,7 @@ interface Crumb {
 }
 
 /** Visible trail plus schema.org BreadcrumbList, so search results show the path. Server-only. */
-export function Breadcrumb({ items }: { items: Crumb[] }) {
+export function Breadcrumb({ items, hidden = false }: { items: Crumb[]; hidden?: boolean }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -19,6 +19,7 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
       ...(item.href ? { item: absoluteUrl(item.href) } : {}),
     })),
   };
+  if (hidden) return <JsonLd data={jsonLd} />;
   return (
     <nav aria-label="Breadcrumb" className="mb-5">
       <JsonLd data={jsonLd} />

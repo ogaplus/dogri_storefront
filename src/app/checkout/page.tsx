@@ -22,7 +22,7 @@ import { sizeLabel } from "@/lib/sizes";
 import { useCartTotals } from "@/lib/use-international";
 import { cn, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
-import { useCartStore } from "@/store/cart-store";
+import { MAX_QUANTITY, useCartStore } from "@/store/cart-store";
 import { useInternationalStore } from "@/store/international-store";
 import { useCouponDraftStore } from "@/store/coupon-draft-store";
 import type { CartItem } from "@/types";
@@ -190,6 +190,11 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
   const removeLine = (id: string) => {
     useCartStore.getState().removeItem(id);
     setBoxes([{ qty: {}, message: "" }]); // box plans use line numbers, which just shifted
+  };
+
+  const setLineQuantity = (id: string, quantity: number) => {
+    useCartStore.getState().updateQuantity(id, quantity);
+    setBoxes([{ qty: {}, message: "" }]);
   };
 
   // Saved addresses once signed in: pick the default, unless the shopper already started typing one.
@@ -549,6 +554,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
       noWrapIds={noWrapIds}
       onToggleGift={setLineGiftWrap}
       onRemove={removeLine}
+      onQuantity={setLineQuantity}
     />
   );
 
@@ -1504,6 +1510,7 @@ function Summary({
   noWrapIds,
   onToggleGift,
   onRemove,
+  onQuantity,
 }: {
   items: CartItem[];
   quote: Quote | null;
@@ -1523,6 +1530,7 @@ function Summary({
   noWrapIds: string[];
   onToggleGift: (id: string, on: boolean) => void;
   onRemove: (id: string) => void;
+  onQuantity: (id: string, quantity: number) => void;
 }) {
   const count = items.reduce((n, i) => n + i.quantity, 0);
   const discounts =
@@ -1562,6 +1570,31 @@ function Summary({
                 {unavailable && <span className="mt-0.5 block text-[12px] font-semibold text-terracotta">No longer available, remove it to continue</span>}
                 {item.availability === "Sold Out" && !unavailable && (
                   <span className="block text-[12px] font-semibold text-terracotta">Sold out</span>
+                )}
+                {!unavailable && item.availability !== "Sold Out" && (
+                  <span className="mt-1.5 flex w-fit items-center border border-[#d9d9d9]">
+                    <button
+                      type="button"
+                      aria-label={`Decrease quantity of ${item.title}`}
+                      disabled={item.quantity <= 1}
+                      onClick={() => onQuantity(item.id, item.quantity - 1)}
+                      className="grid h-7 w-7 place-items-center hover:text-terracotta disabled:opacity-35 disabled:hover:text-inherit"
+                    >
+                      <Minus className="h-3 w-3" strokeWidth={2} aria-hidden />
+                    </button>
+                    <span className="min-w-6 text-center text-[12.5px] tabular-nums" aria-live="polite">
+                      {item.quantity}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Increase quantity of ${item.title}`}
+                      disabled={item.quantity >= MAX_QUANTITY}
+                      onClick={() => onQuantity(item.id, item.quantity + 1)}
+                      className="grid h-7 w-7 place-items-center hover:text-terracotta disabled:opacity-35 disabled:hover:text-inherit"
+                    >
+                      <Plus className="h-3 w-3" strokeWidth={2} aria-hidden />
+                    </button>
+                  </span>
                 )}
                 {canWrap && gift && (
                   <button

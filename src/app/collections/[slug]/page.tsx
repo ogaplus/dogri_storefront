@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeading } from "@/components/commerce/ui";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { StoreImage } from "@/components/ui/StoreImage";
 import { CollectionListingClient } from "@/components/collection/CollectionListingClient";
 import {
   getAllProducts,
@@ -100,25 +98,10 @@ export default async function CollectionPage({ params, searchParams }: PageProps
   const matching = applyListing([...products], state, sizes);
   const visible = matching.slice(0, state.page * LISTING_PAGE_SIZE);
 
+  const tiles = categoryTiles(products);
+
   return (
     <div>
-      {header.image && (
-        <div className="relative h-[220px] overflow-hidden bg-sand md:h-[360px]">
-          <StoreImage
-            src={header.image.url}
-            alt={header.image.alt || header.title}
-            fill
-            className="object-cover object-[center_20%]"
-            sizes="100vw"
-            priority
-          />
-          <div className="absolute inset-0 bg-charcoal/30" />
-          <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
-            <h1 className="font-serif text-[28px] tracking-[0.06em] text-ivory md:text-[40px]">{header.title}</h1>
-          </div>
-        </div>
-      )}
-
       <div className="container-premium py-8 md:py-10">
         <Breadcrumb
           items={[
@@ -126,15 +109,8 @@ export default async function CollectionPage({ params, searchParams }: PageProps
             ...(slug === ALL_HANDLE ? [] : [{ label: "Shop", href: "/collections/all" }]),
             { label: header.title },
           ]}
+          hidden
         />
-
-        {!header.image && <PageHeading title={header.title} className={header.descriptionHtml ? "mb-4 md:mb-5" : undefined} />}
-        {header.descriptionHtml && (
-          <div
-            className="dogri-rich-text mx-auto mb-10 max-w-2xl text-center text-[13px] leading-relaxed text-charcoal/80"
-            dangerouslySetInnerHTML={{ __html: header.descriptionHtml }}
-          />
-        )}
 
         <CollectionListingClient
           products={visible}
@@ -142,7 +118,8 @@ export default async function CollectionPage({ params, searchParams }: PageProps
           facets={listingFacets(products, sizes)}
           state={state}
           emptyCollection={products.length === 0}
-          categoryTiles={categoryTiles(products)}
+          categoryTiles={tiles}
+          heading={slug === ALL_HANDLE ? "Shop all styles" : header.title}
           banner={banners[0] ?? null}
         />
       </div>

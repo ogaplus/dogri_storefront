@@ -132,6 +132,33 @@ export interface OrderRow {
   actions?: OrderActions | null;
 }
 
+export interface OrderPaymentEntry {
+  number: string;
+  method: string;
+  provider: string | null;
+  reference: string | null;
+  amount: number;
+  paidAt: string | null;
+  cardNetwork?: string | null;
+  cardLast4?: string | null;
+  cardType?: string | null;
+  cardIssuer?: string | null;
+  bank?: string | null;
+  wallet?: string | null;
+  vpa?: string | null;
+}
+
+export interface OrderRefundEntry {
+  number: string;
+  amount: number;
+  status: "requested" | "processed" | "failed";
+  reason: string;
+  reference: string | null;
+  method: string;
+  createdAt: string;
+  processedAt: string | null;
+}
+
 export interface OrderDetail {
   number: string;
   createdAt: string;
@@ -181,6 +208,7 @@ export interface OrderDetail {
   taxDetail?: TaxDetail | null;
   /** What the customer may do with the order now (store-account merges it into GET orders/:n). */
   actions?: OrderActions;
+  paymentLog?: { payments: OrderPaymentEntry[]; refunds: OrderRefundEntry[] } | null;
 }
 
 export interface OrderActions {
