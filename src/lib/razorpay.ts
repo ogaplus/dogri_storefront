@@ -81,9 +81,18 @@ export async function payForOrder(orderNumber: string): Promise<PayResult> {
       currency: start.currency,
       name: "DOGRI",
       description: `Order ${start.orderNumber}`,
+      // Square brand icon; outside the site's password gate, so Razorpay can load it on staging too.
+      image: `${window.location.origin}/icon.png`,
       prefill: start.prefill,
       notes: start.notes ?? { order_number: start.orderNumber, source: "DOGRI website" },
       theme: { color: "#ab3335" },
+      // Only UPI, cards and netbanking: no EMI (card or cardless), Pay Later or wallets.
+      config: {
+        display: {
+          hide: [{ method: "emi" }, { method: "cardless_emi" }, { method: "paylater" }, { method: "wallet" }],
+          preferences: { show_default_blocks: true },
+        },
+      },
       handler: (response: RazorpaySuccess) => {
         api<OrderDetail>("POST", `/api/account/orders/${encodeURIComponent(orderNumber)}/pay/verify`, response)
           .then((order) => finish({ status: "paid", order }))
