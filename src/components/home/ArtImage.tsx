@@ -1,5 +1,7 @@
+"use client";
+
 import { getImageProps } from "next/image";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ResponsiveImage } from "@/lib/dogri/types";
 
 /** Preview photos stop working when the preview ends, so they skip the optimizer (as StoreImage does). */
@@ -9,6 +11,9 @@ const isPreview = (url: string) => url.includes("/preview-photos/");
  * Art-directed photo that fills its (positioned) parent: the desktop crop from 768px up, the
  * mobile crop below it. Built on a <picture>, so the browser downloads only the crop it shows
  * (two next/image elements would both load). `eager` marks the LCP image.
+ *
+ * If the image optimizer fails (for example its monthly quota is used up), both crops load
+ * again straight from the store's CDN instead of leaving a broken image.
  */
 export function ArtImage({
   image,
@@ -27,6 +32,16 @@ export function ArtImage({
   className?: string;
   style?: CSSProperties;
 }) {
+  const [direct, setDirect] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  // A load that failed before hydration fired its error event with no handler attached:
+  // replay it so the direct load still happens.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (!direct && img && img.complete && img.naturalWidth === 0) img.dispatchEvent(new Event("error"));
+  }, [direct]);
+
   const common = {
     fill: true as const,
     sizes,
@@ -39,25 +54,29 @@ export function ArtImage({
     ...common,
     src: image.desktop.url,
     alt: alt ?? image.desktop.alt,
-    unoptimized: isPreview(image.desktop.url),
+    unoptimized: direct || isPreview(image.desktop.url),
   });
+  const imgEvents = {
+    ref: imgRef,
+    onError: direct ? undefined : () => setDirect(true),
+  };
 
   if (!image.mobile) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img {...desktop.props} alt={desktop.props.alt} />;
+    return <img key={direct ? "direct" : "optimized"} {...desktop.props} {...imgEvents} alt={desktop.props.alt} />;
   }
 
   const mobile = getImageProps({
     ...common,
     src: image.mobile.url,
     alt: alt ?? image.mobile.alt,
-    unoptimized: isPreview(image.mobile.url),
+    unoptimized: direct || isPreview(image.mobile.url),
   });
 
   return (
-    <picture>
+    <picture key={direct ? "direct" : "optimized"}>
       <source media="(min-width: 768px)" srcSet={desktop.props.srcSet ?? String(desktop.props.src)} sizes={sizes} />
-      <img {...mobile.props} alt={mobile.props.alt} />
+      <img {...mobile.props} {...imgEvents} alt={mobile.props.alt} />
     </picture>
   );
 }

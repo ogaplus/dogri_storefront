@@ -22,6 +22,8 @@ export function Logo({
       width={BRAND.logo.width}
       height={BRAND.logo.height}
       priority={priority}
+      // A small PNG: served as is, so it never depends on the image optimizer's quota.
+      unoptimized
       className={cn("w-auto", className ?? "h-10")}
     />
   );

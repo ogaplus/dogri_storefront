@@ -571,6 +571,7 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
                 width={BRAND.logo.width}
                 height={BRAND.logo.height}
                 priority
+                unoptimized
                 className="h-9 w-auto"
               />
             </Link>
