@@ -230,7 +230,7 @@ export function ProductCard({
             {/* Quick Shop: slides up on hover (desktop) or after "+" (touch). */}
             <div
               className={cn(
-                "absolute inset-x-2.5 bottom-2.5 z-10 bg-ivory p-2.5 transition-all duration-300 ease-out",
+                "absolute inset-x-2 bottom-2 z-10 bg-ivory px-2 pb-2 pt-1.5 transition-all duration-300 ease-out",
                 sizesOpen
                   ? "translate-y-0 opacity-100"
                   : "pointer-events-none translate-y-2 opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:pointer-events-auto [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100"
@@ -266,7 +266,7 @@ export function ProductCard({
                 <>
                   <p
                     className={cn(
-                      "mb-2 text-center text-[9.5px] uppercase tracking-[0.2em]",
+                      "mb-1.5 text-center text-[9px] uppercase tracking-[0.2em]",
                       needSize ? "font-bold text-terracotta" : "text-charcoal/75"
                     )}
                   >
@@ -294,7 +294,7 @@ export function ProductCard({
                           }}
                           aria-label={`Size ${option.code}`}
                           className={cn(
-                            "h-7 min-w-8 border px-2 text-[11px] transition-colors",
+                            "h-6 min-w-7 border px-1.5 text-[10.5px] transition-colors",
                             on
                               ? "border-terracotta bg-terracotta text-white"
                               : needSize
@@ -312,7 +312,7 @@ export function ProductCard({
                     onClick={add}
                     disabled={added}
                     className={cn(
-                      "mt-2.5 flex h-9 w-full items-center justify-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.18em] text-white transition-colors",
+                      "mt-2 flex h-8 w-full items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white transition-colors",
                       added
                         ? "bg-success"
                         : chosen

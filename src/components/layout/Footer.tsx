@@ -97,7 +97,7 @@ function FooterLink({ label, href }: { label: string; href: string | null }) {
   );
 }
 
-const heading = "mb-6 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
+const heading = "mb-5 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
 const contactLink = "-my-1.5 inline-block py-1.5 underline-offset-4 transition-colors hover:text-white hover:underline";
 
 export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: FooterCard[] | null }) {
@@ -151,8 +151,8 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
             style={{ "--links-fr": `${Math.max(columns.length, 1) * 0.75}fr` } as React.CSSProperties}
           >
             {/* Store and contact */}
-            <div className="relative bg-[#8b2c28] px-6 py-10 text-white sm:px-10 md:py-12">
-              <address className="space-y-6 text-[14px] not-italic leading-relaxed text-white/90">
+            <div className="relative bg-[#8b2c28] px-6 py-8 text-white sm:px-10">
+              <address className="space-y-5 text-[14px] not-italic leading-relaxed text-white/90">
                 <p className="flex gap-3.5">
                   <MapPin className="mt-1 h-[18px] w-[18px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
                   <span className="max-w-[30ch]">{BRAND.address}</span>
@@ -189,7 +189,7 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
 
             {/* Studio footer groups */}
             <div
-              className="grid grid-cols-2 gap-x-6 gap-y-10 px-6 py-10 sm:px-10 md:py-12 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))] lg:gap-0 lg:pl-12 lg:pr-0"
+              className="grid grid-cols-2 gap-x-6 gap-y-8 px-6 py-8 sm:px-10 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))] lg:gap-0 lg:pl-12 lg:pr-0"
               style={{ "--cols": Math.max(columns.length, 1) } as React.CSSProperties}
             >
               {columns.map((column) => (
@@ -197,7 +197,7 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
                   <h2 className={heading}>
                     {column.title}
                   </h2>
-                  <ul className="space-y-3.5">
+                  <ul className="space-y-3">
                     {column.links.map((link, i) => (
                       <li key={`${link.label}-${i}`}>
                         <FooterLink {...link} />
@@ -209,15 +209,15 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
             </div>
 
             {/* Brand */}
-            <div className="flex flex-col border-t border-border px-6 py-10 sm:px-10 md:py-12 lg:border-t-0">
+            <div className="flex flex-col border-t border-border px-6 py-8 sm:px-10 lg:border-t-0">
               <Link href="/" aria-label={`${BRAND.name} home`} className="inline-block self-start">
-                <Logo className="h-14" />
+                <Logo className="h-12" />
               </Link>
-              <p className="mt-5 max-w-sm text-[12.5px] uppercase leading-relaxed tracking-[0.06em] text-charcoal/70">{BRAND.description}</p>
-              <p className="mt-6 inline-flex items-center gap-2 self-start border border-border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">
+              <p className="mt-4 max-w-sm text-[12.5px] uppercase leading-relaxed tracking-[0.06em] text-charcoal/70">{BRAND.description}</p>
+              <p className="mt-5 inline-flex items-center gap-2 self-start border border-border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">
                 <Globe2 className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden /> Shipping worldwide
               </p>
-              <div className="mt-7">
+              <div className="mt-5">
                 <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-charcoal/60">Shop in your currency</p>
                 <CurrencySwitcher variant="footer" />
               </div>

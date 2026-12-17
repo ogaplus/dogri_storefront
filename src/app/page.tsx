@@ -90,11 +90,13 @@ const NEW_ARRIVALS = 12;
  * Homepage. Storefront Studio decides the content and the order of its own sections (hero, product
  * rows, campaign banner, craft story, photo grid, newsletter: add, hide or drag them in Studio).
  * The website adds three blocks of its own around them, all driven by the store's real data:
- *   hero slideshow → category tiles (collections) → Studio sections… → New Arrivals → Shop by colour
+ *   hero slideshow → category tiles (collections) → New Arrivals → Studio sections… → Shop by colour
  *   → the newsletter and anything Studio placed after it → recently viewed → any Video sections
  *   Studio placed last, right above the footer. (The service promises
  *   — returns, worldwide shipping, payment, COD — open the site footer on every page.)
- * New Arrivals and Shop by colour sit just before Studio's newsletter (or after the last section when there is none).
+ * New Arrivals always sits right under the category tiles: Studio's own New Arrivals row is moved
+ * there too, so reordering Studio sections never moves it. Shop by colour sits just before Studio's
+ * newsletter (or after the last section when there is none).
  */
 export default async function HomePage() {
   const [homepage, heroBanners, stripBanners, collections, allProducts] = await Promise.all([
@@ -115,10 +117,19 @@ export default async function HomePage() {
   const body = studioBody.slice(0, closingAt);
   const closing = studioBody.slice(closingAt);
 
+  // Studio's own New Arrivals row (if it has one) is shown right under the category tiles instead.
+  const studioNewArrivalsIndex = body.findIndex(
+    (s) =>
+      (s.type === "featured_collection" || s.type === "featured_products") &&
+      /new.?arrival/i.test(`${s.heading ?? ""} ${s.type === "featured_collection" ? s.collection.handle : ""}`)
+  );
+  const studioNewArrivals = studioNewArrivalsIndex >= 0 ? [body[studioNewArrivalsIndex]] : [];
+  const rest = body.filter((_, i) => i !== studioNewArrivalsIndex);
+
   // Everything before Studio's newsletter, then the newsletter and whatever follows it.
-  const newsletterIndex = body.findIndex((s) => s.type === "newsletter");
-  const beforeColour = newsletterIndex >= 0 ? body.slice(0, newsletterIndex) : body;
-  const afterColour = newsletterIndex >= 0 ? body.slice(newsletterIndex) : [];
+  const newsletterIndex = rest.findIndex((s) => s.type === "newsletter");
+  const beforeColour = newsletterIndex >= 0 ? rest.slice(0, newsletterIndex) : rest;
+  const afterColour = newsletterIndex >= 0 ? rest.slice(newsletterIndex) : [];
 
   // Hero slides: Studio's hero section, then its scheduled hero banners.
   const slides = [...(hero ? heroSlides(hero) : []), ...heroBanners.map(bannerSlide)];
@@ -159,12 +170,7 @@ export default async function HomePage() {
   // New Arrivals: only in-stock products tagged "new" in the Store; with none tagged, the row hides.
   const marked = allProducts.filter((p) => inStock(p) && p.badges.includes("new"));
   // Skipped when Studio already has its own "New Arrivals" row, so it never shows twice.
-  const studioHasNewArrivals = body.some(
-    (s) =>
-      (s.type === "featured_collection" || s.type === "featured_products") &&
-      /new.?arrival/i.test(`${s.heading ?? ""} ${s.type === "featured_collection" ? s.collection.handle : ""}`)
-  );
-  const newArrivals = studioHasNewArrivals ? [] : marked.slice(0, NEW_ARRIVALS);
+  const newArrivals = studioNewArrivals.length > 0 ? [] : marked.slice(0, NEW_ARRIVALS);
 
   return (
     <>
@@ -174,8 +180,9 @@ export default async function HomePage() {
       <ScrollFx />
       {slides.length > 0 && <HeroSlideshow slides={slides} />}
       <CategoryGrid tiles={tiles} />
-      <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />
+      <SectionRenderer sections={studioNewArrivals} heroIsPageHeading={false} />
       <ProductRail title="New Arrivals" products={newArrivals} viewAll={{ label: "View all", href: "/collections/all" }} />
+      <SectionRenderer sections={beforeColour} stripBanners={stripBanners} heroIsPageHeading={false} />
       {SHOW_COLOUR_SHOP && <ColourShop products={colourProducts} families={colourFamilies} />}
       <SectionRenderer
         sections={afterColour}
