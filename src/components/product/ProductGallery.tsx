@@ -7,11 +7,62 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { BodyPortal } from "@/components/product/BodyPortal";
 import { Modal } from "@/components/ui/Modal";
 import { StoreImage } from "@/components/ui/StoreImage";
+import { photoFit, PHOTO_FIT_CLASS } from "@/lib/photo-fit";
 import { cn } from "@/lib/utils";
 import type { PublicImage } from "@/types";
 import { photosForSet, usePdpSetStore } from "@/store/pdp-set-store";
 
 const CONTROL = "grid h-9 w-9 place-items-center bg-ivory/90 text-charcoal transition-colors hover:bg-ivory";
+
+/** Photo shapes (width / height) measured so far, so a photo shown again appears at once. */
+const photoRatios = new Map<string, number>();
+
+/**
+ * The main gallery photo, fitted by its own shape (see photoFit in lib/photo-fit). Product photos come without a
+ * size, so the shape is read when the photo loads; until then it stays hidden behind the box's
+ * loading shimmer, so it never shows cropped first and then jumps.
+ */
+function FittedPhoto({ src, alt, priority, sizes }: { src: string; alt: string; priority: boolean; sizes: string }) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const [photoRatio, setPhotoRatio] = useState<number | null>(() => photoRatios.get(src) ?? null);
+  const [boxRatio, setBoxRatio] = useState<number | null>(null);
+
+  // The box changes shape with the screen (its height follows the window on desktop).
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setBoxRatio(width / height);
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
+
+  const fit = photoRatio !== null && boxRatio !== null ? photoFit(photoRatio, boxRatio) : null;
+
+  return (
+    // The plain background covers the shimmer in the bands beside a whole photo.
+    <span ref={boxRef} className={cn("absolute inset-0 block", fit && "bg-sand")}>
+      <StoreImage
+        src={src}
+        alt={alt}
+        fill
+        priority={priority}
+        sizes={sizes}
+        className={fit ? PHOTO_FIT_CLASS[fit] : "photo-fit-pending object-cover object-top"}
+        onLoad={(event) => {
+          const img = event.currentTarget;
+          if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+            const ratio = img.naturalWidth / img.naturalHeight;
+            photoRatios.set(src, ratio);
+            setPhotoRatio(ratio);
+          }
+        }}
+      />
+    </span>
+  );
+}
 
 /** Studio media can be a video (mp4/webm/mov): those play muted and looped in the gallery. */
 /** A gallery item: a photo, or a video (reel) when the Store says so. */
@@ -116,9 +167,9 @@ function GalleryView({ images, title }: { images: GalleryItem[]; title: string }
       )}
 
       <div className="min-w-0 @container">
-        {/* Desktop: same width, but never taller than the screen below the stuck header, so the whole
-            look (feet included) shows. It gives up at most 15% of the height, trimmed mostly from the
-            space above the head. */}
+        {/* Desktop: same width, but never taller than the screen below the stuck header (it gives up
+            at most 15% of the height). The photo inside keeps its head and feet: FittedPhoto shows it
+            whole whenever filling the box would trim more than a sliver. */}
         <div
           data-product-photo
           className="group relative aspect-[3/4] img-skeleton overflow-hidden bg-sand outline-none lg:aspect-auto lg:h-[clamp(113.33cqw,calc(100svh_-_80px),133.33cqw)]"
@@ -191,12 +242,10 @@ function GalleryView({ images, title }: { images: GalleryItem[]; title: string }
                   }}
                   onPointerLeave={() => setLens(null)}
                 >
-                  <StoreImage
+                  <FittedPhoto
                     src={current.url}
                     alt={current.alt || title}
-                    fill
                     priority={index === 0}
-                    className="img-fashion lg:object-[50%_85%]"
                     sizes="(max-width: 1023px) 100vw, 1100px"
                   />
                 </div>
