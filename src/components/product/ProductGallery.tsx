@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 import type { PublicImage } from "@/types";
 import { photosForSet, usePdpSetStore } from "@/store/pdp-set-store";
 
-const CONTROL = "grid h-9 w-9 place-items-center bg-ivory/90 text-charcoal transition-colors hover:bg-ivory";
+// The hairline keeps the buttons visible where they sit on the page-coloured bands beside a whole photo.
+const CONTROL =
+  "grid h-9 w-9 place-items-center border border-charcoal/10 bg-ivory/90 text-charcoal transition-colors hover:bg-ivory";
 
 /** Photo shapes (width / height) measured so far, so a photo shown again appears at once. */
 const photoRatios = new Map<string, number>();
@@ -42,8 +44,9 @@ function FittedPhoto({ src, alt, priority, sizes }: { src: string; alt: string; 
   const fit = photoRatio !== null && boxRatio !== null ? photoFit(photoRatio, boxRatio) : null;
 
   return (
-    // The plain background covers the shimmer in the bands beside a whole photo.
-    <span ref={boxRef} className={cn("absolute inset-0 block", fit && "bg-sand")}>
+    // The bands beside a whole photo take the page's own background (covering the loading
+    // shimmer), so they read as page and only the photo shows.
+    <span ref={boxRef} className={cn("absolute inset-0 block", fit && "bg-background")}>
       <StoreImage
         src={src}
         alt={alt}
