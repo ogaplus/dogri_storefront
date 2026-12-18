@@ -99,8 +99,8 @@ function FooterLink({ label, href }: { label: string; href: string | null }) {
 const heading = "mb-5 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
 const contactLink =
   "-my-1.5 justify-self-start py-1.5 underline-offset-4 transition-colors hover:text-white hover:underline";
-const contactRow = "grid grid-cols-[22px_minmax(0,1fr)] items-start gap-x-3.5";
-const contactIcon = "h-[22px] w-[22px] text-white/75";
+const contactRow = "grid grid-cols-[18px_minmax(0,1fr)] items-start gap-x-3";
+const contactIcon = "mt-px h-[18px] w-[18px] text-white/75";
 
 export function Footer({
   columns,
@@ -162,7 +162,7 @@ export function Footer({
           >
             {/* Store and contact */}
             <div className="relative grid content-start gap-6 bg-[#8b2c28] px-6 py-8 text-white sm:px-10 md:grid-cols-2 md:gap-10 lg:grid-cols-1 lg:gap-6">
-              <address className="space-y-3.5 text-[14px] not-italic leading-relaxed text-white/90">
+              <address className="space-y-2.5 text-[12.5px] not-italic leading-relaxed text-white/90">
                 <p className={contactRow}>
                   <MapPin className={contactIcon} strokeWidth={1.3} aria-hidden />
                   <span>
