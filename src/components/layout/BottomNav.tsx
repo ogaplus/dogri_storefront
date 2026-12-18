@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Heart, Home, LayoutGrid, Search, ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
 import { hidesBottomNav } from "@/lib/bottom-nav";
 import { useHydrated } from "@/lib/use-hydrated";
+import { usePagePath } from "@/lib/use-page-path";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/cart-store";
 import { useUIStore } from "@/store/ui-store";
@@ -32,7 +32,7 @@ function Badge({ value, live }: { value: number; live: boolean }) {
  * the same height keeps the footer clear of it.
  */
 export function BottomNav() {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const mounted = useHydrated();
   const cartCount = useCartStore((s) => s.items.reduce((sum, item) => sum + item.quantity, 0));
   const savedCount = useWishlistStore((s) => s.items.length);

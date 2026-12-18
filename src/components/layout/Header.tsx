@@ -3,7 +3,6 @@
 import { AccountMenu } from "@/components/layout/AccountMenu";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ChevronDown, Heart, Menu, Search, ShoppingBag } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -11,6 +10,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Logo } from "@/components/ui/Logo";
 import { StoreImage } from "@/components/ui/StoreImage";
 import { useHydrated } from "@/lib/use-hydrated";
+import { usePagePath } from "@/lib/use-page-path";
 import type { NavEntry, NavTile } from "@/lib/dogri/links";
 import { useCartStore } from "@/store/cart-store";
 import { useWishlistStore } from "@/store/wishlist-store";
@@ -72,7 +72,7 @@ export function Header({
   const setSearchOpen = useUIStore((s) => s.setSearchOpen);
   const openCartDrawer = useUIStore((s) => s.openCartDrawer);
   const reduce = useReducedMotion();
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const uid = useId();
 
   const rowARef = useRef<HTMLDivElement>(null);
