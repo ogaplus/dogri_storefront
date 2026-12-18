@@ -20,7 +20,7 @@ export const BRAND = {
   whatsapp: "+91 74809 55555",
   address: "F-50/51, Nandpuri, F-Colony, Near Mangal Manch, Bais Godam, Jaipur – 302006, Rajasthan, India",
   /** Add { href, label: "Instagram" | "Facebook" | "YouTube" } entries when DOGRI shares them. */
-  socials: [] as { href: string; label: string }[],
+  socials: [{ href: "https://www.instagram.com/dogrijaipur/", label: "Instagram" }] as { href: string; label: string }[],
 } as const;
 
 /**

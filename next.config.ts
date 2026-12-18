@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/collections", destination: "/collections/all", permanent: true },
+      { source: "/collections", destination: "/", permanent: true },
       { source: "/products", destination: "/collections/all", permanent: true },
       { source: "/shop", destination: "/collections/all", permanent: true },
       { source: "/collections/:collection/products/:product", destination: "/products/:product", permanent: true },
