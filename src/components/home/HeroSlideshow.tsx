@@ -69,7 +69,7 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
   const first = slides[0].image;
   const boxRatio = {
     "--hero-r-d": clamp(ratioOf(first.desktop), 1.2, 3.2).toFixed(4),
-    "--hero-r-m": clamp(ratioOf(allMobile ? first.mobile : first.desktop), 0.56, 2).toFixed(4),
+    "--hero-r-m": clamp(ratioOf(allMobile ? first.mobile : first.desktop), 0.56, allMobile ? 2 : 16 / 9).toFixed(4),
   } as CSSProperties;
   return (
     <section
@@ -94,7 +94,7 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
       }}
     >
       <div
-        className="relative w-full bg-sand aspect-(--hero-r-m) md:aspect-(--hero-r-d)"
+        className="relative w-full bg-sand aspect-(--hero-r-m) md:aspect-(--hero-r-d) md:max-h-[calc(100svh_-_90px)] lg:aspect-auto lg:h-[clamp(360px,calc(100svh_-_128px),62.5vw)] lg:max-h-none"
         style={boxRatio}
         aria-live={playing && !held ? "off" : "polite"}
       >

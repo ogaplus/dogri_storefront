@@ -60,7 +60,7 @@ export function focusPositions(focus: BannerFocus | null): { desktop: string; mo
   const d = focus?.desktop ?? null;
   const m = focus?.mobile ?? null;
   return {
-    desktop: d ? pos(d.x, d.y) : "50% 30%",
+    desktop: d ? pos(d.x, d.y) : "50% 0%",
     mobile: m ? pos(m.x, m.y) : d ? pos(d.x, 50) : "50% 35%",
   };
 }

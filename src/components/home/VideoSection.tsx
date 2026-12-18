@@ -87,7 +87,7 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
       className={cn(
         "relative isolate overflow-hidden bg-charcoal aspect-(--video-ratio)",
         contained ? "mx-auto my-7 w-[calc(100%-2rem)] max-w-6xl md:my-8" : "w-full",
-        tall && "md:max-h-[90svh]"
+        tall ? "md:max-h-[90svh]" : "md:max-h-[calc(100svh_-_57px)] lg:max-h-[calc(100svh_-_36px)]"
       )}
     >
       <video
@@ -104,7 +104,7 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         aria-label={label}
-        className="absolute inset-0 -z-10 h-full w-full object-contain"
+        className={cn("absolute inset-0 -z-10 h-full w-full", tall ? "object-contain" : "object-cover object-top")}
       >
         <source src={video.url} type={video.mimeType || undefined} />
       </video>
@@ -140,7 +140,7 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
         </>
       )}
 
-      <div className="absolute bottom-4 right-4 z-10 flex gap-2 md:bottom-6 md:right-6">
+      <div className="absolute bottom-4 right-4 z-10 flex gap-2 md:bottom-6 md:left-6 md:right-auto">
         <button
           type="button"
           onClick={togglePlay}

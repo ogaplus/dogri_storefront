@@ -27,7 +27,7 @@ const iconButton =
   "relative grid h-10 w-10 place-items-center text-charcoal transition-colors hover:text-terracotta";
 /** Same, a little narrower, for the compact row where the menu needs the room. */
 const compactButton =
-  "relative grid h-10 w-9 place-items-center text-charcoal transition-colors hover:text-terracotta";
+  "relative grid h-[34px] w-9 place-items-center text-charcoal transition-colors hover:text-terracotta";
 const iconProps = { className: "h-5 w-5", strokeWidth: 1.3 } as const;
 
 /** Menus with more than nine links run in two columns. */
@@ -195,8 +195,8 @@ export function Header({
   );
 
   const navLabel =
-    "label-caps relative inline-flex h-11 items-center whitespace-nowrap text-[12px] tracking-[0.12em] text-charcoal xl:tracking-[0.18em] transition-colors hover:text-terracotta " +
-    "after:absolute after:inset-x-0 after:bottom-2.5 after:h-px after:origin-center after:scale-x-0 after:bg-terracotta after:transition-transform after:duration-300 hover:after:scale-x-100";
+    "label-caps relative inline-flex h-[34px] items-center whitespace-nowrap text-[12px] tracking-[0.12em] text-charcoal xl:tracking-[0.18em] transition-colors hover:text-terracotta " +
+    "after:absolute after:inset-x-0 after:bottom-1.5 after:h-px after:origin-center after:scale-x-0 after:bg-terracotta after:transition-transform after:duration-300 hover:after:scale-x-100";
 
   // Collection photo with its name, beside the links of a menu (desktop only).
   const tileCard = (tile: NavTile, className?: string) => (
@@ -324,8 +324,8 @@ export function Header({
                 compact ? "visible opacity-100" : "invisible opacity-0"
               )}
             >
-              <Link href="/" aria-label="DOGRI home" className="hidden xl:inline-block">
-                <Logo className="h-8" />
+              <Link href="/" aria-label="DOGRI home" className="hidden w-fit xl:block">
+                <Logo className="h-7" />
               </Link>
             </div>
 
@@ -398,7 +398,7 @@ export function Header({
                         aria-label={`${open ? "Close" : "Open"} ${entry.label} menu`}
                         aria-expanded={open}
                         aria-controls={panelId}
-                        className="grid h-11 w-5 place-items-center text-charcoal transition-colors hover:text-terracotta"
+                        className="grid h-[34px] w-5 place-items-center text-charcoal transition-colors hover:text-terracotta"
                         onClick={() => openMenu(open ? null : i)}
                         onKeyDown={onToggleKey}
                       >
@@ -488,7 +488,7 @@ export function Header({
                 compact ? "visible opacity-100" : "invisible opacity-0"
               )}
             >
-              <CurrencySwitcher className="ml-3 hidden border-l border-charcoal/15 pl-4 xl:block" />
+              <CurrencySwitcher className="ml-3 hidden border-l border-charcoal/15 pl-4 xl:block [&>button]:h-[34px]" />
               <button type="button" aria-label="Search" onClick={() => setSearchOpen(true)} className={compactButton}>
                 <Search {...iconProps} />
               </button>
