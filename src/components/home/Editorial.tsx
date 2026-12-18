@@ -26,7 +26,7 @@ export function Editorial({ section }: { section: EditorialSection }) {
   if (!heading && !body.html && images.length === 0) return null;
 
   return (
-    <section data-tone="ivory" className="bg-ivory py-12 md:py-16">
+    <section data-tone="ivory" className="bg-ivory py-7 md:py-8">
       {(heading || body.html) && (
         <div className="container-premium">
           {heading && <SectionTitle center title={heading} />}

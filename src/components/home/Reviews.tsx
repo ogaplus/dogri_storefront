@@ -28,7 +28,7 @@ export function Reviews({ reviews, sample }: { reviews: CustomerReview[]; sample
   return (
     <section
       data-tone="sand"
-      className="bg-ivory py-14 md:py-20"
+      className="bg-ivory py-7 md:py-8"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}

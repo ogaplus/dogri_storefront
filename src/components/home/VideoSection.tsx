@@ -86,7 +86,7 @@ export function VideoSection({ section }: { section: VideoSectionData }) {
       style={frame}
       className={cn(
         "relative isolate overflow-hidden bg-charcoal aspect-(--video-ratio)",
-        contained ? "mx-auto my-8 w-[calc(100%-2rem)] max-w-6xl md:my-12" : "w-full",
+        contained ? "mx-auto my-7 w-[calc(100%-2rem)] max-w-6xl md:my-8" : "w-full",
         tall && "md:max-h-[90svh]"
       )}
     >

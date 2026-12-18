@@ -8,7 +8,6 @@ import {
   Headphones,
   Mail,
   MapPin,
-  MessageCircle,
   Phone,
   RotateCcw,
   Scissors,
@@ -21,11 +20,11 @@ import { BRAND } from "@/lib/constants";
 import { SUPPORT_HOURS_TEXT } from "@/lib/support-hours";
 import { cn } from "@/lib/utils";
 import { isExternalHref } from "@/lib/dogri/links";
-import { whatsappChatHref } from "@/lib/whatsapp";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { Logo } from "@/components/ui/Logo";
 import { PaymentIcons } from "@/components/ui/PaymentIcons";
 import { CurrencySwitcher } from "@/components/layout/CurrencySwitcher";
+import { FooterNewsletter, type FooterNewsletterProps } from "@/components/layout/FooterNewsletter";
 import type { FooterCard } from "@/lib/dogri/catalog";
 
 export interface FooterColumn {
@@ -98,9 +97,20 @@ function FooterLink({ label, href }: { label: string; href: string | null }) {
 }
 
 const heading = "mb-5 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
-const contactLink = "-my-1.5 inline-block py-1.5 underline-offset-4 transition-colors hover:text-white hover:underline";
+const contactLink =
+  "-my-1.5 justify-self-start py-1.5 underline-offset-4 transition-colors hover:text-white hover:underline";
+const contactRow = "grid grid-cols-[22px_minmax(0,1fr)] items-start gap-x-3.5";
+const contactIcon = "h-[22px] w-[22px] text-white/75";
 
-export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: FooterCard[] | null }) {
+export function Footer({
+  columns,
+  cards,
+  newsletter,
+}: {
+  columns: FooterColumn[];
+  cards?: FooterCard[] | null;
+  newsletter?: FooterNewsletterProps | null;
+}) {
   const tel = `tel:${BRAND.phone.replace(/\s+/g, "")}`;
   const promises = promisesFrom(cards);
 
@@ -151,54 +161,45 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
             style={{ "--links-fr": `${Math.max(columns.length, 1) * 0.75}fr` } as React.CSSProperties}
           >
             {/* Store and contact */}
-            <div className="relative bg-[#8b2c28] px-6 py-8 text-white sm:px-10">
-              <address className="space-y-5 text-[14px] not-italic leading-relaxed text-white/90">
-                <p className="flex gap-3.5">
-                  <MapPin className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
-                  <span className="max-w-[30ch]">{BRAND.address}</span>
+            <div className="relative grid content-start gap-6 bg-[#8b2c28] px-6 py-8 text-white sm:px-10 md:grid-cols-2 md:gap-10 lg:grid-cols-1 lg:gap-6">
+              <address className="space-y-3.5 text-[14px] not-italic leading-relaxed text-white/90">
+                <p className={contactRow}>
+                  <MapPin className={contactIcon} strokeWidth={1.3} aria-hidden />
+                  <span>
+                    {BRAND.addressLines.map((line) => (
+                      <span key={line} className="block">
+                        {line}
+                      </span>
+                    ))}
+                  </span>
                 </p>
-                <p className="flex gap-3.5">
-                  <Mail className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
+                <p className={contactRow}>
+                  <Mail className={contactIcon} strokeWidth={1.3} aria-hidden />
                   <a href={`mailto:${BRAND.email}`} className={cn(contactLink, "break-all")}>
                     {BRAND.email}
                   </a>
                 </p>
-                <p className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                  <a href={tel} className={cn(contactLink, "inline-flex items-center gap-3.5 whitespace-nowrap")}>
-                    <Phone className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
+                <p className={contactRow}>
+                  <Phone className={contactIcon} strokeWidth={1.3} aria-hidden />
+                  <a href={tel} className={cn(contactLink, "whitespace-nowrap")}>
                     {BRAND.phone}
-                  </a>
-                  <a
-                    href={whatsappChatHref()}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-full border border-white/50 px-4 py-1.5 text-[12px] font-bold uppercase tracking-[0.18em] text-white transition-colors hover:bg-white hover:text-[#8b2c28]"
-                  >
-                    <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.4} aria-hidden />
-                    Chat
-                    <span className="sr-only"> with us on WhatsApp (opens in a new tab)</span>
                   </a>
                 </p>
                 {BRAND.socials.map((social) => (
-                  <p key={social.href} className="flex">
-                    <a
-                      href={social.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={cn(contactLink, "inline-flex items-center gap-3.5")}
-                    >
-                      <SocialIcon name={social.label} className="h-[22px] w-[22px] shrink-0 text-white/75" />
+                  <p key={social.href} className={contactRow}>
+                    <SocialIcon name={social.label} className={contactIcon} />
+                    <a href={social.href} target="_blank" rel="noreferrer" className={contactLink}>
                       {social.name}
                       <span className="sr-only"> on {social.label} (opens in a new tab)</span>
                     </a>
                   </p>
                 ))}
-                <p className="flex gap-3.5 text-[13px] text-white/75">
-                  <Clock className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
-                  <span>Customer care: {SUPPORT_HOURS_TEXT}</span>
+                <p className={contactRow}>
+                  <Clock className={contactIcon} strokeWidth={1.3} aria-hidden />
+                  <span className="text-balance">Customer care: {SUPPORT_HOURS_TEXT}</span>
                 </p>
               </address>
-
+              {newsletter && <FooterNewsletter {...newsletter} />}
             </div>
 
             {/* Studio footer groups */}

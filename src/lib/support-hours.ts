@@ -1,5 +1,5 @@
 /**
- * Customer care office hours: Monday to Friday, 09:00 to 18:00 India Standard Time.
+ * Customer care office hours: Monday to Saturday, 09:00 to 18:00 India Standard Time.
  *
  * Pure and dependency-free so the browser, the server and a plain Node test can all import it.
  * Everything is worked out in Asia/Kolkata with Intl, never in the visitor's own time zone.
@@ -13,9 +13,9 @@ export const SUPPORT_TIME_ZONE = "Asia/Kolkata";
 export const SUPPORT_OPEN_HOUR = 9;
 export const SUPPORT_CLOSE_HOUR = 18;
 /** 0 = Sunday ... 6 = Saturday. */
-export const SUPPORT_OPEN_DAYS: readonly number[] = [1, 2, 3, 4, 5];
+export const SUPPORT_OPEN_DAYS: readonly number[] = [1, 2, 3, 4, 5, 6];
 /** Shown wherever the hours are written out. */
-export const SUPPORT_HOURS_TEXT = "Monday–Friday, 9am–6pm IST";
+export const SUPPORT_HOURS_TEXT = "Monday–Saturday, 9am–6pm IST";
 
 export interface SupportStatus {
   /** True when customer care can pick up right now. */

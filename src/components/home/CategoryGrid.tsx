@@ -18,7 +18,7 @@ export function CategoryGrid({ tiles }: { tiles: CategoryTile[] }) {
   if (tiles.length === 0) return null;
 
   return (
-    <section aria-labelledby="home-categories" data-tone="ivory" className="bg-ivory py-12 md:py-16">
+    <section aria-labelledby="home-categories" data-tone="ivory" className="bg-ivory pb-5 pt-7 md:pb-6 md:pt-8">
       <h2 id="home-categories" className="sr-only">
         Shop by category
       </h2>

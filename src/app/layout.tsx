@@ -88,6 +88,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     .flatMap((c) => (c.image ? [c.image.url] : []));
   const popupImages = [...new Set([...coverImages.slice(0, 1), ...heroImages, ...coverImages.slice(1)])].slice(0, 3);
 
+  const newsletterSection = homepage?.sections.find((section) => section.type === "newsletter");
+  const newsletter = newsletterSection
+    ? {
+        heading: newsletterSection.heading,
+        body: newsletterSection.body,
+        buttonLabel: newsletterSection.buttonLabel,
+        placeholder: newsletterSection.placeholder,
+      }
+    : null;
+
   return (
     <html
       lang="en"
@@ -113,7 +123,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </HideOnPaths>
           <main className="flex-1 w-full min-w-0">{children}</main>
           <HideOnPaths paths={["/checkout"]}>
-            <Footer columns={toFooterColumns(navigation.footer)} cards={footerCards} />
+            <Footer columns={toFooterColumns(navigation.footer)} cards={footerCards} newsletter={newsletter} />
           </HideOnPaths>
           <NewsletterPopup images={popupImages} />
         </AppProviders>

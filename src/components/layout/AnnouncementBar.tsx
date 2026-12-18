@@ -59,7 +59,7 @@ export function AnnouncementBar({ items }: { items: Announcement[] }) {
                 className="inline-flex items-center gap-2 text-ivory transition-opacity hover:opacity-80"
               >
                 <SocialIcon name={s.label} className="h-4 w-4" />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">{s.name}</span>
+                <span className="text-[12.5px] font-semibold tracking-[0.03em]">{s.name}</span>
                 <span className="sr-only"> on {s.label}</span>
               </a>
             ))}

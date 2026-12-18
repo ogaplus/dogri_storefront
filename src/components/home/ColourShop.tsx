@@ -169,7 +169,7 @@ export function ColourShop({
   if (products.length === 0) return null;
 
   return (
-    <section data-tone="ivory" className="bg-ivory py-14 md:py-20">
+    <section data-tone="ivory" className="bg-ivory py-7 md:py-8">
       <div className="container-premium">
         <SectionTitle center kicker="Shop by colour" title="Pick a colour" />
 

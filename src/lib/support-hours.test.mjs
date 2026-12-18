@@ -29,8 +29,17 @@ test("before opening on a weekday it opens the same day", () => {
   assert.equal(early.opensLabel, "Mon 9am");
 });
 
-test("Friday evening, Saturday and Sunday all open on Monday", () => {
-  for (const iso of ["2026-11-20T13:00:00Z", "2026-11-21T05:00:00Z", "2026-11-22T10:00:00Z"]) {
+test("Saturday is a working day", () => {
+  const friday = at("2026-11-20T13:00:00Z");
+  assert.equal(friday.open, false);
+  assert.equal(friday.pill, "Offline · opens Sat 9am");
+  const saturday = at("2026-11-21T05:00:00Z");
+  assert.equal(saturday.open, true);
+  assert.equal(saturday.closesAt, "2026-11-21T12:30:00.000Z");
+});
+
+test("Saturday evening and Sunday open on Monday", () => {
+  for (const iso of ["2026-11-21T13:00:00Z", "2026-11-22T10:00:00Z"]) {
     const status = at(iso);
     assert.equal(status.open, false, iso);
     assert.equal(status.opensAt, "2026-11-23T03:30:00.000Z", iso);

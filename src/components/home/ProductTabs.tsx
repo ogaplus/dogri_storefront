@@ -36,7 +36,7 @@ export function ProductTabs({ tabs, title, tone = "ivory" }: { tabs: ProductTab[
   };
 
   return (
-    <section data-tone={tone} className="bg-ivory py-12 md:py-16">
+    <section data-tone={tone} className="bg-ivory py-7 md:py-8">
       <div className="container-premium">
         <Reveal className="flex flex-col items-center text-center">
           {title && <h2 className="mb-4 font-serif text-[18px] uppercase tracking-[0.14em] md:text-[22px]">{title}</h2>}

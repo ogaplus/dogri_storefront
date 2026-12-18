@@ -19,7 +19,7 @@ export function ProductRail({ title, eyebrow, products, viewAll, tone = "ivory" 
   if (products.length === 0) return null;
 
   return (
-    <section data-tone={tone} className="bg-ivory py-12 md:py-16">
+    <section data-tone={tone} className="bg-ivory py-7 md:py-8">
       <div className="container-premium">
         <SectionTitle center kicker={eyebrow} title={title || "Featured"} />
         <div className="mt-8 md:mt-10">

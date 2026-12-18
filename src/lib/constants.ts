@@ -5,6 +5,12 @@
 /** Name of the flat fee added to cash on delivery orders (amount set in Studio). */
 export const COD_FEE_LABEL = "COD handling fee";
 
+const ADDRESS_LINES = [
+  "F-50/51, Nandpuri, F-Colony",
+  "Near Mangal Manch, Bais Godam",
+  "Jaipur – 302006, Rajasthan, India",
+] as const;
+
 export const BRAND = {
   name: "DOGRI",
   tagline: "Ethnic wear from Jaipur",
@@ -18,9 +24,10 @@ export const BRAND = {
    * every click-to-chat button. wa.me links are free: no API call, the chat opens in WhatsApp.
    */
   whatsapp: "+91 74809 55555",
-  address: "F-50/51, Nandpuri, F-Colony, Near Mangal Manch, Bais Godam, Jaipur – 302006, Rajasthan, India",
+  address: ADDRESS_LINES.join(", "),
+  addressLines: ADDRESS_LINES,
   /** Add { href, label: "Instagram" | "Facebook" | "YouTube" } entries when DOGRI shares them. */
-  socials: [{ href: "https://www.instagram.com/dogrijaipur/", label: "Instagram", name: "DOGRI" }] as {
+  socials: [{ href: "https://www.instagram.com/dogrijaipur/", label: "Instagram", name: "@dogrijaipur" }] as {
     href: string;
     label: string;
     name: string;

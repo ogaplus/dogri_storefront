@@ -20,7 +20,7 @@ export function RecentlyViewed({ excludeHandle }: { excludeHandle?: string }) {
   if (ordered.length === 0) return null;
 
   return (
-    <section className="border-t border-border bg-ivory py-12 md:py-16">
+    <section className="border-t border-border bg-ivory py-7 md:py-8">
       <div className="container-premium">
         <SectionTitle center title="Recently viewed" />
         <div className="mt-8 grid grid-cols-2 gap-x-1 gap-y-7 md:mt-10 md:gap-x-1.5 lg:grid-cols-4">

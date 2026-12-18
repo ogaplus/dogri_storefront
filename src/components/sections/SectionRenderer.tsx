@@ -3,7 +3,6 @@ import { Editorial } from "@/components/home/Editorial";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
 import { bannerSlide, heroSlides } from "@/components/home/hero-slides";
 import { ImageText } from "@/components/home/ImageText";
-import { Newsletter } from "@/components/home/Newsletter";
 import { ProductRail } from "@/components/home/ProductRail";
 import { ProductTabs, type ProductTab } from "@/components/home/ProductTabs";
 import { PromoBanner } from "@/components/home/PromoBanner";
@@ -122,15 +121,6 @@ export function SectionRenderer({
         return <RichTextBlock heading={section.heading} bodyHtml={section.body.html} />;
       case "promo_banner":
         return <PromoBanner banner={section.banner} />;
-      case "newsletter":
-        return (
-          <Newsletter
-            heading={section.heading}
-            body={section.body}
-            buttonLabel={section.buttonLabel}
-            placeholder={section.placeholder}
-          />
-        );
       case "video":
         return <VideoSection section={section} />;
       default:
