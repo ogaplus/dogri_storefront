@@ -56,10 +56,11 @@ export function AnnouncementBar({ items }: { items: Announcement[] }) {
                 href={s.href}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={s.label}
-                className="text-ivory/70 transition-colors hover:text-ivory"
+                className="inline-flex items-center gap-2 text-ivory transition-opacity hover:opacity-80"
               >
-                <SocialIcon name={s.label} className="h-3.5 w-3.5" />
+                <SocialIcon name={s.label} className="h-4 w-4" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">{s.name}</span>
+                <span className="sr-only"> on {s.label}</span>
               </a>
             ))}
           </div>

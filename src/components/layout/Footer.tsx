@@ -154,18 +154,18 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
             <div className="relative bg-[#8b2c28] px-6 py-8 text-white sm:px-10">
               <address className="space-y-5 text-[14px] not-italic leading-relaxed text-white/90">
                 <p className="flex gap-3.5">
-                  <MapPin className="mt-1 h-[18px] w-[18px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
+                  <MapPin className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
                   <span className="max-w-[30ch]">{BRAND.address}</span>
                 </p>
                 <p className="flex gap-3.5">
-                  <Mail className="mt-1 h-[18px] w-[18px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
+                  <Mail className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
                   <a href={`mailto:${BRAND.email}`} className={cn(contactLink, "break-all")}>
                     {BRAND.email}
                   </a>
                 </p>
                 <p className="flex flex-wrap items-center gap-x-6 gap-y-3">
                   <a href={tel} className={cn(contactLink, "inline-flex items-center gap-3.5 whitespace-nowrap")}>
-                    <Phone className="h-[18px] w-[18px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
+                    <Phone className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
                     {BRAND.phone}
                   </a>
                   <a
@@ -179,8 +179,22 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
                     <span className="sr-only"> with us on WhatsApp (opens in a new tab)</span>
                   </a>
                 </p>
+                {BRAND.socials.map((social) => (
+                  <p key={social.href} className="flex">
+                    <a
+                      href={social.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={cn(contactLink, "inline-flex items-center gap-3.5")}
+                    >
+                      <SocialIcon name={social.label} className="h-[22px] w-[22px] shrink-0 text-white/75" />
+                      {social.name}
+                      <span className="sr-only"> on {social.label} (opens in a new tab)</span>
+                    </a>
+                  </p>
+                ))}
                 <p className="flex gap-3.5 text-[13px] text-white/75">
-                  <Clock className="mt-0.5 h-[18px] w-[18px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
+                  <Clock className="h-[22px] w-[22px] shrink-0 text-white/75" strokeWidth={1.3} aria-hidden />
                   <span>Customer care: {SUPPORT_HOURS_TEXT}</span>
                 </p>
               </address>
@@ -221,22 +235,6 @@ export function Footer({ columns, cards }: { columns: FooterColumn[]; cards?: Fo
                 <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-charcoal/60">Shop in your currency</p>
                 <CurrencySwitcher variant="footer" />
               </div>
-              {BRAND.socials.length > 0 && (
-                <div className="mt-6 flex gap-2.5">
-                  {BRAND.socials.map((social) => (
-                    <a
-                      key={social.href}
-                      href={social.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={social.label}
-                      className="grid h-9 w-9 place-items-center rounded-full border border-charcoal/20 transition-colors hover:border-terracotta hover:bg-terracotta hover:text-ivory"
-                    >
-                      <SocialIcon name={social.label} />
-                    </a>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
 
