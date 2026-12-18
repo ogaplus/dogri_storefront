@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { SectionHeading } from "@/components/commerce/ui";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -124,7 +124,7 @@ function productJsonLd(product: ProductDetail, rating: { average: number; count:
 
 export default async function ProductPage({ params }: PageProps) {
   const product = await loadProduct(params);
-  if (!product) notFound();
+  if (!product) redirect("/collections/all");
 
   const [related, pages, sizeOptions] = await Promise.all([
     relatedProducts(product).catch(() => []),

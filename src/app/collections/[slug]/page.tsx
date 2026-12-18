@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { CollectionListingClient } from "@/components/collection/CollectionListingClient";
 import {
@@ -84,7 +84,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CollectionPage({ params }: PageProps) {
   const { slug } = await params;
   const header = await loadHeader(slug);
-  if (!header) notFound();
+  if (!header) redirect(`/collections/${ALL_HANDLE}`);
 
   const [products, banners] = await Promise.all([
     slug === ALL_HANDLE ? getAllProducts() : getCollectionProducts(slug),

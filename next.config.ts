@@ -38,6 +38,19 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  async redirects() {
+    return [
+      { source: "/collections", destination: "/collections/all", permanent: true },
+      { source: "/products", destination: "/collections/all", permanent: true },
+      { source: "/shop", destination: "/collections/all", permanent: true },
+      { source: "/collections/:collection/products/:product", destination: "/products/:product", permanent: true },
+      { source: "/contact", destination: "/pages/contact-us", permanent: true },
+      { source: "/privacy", destination: "/pages/privacy-policy", permanent: true },
+      { source: "/terms", destination: "/pages/terms-conditions", permanent: true },
+      { source: "/about", destination: "/", permanent: false },
+      { source: "/pages", destination: "/", permanent: false },
+    ];
+  },
   images: {
     remotePatterns: dogriImageHosts(),
     qualities: [75, 85],
