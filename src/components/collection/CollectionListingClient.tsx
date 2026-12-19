@@ -54,6 +54,8 @@ const BANNER_AFTER = 3;
 
 const DEFAULT_STATE = parseListingParams({});
 
+const SHOP_ALL_HANDLE = "all";
+
 const GRID_PHOTO_SIZES = "(max-width: 767px) 50vw, (max-width: 1535px) 30vw, 22vw";
 
 function searchRecord(search: URLSearchParams): Record<string, string[]> {
@@ -134,20 +136,9 @@ function Listing({
     });
   };
 
-  const clearAll = () =>
-    navigate({
-      ...state,
-      page: 1,
-      filters: {
-        category: [],
-        fabric: [],
-        colour: [],
-        size: [],
-        inStock: false,
-        priceMin: null,
-        priceMax: null,
-      },
-    });
+  const everything: ListingState = { ...state, page: 1, filters: DEFAULT_STATE.filters };
+  const clearAll = () => navigate(everything);
+  const onShopAllPage = handle === SHOP_ALL_HANDLE;
 
   const toggleSize = (code: SizeCode) =>
     setFilters({
@@ -295,6 +286,15 @@ function Listing({
           navigate(categoryTarget(tile));
           showResults();
         }}
+        shopAllHref={onShopAllPage ? hrefOf(everything) : `/collections/${SHOP_ALL_HANDLE}`}
+        onShopAll={
+          onShopAllPage
+            ? () => {
+                clearAll();
+                showResults();
+              }
+            : undefined
+        }
       />
 
       {heading && (
@@ -430,7 +430,7 @@ function Listing({
       </div>
 
       {/* Mobile: sticky Filter | Sort bar at the bottom of the screen */}
-      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-2 border-t border-border bg-ivory md:bottom-0 md:pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div data-listing-bar className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-2 border-t border-border bg-ivory md:bottom-0 md:pb-[env(safe-area-inset-bottom)] lg:hidden">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}

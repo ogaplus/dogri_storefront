@@ -23,7 +23,7 @@ import { isExternalHref } from "@/lib/dogri/links";
 import { SocialIcon } from "@/components/ui/SocialIcon";
 import { Logo } from "@/components/ui/Logo";
 import { PaymentIcons } from "@/components/ui/PaymentIcons";
-import { CurrencySwitcher } from "@/components/layout/CurrencySwitcher";
+import { FooterFabric } from "@/components/layout/FooterFabric";
 import { FooterNewsletter, type FooterNewsletterProps } from "@/components/layout/FooterNewsletter";
 import type { FooterCard } from "@/lib/dogri/catalog";
 
@@ -78,10 +78,10 @@ const PROMISES: ServicePromise[] = [
 ];
 
 const linkClass =
-  "text-[13px] uppercase tracking-[0.08em] text-charcoal/80 underline decoration-transparent underline-offset-[5px] transition-colors hover:text-terracotta hover:decoration-terracotta/50";
+  "text-[12.5px] uppercase tracking-[0.08em] text-charcoal/85 underline decoration-transparent underline-offset-[5px] transition-colors hover:text-terracotta hover:decoration-terracotta/50";
 
 function FooterLink({ label, href }: { label: string; href: string | null }) {
-  if (!href) return <span className="text-[13px] uppercase tracking-[0.08em] text-charcoal/80">{label}</span>;
+  if (!href) return <span className="text-[12.5px] uppercase tracking-[0.08em] text-charcoal/85">{label}</span>;
   if (isExternalHref(href)) {
     return (
       <a href={href} className={linkClass} target="_blank" rel="noreferrer">
@@ -96,9 +96,9 @@ function FooterLink({ label, href }: { label: string; href: string | null }) {
   );
 }
 
-const heading = "mb-5 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
+const heading = "mb-3.5 text-[12px] font-bold uppercase tracking-[0.24em] text-terracotta";
 const contactLink =
-  "-my-1.5 justify-self-start py-1.5 underline-offset-4 transition-colors hover:text-white hover:underline";
+  "justify-self-start underline-offset-4 transition-colors hover:text-white hover:underline";
 const contactRow = "grid grid-cols-[18px_minmax(0,1fr)] items-start gap-x-3";
 const contactIcon = "mt-px h-[18px] w-[18px] text-white/75";
 
@@ -115,10 +115,10 @@ export function Footer({
   const promises = promisesFrom(cards);
 
   return (
-    <footer id="contact" className="mt-auto bg-ivory text-charcoal">
+    <footer id="contact" className="mt-auto bg-ivory text-charcoal max-lg:[body:has([data-listing-bar])_&]:pb-12">
       <div className="border-t border-border bg-[#faf8f5]">
       {promises.length > 0 && (
-      <div className="px-3 pt-6 sm:px-6 md:px-10 md:pt-8">
+      <div className="px-3 pt-4 sm:px-6 md:px-10 md:pt-4">
       <ul
         className={cn(
           "relative mx-auto grid max-w-[1440px] grid-cols-2 gap-px overflow-hidden border border-border bg-border",
@@ -129,19 +129,19 @@ export function Footer({
         {promises.map(({ icon: Icon, title, note, link }, index) => (
           <li
             key={`${index}-${title}`}
-            className="group flex items-center gap-3 bg-white px-3.5 py-3 md:gap-3.5 md:px-5 md:py-3.5"
+            className="group flex items-center gap-3 bg-white px-3.5 py-2 md:gap-3 md:px-4 md:py-2"
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center text-terracotta">
-              <Icon className="h-[19px] w-[19px]" strokeWidth={1.4} aria-hidden />
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#8b2c28] text-white">
+              <Icon className="h-[17px] w-[17px]" strokeWidth={1.6} aria-hidden />
             </span>
             <span className="min-w-0">
-              <span className="block text-[13.5px] font-bold tracking-[0.03em] text-charcoal md:text-[14.5px]">{title}</span>
-              <span className="block text-[12px] leading-snug text-charcoal/65 md:text-[12.5px]">
+              <span className="block text-[13.5px] font-bold leading-tight tracking-[0.03em] text-charcoal md:text-[14px]">{title}</span>
+              <span className="block text-[12px] leading-snug text-charcoal/65">
                 {note}
                 {link && (
                   <>
                     {" "}
-                    <Link href={link.href} className="py-2 text-terracotta underline underline-offset-[3px] transition-colors hover:text-terracotta-dark">
+                    <Link href={link.href} className="text-terracotta underline underline-offset-[3px] transition-colors hover:text-terracotta-dark">
                       {link.label}
                     </Link>
                   </>
@@ -153,16 +153,15 @@ export function Footer({
       </ul>
       </div>
       )}
-
-            <div className="pt-6 md:pt-8">
-        <div className="overflow-hidden border-t border-border bg-white">
+        <div className="mt-4 border-t border-border bg-white">
           <div
-            className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,var(--links-fr))_minmax(0,1fr)]"
-            style={{ "--links-fr": `${Math.max(columns.length, 1) * 0.75}fr` } as React.CSSProperties}
+            className="grid grid-cols-1 lg:grid-cols-[minmax(19rem,0.95fr)_minmax(0,var(--links-fr))_minmax(0,1.5fr)]"
+            style={{ "--links-fr": `${Math.max(columns.length, 1) * 0.85}fr` } as React.CSSProperties}
           >
-            {/* Store and contact */}
-            <div className="relative grid content-start gap-6 bg-[#8b2c28] px-6 py-8 text-white sm:px-10 md:grid-cols-2 md:gap-10 lg:grid-cols-1 lg:gap-6">
-              <address className="space-y-2.5 text-[12.5px] not-italic leading-relaxed text-white/90">
+            <div className="relative isolate overflow-hidden bg-[#8b2c28] px-6 py-7 text-white sm:px-10 lg:py-6 lg:pr-6">
+              <FooterFabric />
+              <h2 className="mb-3.5 text-[12px] font-bold uppercase tracking-[0.24em] text-white">Contact us</h2>
+              <address className="grid gap-x-6 gap-y-2 text-[12.5px] not-italic leading-relaxed text-white/90 sm:grid-cols-2 lg:grid-cols-1">
                 <p className={contactRow}>
                   <MapPin className={contactIcon} strokeWidth={1.3} aria-hidden />
                   <span>
@@ -173,47 +172,45 @@ export function Footer({
                     ))}
                   </span>
                 </p>
-                <p className={contactRow}>
-                  <Mail className={contactIcon} strokeWidth={1.3} aria-hidden />
-                  <a href={`mailto:${BRAND.email}`} className={cn(contactLink, "break-all")}>
-                    {BRAND.email}
-                  </a>
-                </p>
-                <p className={contactRow}>
-                  <Phone className={contactIcon} strokeWidth={1.3} aria-hidden />
-                  <a href={tel} className={cn(contactLink, "whitespace-nowrap")}>
-                    {BRAND.phone}
-                  </a>
-                </p>
-                {BRAND.socials.map((social) => (
-                  <p key={social.href} className={contactRow}>
-                    <SocialIcon name={social.label} className={contactIcon} />
-                    <a href={social.href} target="_blank" rel="noreferrer" className={contactLink}>
-                      {social.name}
-                      <span className="sr-only"> on {social.label} (opens in a new tab)</span>
+                <div className="space-y-2">
+                  <p className={contactRow}>
+                    <Mail className={contactIcon} strokeWidth={1.3} aria-hidden />
+                    <a href={`mailto:${BRAND.email}`} className={cn(contactLink, "break-all")}>
+                      {BRAND.email}
                     </a>
                   </p>
-                ))}
-                <p className={contactRow}>
-                  <Clock className={contactIcon} strokeWidth={1.3} aria-hidden />
-                  <span className="text-balance">Customer care: {SUPPORT_HOURS_TEXT}</span>
-                </p>
+                  <p className={contactRow}>
+                    <Phone className={contactIcon} strokeWidth={1.3} aria-hidden />
+                    <a href={tel} className={cn(contactLink, "whitespace-nowrap")}>
+                      {BRAND.phone}
+                    </a>
+                  </p>
+                  {BRAND.socials.map((social) => (
+                    <p key={social.href} className={contactRow}>
+                      <SocialIcon name={social.label} className={contactIcon} />
+                      <a href={social.href} target="_blank" rel="noreferrer" className={contactLink}>
+                        {social.name}
+                        <span className="sr-only"> on {social.label} (opens in a new tab)</span>
+                      </a>
+                    </p>
+                  ))}
+                  <p className={contactRow}>
+                    <Clock className={contactIcon} strokeWidth={1.3} aria-hidden />
+                    <span>{SUPPORT_HOURS_TEXT}</span>
+                  </p>
+                </div>
               </address>
-              {newsletter && <FooterNewsletter {...newsletter} />}
             </div>
 
-            {/* Studio footer groups */}
             <div
-              className="grid grid-cols-2 gap-x-6 gap-y-8 px-6 py-8 sm:px-10 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))] lg:gap-0 lg:pl-12 lg:pr-0"
+              className="grid grid-cols-2 gap-x-4 gap-y-7 px-6 py-7 sm:px-10 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))] lg:gap-0 lg:px-0 lg:py-6"
               style={{ "--cols": Math.max(columns.length, 1) } as React.CSSProperties}
             >
-              {columns.map((column) => (
-                <div key={column.title} className="lg:border-r lg:border-border lg:px-10 lg:first:pl-0">
-                  <h2 className={heading}>
-                    {column.title}
-                  </h2>
-                  <ul className="space-y-3">
-                    {column.links.map((link, i) => (
+              {columns.map((group) => (
+                <div key={group.title} className="lg:border-r lg:border-border lg:px-7 xl:px-10">
+                  <h2 className={heading}>{group.title}</h2>
+                  <ul className="space-y-2.5 text-[12.5px] leading-snug lg:space-y-1.5">
+                    {group.links.map((link, i) => (
                       <li key={`${link.label}-${i}`}>
                         <FooterLink {...link} />
                       </li>
@@ -223,36 +220,25 @@ export function Footer({
               ))}
             </div>
 
-            {/* Brand */}
-            <div className="flex flex-col border-t border-border px-6 py-8 sm:px-10 lg:border-t-0">
-              <Link href="/" aria-label={`${BRAND.name} home`} className="inline-block self-start">
-                <Logo className="h-12" />
+            <div className="border-t border-border px-6 py-7 sm:px-10 lg:border-t-0 lg:py-6 lg:pl-7 lg:pr-24 xl:pl-10">
+              <Link href="/" aria-label={`${BRAND.name} home`} className="inline-block">
+                <Logo className="h-11" />
               </Link>
-              <p className="mt-4 max-w-sm text-[12.5px] uppercase leading-relaxed tracking-[0.06em] text-charcoal/70">{BRAND.description}</p>
-              <p className="mt-5 inline-flex items-center gap-2 self-start border border-border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-terracotta">
-                <Globe2 className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden /> Shipping worldwide
-              </p>
-              <div className="mt-5">
-                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-charcoal/60">Shop in your currency</p>
-                <CurrencySwitcher variant="footer" />
-              </div>
+              <p className="mt-1.5 text-[11px] uppercase tracking-[0.2em] text-charcoal/70">{BRAND.tagline}</p>
+              {newsletter && <FooterNewsletter {...newsletter} />}
             </div>
           </div>
 
-          {/* Copyright row on a block-print edge */}
-          <span aria-hidden className="block h-px bg-border" />
-          <div className="flex flex-col gap-3 px-6 py-4 text-[11px] uppercase tracking-[0.16em] text-charcoal/55 sm:px-10 md:flex-row md:items-center md:justify-between">
-            <p>
+          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 text-[11px] uppercase tracking-[0.14em] text-charcoal/70 sm:px-10 md:flex-row md:items-center md:justify-between md:gap-6 md:py-3 md:pr-48">
+            <p className="max-md:pr-16">
               © {new Date().getFullYear()} {BRAND.name}, Jaipur. All rights reserved.
             </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="text-charcoal/50">We accept</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="w-full sm:w-auto">We accept</span>
               <PaymentIcons />
-              <span className="hidden text-terracotta lg:inline">· Handcrafted in Jaipur</span>
             </div>
           </div>
         </div>
-      </div>
       </div>
     </footer>
   );

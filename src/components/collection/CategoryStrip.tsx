@@ -8,16 +8,18 @@ interface Props {
   isActive: (tile: CategoryTile) => boolean;
   hrefFor: (tile: CategoryTile) => string;
   onSelect: (tile: CategoryTile) => void;
+  shopAllHref: string;
+  onShopAll?: () => void;
 }
 
-export function CategoryStrip({ tiles, isActive, hrefFor, onSelect }: Props) {
+export function CategoryStrip({ tiles, isActive, hrefFor, onSelect, shopAllHref, onShopAll }: Props) {
   if (tiles.length < 2) return null;
 
-  const click = (event: MouseEvent<HTMLAnchorElement>, tile: CategoryTile) => {
+  const click = (event: MouseEvent<HTMLAnchorElement>, select: () => void) => {
     // Let new-tab / new-window clicks use the link; a plain click filters without a full navigation.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
-    onSelect(tile);
+    select();
   };
 
   return (
@@ -32,7 +34,7 @@ export function CategoryStrip({ tiles, isActive, hrefFor, onSelect }: Props) {
                   href={hrefFor(tile)}
                   scroll={false}
                   aria-current={active ? "true" : undefined}
-                  onClick={(event) => click(event, tile)}
+                  onClick={(event) => click(event, () => onSelect(tile))}
                   className={cn(
                     "block whitespace-nowrap rounded-[2px] px-4 py-2.5 text-[11px] uppercase tracking-[0.16em] transition-colors",
                     active ? "bg-[#c9c9c9] text-charcoal" : "bg-[#ececec] text-charcoal/80 hover:bg-[#dedede]"
@@ -43,6 +45,16 @@ export function CategoryStrip({ tiles, isActive, hrefFor, onSelect }: Props) {
               </li>
             );
           })}
+          <li className="sticky right-0 shrink-0 md:static">
+            <Link
+              href={shopAllHref}
+              scroll={!onShopAll}
+              onClick={onShopAll && ((event) => click(event, onShopAll))}
+              className="block whitespace-nowrap rounded-[2px] bg-terracotta px-4 py-2.5 text-[11px] uppercase tracking-[0.16em] text-white transition-colors hover:bg-terracotta-dark"
+            >
+              Shop all
+            </Link>
+          </li>
         </ul>
       </div>
     </nav>

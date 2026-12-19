@@ -14,14 +14,11 @@ export function FooterNewsletter({ heading, body, buttonLabel, placeholder }: Fo
   const [done, setDone] = useState(false);
 
   return (
-    <div
-      id="newsletter"
-      className="border-t border-white/20 pt-6 md:border-t-0 md:pt-0 lg:border-t lg:pt-6"
-    >
-      {heading && <h2 className="text-[12px] font-bold uppercase tracking-[0.24em] text-white">{heading}</h2>}
-      {body && <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-white/85">{body}</p>}
+    <div id="newsletter" className="mt-4 max-w-md">
+      {heading && <h2 className="text-[11px] font-bold uppercase tracking-[0.24em] text-terracotta">{heading}</h2>}
+      {body && <p className="mt-1.5 text-[12.5px] leading-snug text-charcoal/80">{body}</p>}
       {done ? (
-        <p role="status" className="mt-3.5 max-w-sm text-[13px] font-bold leading-relaxed text-white">
+        <p role="status" className="mt-3 text-[13px] font-bold leading-snug text-charcoal">
           Thank you! Newsletter sign-ups open soon, and we&apos;ll be in touch.
         </p>
       ) : (
@@ -30,7 +27,7 @@ export function FooterNewsletter({ heading, body, buttonLabel, placeholder }: Fo
             e.preventDefault();
             if (email.trim()) setDone(true);
           }}
-          className="mt-3.5 flex w-full max-w-sm border lg:flex-col xl:flex-row border-white/45 transition-colors focus-within:border-white"
+          className="mt-3 flex w-full border border-charcoal/25 bg-white transition-colors focus-within:border-terracotta"
         >
           <input
             type="email"
@@ -39,11 +36,11 @@ export function FooterNewsletter({ heading, body, buttonLabel, placeholder }: Fo
             onChange={(e) => setEmail(e.target.value)}
             placeholder={placeholder || "Enter your email"}
             aria-label="Email address"
-            className="h-11 w-full min-w-0 flex-1 bg-transparent lg:flex-none xl:flex-1 px-4 text-[16px] text-white outline-none placeholder:text-white/75 md:text-[13.5px]"
+            className="h-11 w-full min-w-0 flex-1 bg-transparent px-3.5 text-[16px] text-charcoal outline-none placeholder:text-charcoal/55 md:text-[13px] lg:h-10"
           />
           <button
             type="submit"
-            className="h-11 shrink-0 bg-white px-5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8b2c28] transition-colors hover:bg-ivory"
+            className="h-11 shrink-0 bg-terracotta px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-terracotta-dark lg:h-10"
           >
             {buttonLabel || "Subscribe"}
           </button>
