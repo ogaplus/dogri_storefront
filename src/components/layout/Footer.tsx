@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import {
   BadgeCheck,
@@ -185,18 +186,19 @@ export function Footer({
                       {BRAND.phone}
                     </a>
                   </p>
-                  {BRAND.socials.map((social) => (
-                    <p key={social.href} className={contactRow}>
-                      <SocialIcon name={social.label} className={contactIcon} />
-                      <a href={social.href} target="_blank" rel="noreferrer" className={contactLink}>
-                        {social.name}
-                        <span className="sr-only"> on {social.label} (opens in a new tab)</span>
-                      </a>
-                    </p>
-                  ))}
-                  <p className={contactRow}>
-                    <Clock className={contactIcon} strokeWidth={1.3} aria-hidden />
-                    <span>{SUPPORT_HOURS_TEXT}</span>
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    {[...BRAND.socials, ...BRAND.footerSocials].map((social, index) => (
+                      <Fragment key={social.href}>
+                        {index > 0 && <span aria-hidden className="h-3.5 w-px bg-white/50" />}
+                        <span className={cn("flex items-center", index > 0 ? "gap-x-2" : "gap-x-3")}>
+                          <SocialIcon name={social.label} className="h-[18px] w-[18px] shrink-0 text-white/75" />
+                          <a href={social.href} target="_blank" rel="noreferrer" className={contactLink}>
+                            {social.name}
+                            <span className="sr-only"> on {social.label} (opens in a new tab)</span>
+                          </a>
+                        </span>
+                      </Fragment>
+                    ))}
                   </p>
                 </div>
               </address>
@@ -229,9 +231,16 @@ export function Footer({
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 text-[11px] uppercase tracking-[0.14em] text-charcoal/70 sm:px-10 md:flex-row md:items-center md:justify-between md:gap-6 md:py-3 md:pr-48">
+          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 text-[11px] uppercase tracking-[0.14em] text-charcoal/70 sm:px-10 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-x-6 md:gap-y-2 md:py-3 md:pr-48">
             <p className="max-md:pr-16">
               © {new Date().getFullYear()} {BRAND.name}, Jaipur. All rights reserved.
+            </p>
+            <p className="flex items-center gap-2 max-md:pr-16">
+              <Clock className="h-4 w-4 shrink-0 text-terracotta" strokeWidth={1.5} aria-hidden />
+              <span>
+                <span className="sr-only">Customer care hours: </span>
+                {SUPPORT_HOURS_TEXT}
+              </span>
             </p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="w-full sm:w-auto">We accept</span>

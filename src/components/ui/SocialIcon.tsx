@@ -22,7 +22,12 @@ export function SocialIcon({ name, className = "w-4 h-4" }: { name: string; clas
     case "facebook":
       return (
         <svg {...common}>
-          <path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8.5a.5.5 0 0 1 .5-.5Z" />
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <path
+            d="M13.35 21v-6.55h2.2l.38-2.6h-2.58v-1.6c0-.75.35-1.4 1.45-1.4h1.2V6.6s-.98-.18-2-.18c-2.05 0-3.35 1.22-3.35 3.46v1.97H8.4v2.6h2.25V21z"
+            fill="currentColor"
+            stroke="none"
+          />
         </svg>
       );
     case "youtube":

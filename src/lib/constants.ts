@@ -32,6 +32,7 @@ export const BRAND = {
     label: string;
     name: string;
   }[],
+  footerSocials: [{ href: "https://www.facebook.com/dogrijaipur/", label: "Facebook", name: "dogrijaipur" }],
 } as const;
 
 /**
