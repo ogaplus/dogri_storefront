@@ -36,7 +36,7 @@ export function ProductTabs({ tabs, title, tone = "ivory" }: { tabs: ProductTab[
   };
 
   return (
-    <section data-tone={tone} className="bg-ivory py-7 md:py-8">
+    <section data-tone={tone} className="bg-ivory py-5">
       <div className="container-premium">
         <Reveal className="flex flex-col items-center text-center">
           {title && <h2 className="mb-4 font-serif text-[18px] uppercase tracking-[0.14em] md:text-[22px]">{title}</h2>}
@@ -75,7 +75,7 @@ export function ProductTabs({ tabs, title, tone = "ivory" }: { tabs: ProductTab[
           id={`${base}-panel`}
           role="tabpanel"
           aria-labelledby={`${base}-tab-${active}`}
-          className="animate-fade-in mt-8 md:mt-10"
+          className="animate-fade-in mt-6 md:mt-7"
         >
           <ProductCarousel products={tab.products} />
           <ViewAllLink cta={tab.viewAll} />

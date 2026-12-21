@@ -5,7 +5,7 @@ import type { Cta } from "@/lib/dogri/links";
 export function ViewAllLink({ cta }: { cta: Cta | null }) {
   if (!cta) return null;
   return (
-    <div className="mt-9 flex justify-center md:mt-11">
+    <div className="mt-7 flex justify-center md:mt-8">
       <Link
         href={cta.href}
         className="inline-flex h-10 items-center bg-terracotta px-9 text-[11px] uppercase tracking-[0.2em] text-ivory transition-colors hover:bg-terracotta-dark"

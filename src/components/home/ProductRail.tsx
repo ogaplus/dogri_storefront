@@ -19,10 +19,10 @@ export function ProductRail({ title, eyebrow, products, viewAll, tone = "ivory" 
   if (products.length === 0) return null;
 
   return (
-    <section data-tone={tone} className="bg-ivory py-7 md:py-8">
+    <section data-tone={tone} className="bg-ivory py-5">
       <div className="container-premium">
         <SectionTitle center kicker={eyebrow} title={title || "Featured"} />
-        <div className="mt-8 md:mt-10">
+        <div className="mt-6 md:mt-7">
           <ProductCarousel products={products} />
         </div>
         <ViewAllLink cta={viewAll} />
