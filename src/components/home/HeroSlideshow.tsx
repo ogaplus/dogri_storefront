@@ -51,8 +51,25 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
   const reduce = useReducedMotion();
   const hydrated = useHydrated();
   const swipe = useRef<number | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   const playing = !paused && !reduce && count > 1;
+
+  // On laptops the banner ends a little above the bottom of the screen, so it needs the real
+  // height of the offer strip and header above it (the menu can wrap onto a second line). Only a
+  // banner at the top of the page measures; one further down keeps the 128px default.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const measure = () => {
+      const top = Math.round(box.getBoundingClientRect().top + window.scrollY);
+      if (top < window.innerHeight / 2) box.style.setProperty("--hero-top", `${top}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [count]);
 
   useEffect(() => {
     if (!playing || held) return;
@@ -94,7 +111,8 @@ export function HeroSlideshow({ slides, pageHeading = false }: { slides: HeroSli
       }}
     >
       <div
-        className="relative w-full bg-sand aspect-(--hero-r-m) md:aspect-(--hero-r-d) md:max-h-[calc(100svh_-_90px)] lg:aspect-auto lg:h-[clamp(360px,calc(100svh_-_128px),62.5vw)] lg:max-h-none"
+        className="relative w-full bg-sand aspect-(--hero-r-m) md:aspect-(--hero-r-d) md:max-h-[calc(100svh_-_90px)] lg:aspect-auto lg:h-[clamp(360px,calc(100svh_-_var(--hero-top,128px)_-_24px),62.5vw)] lg:max-h-none"
+        ref={boxRef}
         style={boxRatio}
         aria-live={playing && !held ? "off" : "polite"}
       >
