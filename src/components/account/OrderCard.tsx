@@ -43,7 +43,9 @@ function headline(order: OrderRow): { title: string; note: string; tone: "ok" | 
             : `Refund of ${formatPrice(refund.amount)} is on its way`
           : a?.cancelledBy === "customer"
             ? "You cancelled this order"
-            : "This order was cancelled",
+            : a?.cancelReason
+              ? `Reason: ${a.cancelReason}`
+              : "This order was cancelled",
         tone: "warn",
       };
     }

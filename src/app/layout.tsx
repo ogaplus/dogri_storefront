@@ -25,6 +25,9 @@ import type { CollectionCard, ProductCard } from "@/lib/dogri/types";
 import { isPrivatePreview, siteUrl } from "@/lib/site";
 import "./globals.css";
 
+const GTM_ID = "GTM-PRS6NKC7";
+const LIVE_SITE = "https://dogrijaipur.com";
+
 // Template 2 type: one family everywhere (Lato), the same face as the nav labels. Headings,
 // hero copy and labels only change size, weight, case and tracking, never the font.
 const body = Lato({
@@ -98,6 +101,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       }
     : null;
 
+  const loadTagManager = siteUrl() === LIVE_SITE;
+
   return (
     <html
       lang="en"
@@ -105,6 +110,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       // The homepage's inline script (IntroCurtain) sets data-intro-seen on <html> before hydration.
       suppressHydrationWarning
     >
+      <head>
+        {loadTagManager && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} />
+            <script
+              dangerouslySetInnerHTML={{
+                __html:
+                  "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());",
+              }}
+            />
+          </>
+        )}
+      </head>
       <body className="min-h-full flex flex-col bg-ivory text-charcoal font-sans overflow-x-hidden">
         <DesignDefs />
         <PreviewBanner />
