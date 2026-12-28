@@ -1,5 +1,6 @@
 import { BRAND } from "@/lib/constants";
 import { categoryInfo } from "@/lib/set-options";
+import { feedImageUrl } from "@/lib/dogri/feed/images";
 import { feedGroupId, feedItemId } from "@/lib/dogri/feed/ids";
 import type { SizeOptionsData } from "@/lib/sizes";
 import { absoluteUrl, clip, plainText } from "@/lib/site";
@@ -111,8 +112,8 @@ function itemXml(
     tag("title", clip(title, LIMITS[channel].title)),
     tag("description", clip(describe(product, title), LIMITS[channel].description)),
     tag("link", absoluteUrl(`/products/${product.handle}`)),
-    tag("image_link", main.url),
-    ...others.slice(0, MAX_EXTRA_PHOTOS).map((image) => tag("additional_image_link", image.url)),
+    tag("image_link", feedImageUrl(main.url)),
+    ...others.slice(0, MAX_EXTRA_PHOTOS).map((image) => tag("additional_image_link", feedImageUrl(image.url))),
     tag("availability", AVAILABILITY[channel][option.availability === "In Stock" ? "in" : "out"]),
     tag("price", money(wasPrice ?? option.price)),
     tag("sale_price", wasPrice ? money(option.price) : null),

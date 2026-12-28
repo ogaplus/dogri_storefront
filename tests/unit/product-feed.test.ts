@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildProductFeed, feedOptions, readableCase } from "@/lib/dogri/feed/build";
+import { feedImageUrl, storePhotoPath } from "@/lib/dogri/feed/images";
 import { feedItemId } from "@/lib/dogri/feed/ids";
 import type { ProductDetail, ProductOption } from "@/lib/dogri/types";
 
@@ -101,5 +102,20 @@ describe("feed XML", () => {
 
   it("leaves out items without a photo or a price", () => {
     expect(buildProductFeed([product([option("M", 2995)], { images: [] }), product([option("M", 0)])], "meta").items).toBe(0);
+  });
+});
+
+describe("feed photos", () => {
+  const token = "83cf018cc4b1ecc3272c62a46d5eb0af";
+  const path = `/functions/v1/store-images/v1/photos/${token}`;
+
+  it("serves product photos from the shop's own domain", () => {
+    expect(feedImageUrl(`https://ref.supabase.co${path}`)).toBe(`https://dogrijaipur.com/feed-images/${token}.jpg`);
+    expect(feedImageUrl("https://media.test/banner.jpg")).toBe("https://media.test/banner.jpg");
+  });
+
+  it("accepts only a product photo name", () => {
+    expect(storePhotoPath(`${token}.jpg`)).toBe(path);
+    for (const file of [token, `${token}.png`, "../secret.jpg", `x${token}.jpg`]) expect(storePhotoPath(file)).toBeNull();
   });
 });
