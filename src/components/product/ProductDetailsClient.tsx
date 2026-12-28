@@ -1,6 +1,7 @@
 "use client";
 
 import { setName, sizeLabel, splitSize, useSizeOptions, type SizeOptionsData } from "@/lib/sizes";
+import { trackViewItem } from "@/lib/tracking";
 import { usePdpSetStore } from "@/store/pdp-set-store";
 import Link from "next/link";
 import { StoreImage } from "@/components/ui/StoreImage";
@@ -167,6 +168,20 @@ export function ProductDetailsClient({
     () => options.filter((o) => splitSize(o.code).set === setCode && o.availability === "In Stock"),
     [options, setCode]
   );
+  const viewed = useRef<string | null>(null);
+  useEffect(() => {
+    const shown = shownOptions[0] ?? product.options[0];
+    if (!shown || viewed.current === product.handle) return;
+    viewed.current = product.handle;
+    trackViewItem({
+      handle: product.handle,
+      title: product.title,
+      size: shown.code,
+      price: shown.price,
+      quantity: 1,
+      options: product.options,
+    });
+  }, [product, shownOptions]);
   const preview = isSetPreview(previewParam) && realSets.length === 0;
   const [choice, setChoice] = useState<SetChoice>({});
   const uid = useId();

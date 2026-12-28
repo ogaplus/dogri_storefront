@@ -9,7 +9,7 @@ import { getPage } from "@/lib/dogri/catalog";
 import { isHandle } from "@/lib/dogri/links";
 import type { PageDetail } from "@/lib/dogri/types";
 import { BRAND } from "@/lib/constants";
-import { OG_BASE } from "@/lib/site";
+import { OG_BASE, pageTitle } from "@/lib/site";
 
 interface PageProps {
   params: Promise<{ handle: string }>;
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = page.seo.description || `${page.title} at ${BRAND.name}, ethnic wear from Jaipur.`;
   const url = `/pages/${page.handle}`;
   return {
-    title: page.seo.title,
+    title: pageTitle(page.seo.title),
     description,
     alternates: { canonical: url },
     openGraph: {

@@ -17,6 +17,7 @@ import { firstInvalidField, revealFieldError } from "@/lib/field-error";
 import { fetchCourierDelivery, type CourierDelivery } from "@/lib/delivery";
 import { giftLinePrice, giftOptionPrice, giftWrapEstimate, useGiftWrap } from "@/lib/gift-wrap";
 import { payForOrder } from "@/lib/razorpay";
+import { trackBeginCheckout, trackPurchase } from "@/lib/tracking";
 import { offerHint, offerLine } from "@/lib/coupon-offers";
 import { sizeLabel } from "@/lib/sizes";
 import { useCartTotals } from "@/lib/use-international";
@@ -177,6 +178,12 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
   };
   const localTotals = useCartTotals(items);
   const orderLines = items.filter((i) => !i.set);
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current) return;
+    checkoutTracked.current = true;
+    trackBeginCheckout(items.filter((item) => !item.set && item.availability !== "Sold Out"));
+  }, [items]);
   const wrappedLines = orderLines.filter((i) => i.giftWrap);
   const giftWrap = wrappedLines.length > 0;
   const setGiftWrap = (on: boolean) => setAllGiftWrap(on);
@@ -441,11 +448,13 @@ function Checkout({ placing, setPlacing }: { placing: boolean; setPlacing: (v: b
           setPlacing(false);
           return;
         }
+        trackPurchase(result.order, orderLines);
         clearCart();
         clearBagCoupons();
         router.push(`/account/orders/${result.order.number}?placed=1`);
         return;
       }
+      trackPurchase(order, orderLines);
       clearCart();
       clearBagCoupons();
       router.push(`/account/orders/${order.number}?placed=1`);

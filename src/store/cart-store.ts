@@ -11,6 +11,7 @@ import type {
   SizeCode,
 } from "@/types";
 import { categoryInfo, setPrice, type SetChoice } from "@/lib/set-options";
+import { trackAddToCart } from "@/lib/tracking";
 
 interface CartState {
   items: CartItem[];
@@ -133,6 +134,16 @@ export const useCartStore = create<CartState>()(
           };
           return { items: [...state.items, item] };
         });
+        if (!lineSet) {
+          trackAddToCart({
+            handle: product.handle,
+            title: product.title,
+            size: option.code,
+            price,
+            quantity: next - current,
+            options: allOptions,
+          });
+        }
         return { quantity: next, capped: current + quantity > MAX_QUANTITY };
       },
       dismissNotices: () =>

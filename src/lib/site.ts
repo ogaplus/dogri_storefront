@@ -46,3 +46,7 @@ export function clip(text: string, max = 155): string {
  * (Next.js doesn't merge it), so each page spreads this in.
  */
 export const OG_BASE = { siteName: "DOGRI", locale: "en_IN", type: "website" } as const;
+
+export function pageTitle(title: string): string {
+  return title.replace(/(\s*\|\s*DOGRI)+\s*$/i, "").trim() || title;
+}

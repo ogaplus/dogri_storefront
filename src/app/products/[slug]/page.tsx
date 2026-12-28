@@ -19,7 +19,7 @@ import { feedItemId } from "@/lib/dogri/feed/ids";
 import { isHandle } from "@/lib/dogri/links";
 import { BRAND } from "@/lib/constants";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { OG_BASE, absoluteUrl, clip, plainText } from "@/lib/site";
+import { OG_BASE, absoluteUrl, clip, plainText, pageTitle } from "@/lib/site";
 import type { ProductCard as ProductCardData, ProductDetail } from "@/types";
 
 interface PageProps {
@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const url = `/products/${product.handle}`;
   const image = product.seo.image ?? product.image;
   return {
-    title: product.seo.title,
+    title: pageTitle(product.seo.title),
     description,
     alternates: { canonical: url },
     openGraph: {

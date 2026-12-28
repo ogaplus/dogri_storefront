@@ -15,6 +15,7 @@ import { btnPrimary, eyebrow, textAction } from "@/components/commerce/ui";
 import { ApiError, loadAccount, peekAccount } from "@/lib/account-api";
 import { useRefreshTick } from "@/lib/use-refresh-tick";
 import { payForOrder } from "@/lib/razorpay";
+import { trackPurchase } from "@/lib/tracking";
 import { BRAND, COD_FEE_LABEL } from "@/lib/constants";
 import { formatDate, formatPrice } from "@/lib/utils";
 import { useAccountStore } from "@/store/account-store";
@@ -47,6 +48,7 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
       const result = await payForOrder(order.number);
       if (result.status === "paid") {
         setOrder(result.order);
+        trackPurchase(result.order);
         setPayMessage("Payment received. Thank you!");
         // A paid checkout gets its real order number: show it in the address bar too.
         if (result.order.number !== number) {

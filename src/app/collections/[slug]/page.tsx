@@ -14,7 +14,7 @@ import { listingFacets } from "@/lib/dogri/listing";
 import { categoryTiles } from "@/lib/dogri/menu";
 import type { PublicImage } from "@/types";
 import { BRAND } from "@/lib/constants";
-import { OG_BASE, clip, plainText } from "@/lib/site";
+import { OG_BASE, clip, plainText, pageTitle } from "@/lib/site";
 
 /** `/collections/all` lists every published product ("Shop all"). */
 const ALL_HANDLE = "all";
@@ -68,7 +68,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     `Shop ${header.title} at ${BRAND.name}: kurta sets and ethnic wear from Jaipur, delivered across India.`;
   const url = `/collections/${slug}`;
   return {
-    title: header.seoTitle,
+    title: pageTitle(header.seoTitle),
     description,
     alternates: { canonical: url },
     openGraph: {

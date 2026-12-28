@@ -27,6 +27,7 @@ import "./globals.css";
 
 const GTM_ID = "GTM-PRS6NKC7";
 const LIVE_SITE = "https://dogrijaipur.com";
+const META_DOMAIN_VERIFICATION = "981d8xrgx696fxgv337p10qkjdwc6o";
 
 // Template 2 type: one family everywhere (Lato), the same face as the nav labels. Headings,
 // hero copy and labels only change size, weight, case and tracking, never the font.
@@ -111,6 +112,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        <meta name="facebook-domain-verification" content={META_DOMAIN_VERIFICATION} />
         {loadTagManager && (
           <>
             <script async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} />
