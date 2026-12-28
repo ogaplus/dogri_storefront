@@ -15,6 +15,7 @@ import {
   getProduct,
   getSizeOptions,
 } from "@/lib/dogri/catalog";
+import { feedItemId } from "@/lib/dogri/feed/ids";
 import { isHandle } from "@/lib/dogri/links";
 import { BRAND } from "@/lib/constants";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -109,6 +110,7 @@ function productJsonLd(product: ProductDetail, rating: { average: number; count:
     offers: product.options.map((option) => ({
       "@type": "Offer",
       name: `Size ${option.code}`,
+      sku: feedItemId(product.handle, option.code),
       priceCurrency: product.currency,
       price: option.price,
       itemCondition: "https://schema.org/NewCondition",
