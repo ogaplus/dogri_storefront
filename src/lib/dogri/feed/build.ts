@@ -9,6 +9,7 @@ import type { ProductDetail, ProductOption, PublicImage } from "@/lib/dogri/type
 export type FeedChannel = "google" | "meta";
 
 const GOOGLE_CATEGORY_ID = "5388";
+const GOOGLE_SHIPPING_WEIGHT = "500 g";
 const MAX_EXTRA_PHOTOS = 10;
 const SMALL_WORDS = new Set(["a", "an", "and", "by", "for", "in", "of", "on", "or", "the", "to", "with"]);
 
@@ -127,6 +128,7 @@ function itemXml(
     tag("google_product_category", GOOGLE_CATEGORY_ID),
     tag("product_type", categoryInfo(category)?.label),
     tag("identifier_exists", channel === "google" ? "no" : null),
+    tag("shipping_weight", channel === "google" ? GOOGLE_SHIPPING_WEIGHT : null),
     "    </item>\n",
   ].join("");
 }

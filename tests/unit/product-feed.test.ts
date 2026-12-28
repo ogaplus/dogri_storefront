@@ -82,6 +82,12 @@ describe("feed XML", () => {
     expect(meta).not.toContain("identifier_exists");
   });
 
+  it("sends the standard shipping weight to Google only", () => {
+    const list = [product([option("M", 2995), option("L", 2995)])];
+    expect(buildProductFeed(list, "google").xml.match(/<g:shipping_weight>500 g</g)).toHaveLength(2);
+    expect(buildProductFeed(list, "meta").xml).not.toContain("shipping_weight");
+  });
+
   it("shows the old price and the sale price", () => {
     const { xml } = buildProductFeed([product([option("M", 2995, true, 3995)])], "google");
     expect(xml).toContain("<g:price>3995.00 INR<");
