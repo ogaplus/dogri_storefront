@@ -20,6 +20,7 @@ import type {
 } from "./types";
 import type { ProductLine } from "@/types";
 import type { SizeOptionsData } from "@/lib/sizes";
+import { DEFAULT_CODES, readSiteCodes, type SiteCode } from "@/lib/site-codes";
 
 /** The Store API returns at most 50 items per page. */
 const PAGE_LIMIT = 50;
@@ -51,6 +52,15 @@ export const getFooterCards = cache(async (): Promise<FooterCard[] | null> => {
     return Array.isArray(data.footerCards) ? data.footerCards : null;
   } catch {
     return null;
+  }
+});
+
+export const getSiteCodes = cache(async (): Promise<SiteCode[]> => {
+  try {
+    const { data } = await dogriGet<{ trackingCodes?: unknown }>("/store", {}, { live: true, revalidate: 60 });
+    return readSiteCodes(data.trackingCodes);
+  } catch {
+    return DEFAULT_CODES;
   }
 });
 

@@ -87,7 +87,7 @@ const CONTACT_KINDS: Record<string, string> = {
 
 function contactLines(html: string) {
   return html.replace(
-    /<p>\s*<strong>\s*([A-Za-z ]+?)\s*:?\s*<\/strong>\s*:?\s*([\s\S]*?)<\/p>/g,
+    /<p(?:\s[^>]*)?>\s*<strong>\s*([A-Za-z ]+?)\s*:?\s*<\/strong>\s*:?\s*([\s\S]*?)<\/p>/g,
     (all, label: string, rest: string) => {
       const kind = CONTACT_KINDS[label.trim().toLowerCase()];
       if (!kind) return all;

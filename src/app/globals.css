@@ -373,6 +373,24 @@
     max-width: 100%;
     height: auto;
   }
+  .dogri-rich-text hr {
+    margin: 1.6em 0;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--charcoal) 18%, transparent);
+  }
+  .dogri-rich-text .rich-table { overflow-x: auto; }
+  .dogri-rich-text table { width: 100%; border-collapse: collapse; }
+  .dogri-rich-text th,
+  .dogri-rich-text td {
+    border: 1px solid color-mix(in srgb, var(--charcoal) 18%, transparent);
+    padding: 0.55rem 0.8rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  .dogri-rich-text th {
+    font-weight: 700;
+    background: color-mix(in srgb, var(--charcoal) 4%, transparent);
+  }
 
 }
 

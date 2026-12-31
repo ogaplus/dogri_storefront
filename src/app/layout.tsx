@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { HideOnPaths } from "@/components/layout/HideOnPaths";
 import { NewsletterPopup } from "@/components/layout/NewsletterPopup";
 import { PreviewBanner } from "@/components/layout/PreviewBanner";
+import { SiteCodes } from "@/components/layout/SiteCodes";
 import { DesignDefs } from "@/components/ui/DesignDefs";
 import { AppProviders } from "@/components/providers/AppProviders";
 import { BRAND, READY_TO_SHIP_COLLECTION } from "@/lib/constants";
@@ -24,10 +25,6 @@ import { buildShopByEntry, insertShopBy, withCollectionTiles } from "@/lib/dogri
 import type { CollectionCard, ProductCard } from "@/lib/dogri/types";
 import { isPrivatePreview, siteUrl } from "@/lib/site";
 import "./globals.css";
-
-const GTM_ID = "GTM-PRS6NKC7";
-const LIVE_SITE = "https://dogrijaipur.com";
-const META_DOMAIN_VERIFICATION = "981d8xrgx696fxgv337p10qkjdwc6o";
 
 // Template 2 type: one family everywhere (Lato), the same face as the nav labels. Headings,
 // hero copy and labels only change size, weight, case and tracking, never the font.
@@ -102,8 +99,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       }
     : null;
 
-  const loadTagManager = siteUrl() === LIVE_SITE;
-
   return (
     <html
       lang="en"
@@ -112,18 +107,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <meta name="facebook-domain-verification" content={META_DOMAIN_VERIFICATION} />
-        {loadTagManager && (
-          <>
-            <script async src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} />
-            <script
-              dangerouslySetInnerHTML={{
-                __html:
-                  "window.dataLayer = window.dataLayer || [];\nfunction gtag(){dataLayer.push(arguments);}\ngtag('js', new Date());",
-              }}
-            />
-          </>
-        )}
+        <SiteCodes />
       </head>
       <body className="min-h-full flex flex-col bg-ivory text-charcoal font-sans overflow-x-hidden">
         <DesignDefs />

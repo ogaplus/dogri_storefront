@@ -23,12 +23,22 @@ type EventName = "view_item" | "add_to_cart" | "begin_checkout" | "purchase";
 declare global {
   interface Window {
     dataLayer?: unknown[];
+    dogriTags?: { ga4: string[]; meta: string[] };
+    gtag?: (...args: unknown[]) => void;
+    fbq?: (...args: unknown[]) => void;
   }
 }
 
 const CURRENCY = "INR";
 const SENT_ORDERS_KEY = "dogri-tracked-orders";
 const SENT_ORDERS_KEPT = 20;
+
+const META_EVENTS: Record<EventName, string> = {
+  view_item: "ViewContent",
+  add_to_cart: "AddToCart",
+  begin_checkout: "InitiateCheckout",
+  purchase: "Purchase",
+};
 
 const groupIds = new Map<string, Promise<string>>();
 
@@ -67,18 +77,21 @@ async function push(event: EventName, lines: TrackedLine[], value: number, order
   const items = await Promise.all(lines.map(toItem));
   const dataLayer = (window.dataLayer ??= []);
   dataLayer.push({ ecommerce: null, meta: null });
-  dataLayer.push({
-    event,
-    ecommerce: { currency: CURRENCY, value, ...order, items },
-    meta: {
-      content_type: "product",
-      content_ids: items.map((item) => item.item_id),
-      contents: items.map((item) => ({ id: item.item_id, quantity: item.quantity, item_price: item.price })),
-      num_items: items.reduce((count, item) => count + item.quantity, 0),
-      currency: CURRENCY,
-      value,
-    },
-  });
+  const ecommerce = { currency: CURRENCY, value, ...order, items };
+  const meta = {
+    content_type: "product",
+    content_ids: items.map((item) => item.item_id),
+    contents: items.map((item) => ({ id: item.item_id, quantity: item.quantity, item_price: item.price })),
+    num_items: items.reduce((count, item) => count + item.quantity, 0),
+    currency: CURRENCY,
+    value,
+  };
+  dataLayer.push({ event, ecommerce, meta });
+  const tags = window.dogriTags;
+  if (tags?.ga4.length) window.gtag?.("event", event, { ...ecommerce, send_to: tags.ga4 });
+  tags?.meta.forEach((id) =>
+    window.fbq?.("trackSingle", id, META_EVENTS[event], meta, order ? { eventID: order.transaction_id } : undefined)
+  );
 }
 
 let queue: Promise<void> = Promise.resolve();

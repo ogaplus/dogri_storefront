@@ -6,7 +6,7 @@ import { InvoiceSheet } from "@/components/account/InvoiceSheet";
 import { Loader, Spinner } from "@/components/ui/Loader";
 import { ApiError, api } from "@/lib/account-api";
 import { downloadInvoicePdf } from "@/lib/invoice-pdf";
-import type { InvoiceData } from "@/types/account";
+import type { InvoiceData, OrderDetail } from "@/types/account";
 
 const SHEET_WIDTH = 794;
 
@@ -25,8 +25,14 @@ export function InvoiceViewer({ orderNumber, compact = false }: { orderNumber: s
 
   useEffect(() => {
     let alive = true;
-    api<InvoiceData>("GET", `/api/account/orders/${encodeURIComponent(orderNumber)}/invoice`)
-      .then((d) => alive && setData(d))
+    const path = `/api/account/orders/${encodeURIComponent(orderNumber)}`;
+    Promise.all([
+      api<InvoiceData>("GET", `${path}/invoice`),
+      api<OrderDetail>("GET", path).catch(() => null),
+    ])
+      .then(([d, detail]) => {
+        if (alive) setData({ ...d, order: { ...d.order, paymentLog: detail?.paymentLog ?? null } });
+      })
       .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Couldn't load the invoice."));
     return () => {
       alive = false;
