@@ -118,20 +118,22 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
             ? `Order ${number} is not in the account you are signed in with${signedInEmail ? ` (${signedInEmail})` : ""}. Sign in with the email address that received the order email.`
             : error.message}
         </p>
-        <button
-          type="button"
-          className={`${btnPrimary} mb-5 flex h-11 items-center px-8`}
-          onClick={() => {
-            setError(null);
-            if (error.notFound) void signOut();
-            else setAttempt((n) => n + 1);
-          }}
-        >
-          {error.notFound ? "Use another email" : "Try again"}
-        </button>
-        <Link href="/account" className={textAction}>
-          Back to your orders
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <button
+            type="button"
+            className={`${btnPrimary} flex h-11 items-center px-8`}
+            onClick={() => {
+              setError(null);
+              if (error.notFound) void signOut();
+              else setAttempt((n) => n + 1);
+            }}
+          >
+            {error.notFound ? "Use another email" : "Try again"}
+          </button>
+          <Link href="/account" className={`${textAction} whitespace-nowrap`}>
+            Back to your orders
+          </Link>
+        </div>
       </div>
     );
   }
