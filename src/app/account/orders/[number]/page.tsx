@@ -33,10 +33,14 @@ const PAID_VIA: Record<string, string> = {
 export default function OrderPage({ params }: { params: Promise<{ number: string }> }) {
   const { number } = use(params);
   const status = useAccountStore((s) => s.status);
+  const signedInEmail = useAccountStore((s) => s.customer?.email);
+  const refreshAccount = useAccountStore((s) => s.refresh);
+  const signOut = useAccountStore((s) => s.signOut);
   const placed = useSearchParams().get("placed") === "1";
   const detailPath = `/api/account/orders/${encodeURIComponent(number)}`;
   const [order, setOrder] = useState<OrderDetail | null>(() => peekAccount<OrderDetail>(detailPath) ?? null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ notFound: boolean; message: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [paying, setPaying] = useState(false);
   const [payMessage, setPayMessage] = useState<string | null>(null);
 
@@ -70,13 +74,33 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
   useEffect(() => {
     if (isGuest) return;
     let alive = true;
-    loadAccount<OrderDetail>(detailPath)
-      .then((next) => alive && (setOrder(next), setError(null)))
-      .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Couldn't load this order."));
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = (triesLeft: number) => {
+      loadAccount<OrderDetail>(detailPath)
+        .then((next) => alive && (setOrder(next), setError(null)))
+        .catch((e) => {
+          if (!alive) return;
+          const code = e instanceof ApiError ? e.status : 0;
+          if (code === 401) {
+            if (useAccountStore.getState().status === "signed-in") void refreshAccount();
+            return;
+          }
+          if (triesLeft > 0 && (code === 0 || code >= 500)) {
+            retry = setTimeout(() => load(triesLeft - 1), 1200);
+            return;
+          }
+          setError({
+            notFound: code === 404,
+            message: e instanceof ApiError ? e.message : "Couldn't load this order.",
+          });
+        });
+    };
+    load(2);
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
-  }, [isGuest, detailPath, refreshTick]);
+  }, [isGuest, detailPath, refreshTick, attempt, refreshAccount]);
 
   if (status === "loading" && !order) return <PageLoader />;
   if (status === "guest") {
@@ -86,10 +110,25 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
       </div>
     );
   }
-  if (error) {
+  if (error && !order) {
     return (
       <div className="container-premium py-16">
-        <p className="mb-4 text-[13px] text-terracotta">{error}</p>
+        <p className="mb-4 text-[13px] text-terracotta" role="alert">
+          {error.notFound
+            ? `Order ${number} is not in the account you are signed in with${signedInEmail ? ` (${signedInEmail})` : ""}. Sign in with the email address that received the order email.`
+            : error.message}
+        </p>
+        <button
+          type="button"
+          className={`${btnPrimary} mb-5 flex h-11 items-center px-8`}
+          onClick={() => {
+            setError(null);
+            if (error.notFound) void signOut();
+            else setAttempt((n) => n + 1);
+          }}
+        >
+          {error.notFound ? "Use another email" : "Try again"}
+        </button>
         <Link href="/account" className={textAction}>
           Back to your orders
         </Link>

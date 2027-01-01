@@ -10,6 +10,7 @@ import { PageHeading, btnOutline, btnPrimary, fieldInput, fieldLabel, textAction
 import { ApiError, api, loadAccount, peekAccount, prefetchAccount } from "@/lib/account-api";
 import { useRefreshTick } from "@/lib/use-refresh-tick";
 import { cn, formatDate } from "@/lib/utils";
+import { MOBILE_ERROR, indianMobile } from "@/lib/mobile";
 import { useAccountStore } from "@/store/account-store";
 import { KIND_LABEL, STATUS_LABEL, STATUS_TONE, reasonLabel } from "@/lib/concerns";
 import type { Address, AddressInput, Concern, OrderRow } from "@/types/account";
@@ -631,8 +632,9 @@ function AddressesTab() {
 
 function ProfileTab() {
   const customer = useAccountStore((s) => s.customer);
-  const updateName = useAccountStore((s) => s.updateName);
+  const updateProfile = useAccountStore((s) => s.updateProfile);
   const [name, setName] = useState(customer?.name ?? "");
+  const [phone, setPhone] = useState(customer?.phone ?? "");
   const [message, setMessage] = useState<string | null>(null);
 
   return (
@@ -640,8 +642,12 @@ function ProfileTab() {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
+          if (phone.trim() && !indianMobile(phone)) {
+            setMessage(MOBILE_ERROR);
+            return;
+          }
           try {
-            await updateName(name.trim());
+            await updateProfile(name.trim(), phone.trim());
             setMessage("Saved.");
           } catch (err) {
             setMessage(err instanceof ApiError ? err.message : "Couldn't save.");
@@ -670,6 +676,22 @@ function ProfileTab() {
           />
           <span className="mt-1.5 block text-[11.5px] text-muted">
             Your sign-in email can&apos;t be changed here.
+          </span>
+        </label>
+        <label className="block">
+          <span className={fieldLabel}>Phone number (WhatsApp)</span>
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={16}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="98765 43210"
+            className={fieldInput}
+          />
+          <span className="mt-1.5 block text-[11.5px] text-muted">
+            Your sign-in code comes here too, along with your email.
           </span>
         </label>
         </div>

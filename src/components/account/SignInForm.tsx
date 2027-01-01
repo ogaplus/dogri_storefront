@@ -6,6 +6,7 @@ import { ApiError, api } from "@/lib/account-api";
 import { useAccountStore } from "@/store/account-store";
 import type { Customer } from "@/types/account";
 import { revealFieldError } from "@/lib/field-error";
+import { MOBILE_ERROR, indianMobile } from "@/lib/mobile";
 
 const RESEND_SECONDS = 60;
 
@@ -24,6 +25,8 @@ export function SignInForm({
   const setSignedIn = useAccountStore((s) => s.setSignedIn);
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,6 +34,7 @@ export function SignInForm({
   const [wait, setWait] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -39,6 +43,11 @@ export function SignInForm({
   }, [wait]);
 
   const sendCode = async () => {
+    if (phone.trim() && !indianMobile(phone)) {
+      setPhoneError(MOBILE_ERROR);
+      requestAnimationFrame(() => revealFieldError(phoneRef.current));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -62,6 +71,7 @@ export function SignInForm({
         email: email.trim(),
         code: code.trim(),
         name: name.trim() || undefined,
+        phone: phone.trim() || undefined,
       });
       setSignedIn(data.customer);
       onSignedIn?.(data.customer);
@@ -106,6 +116,32 @@ export function SignInForm({
           {error && (
             <p className="text-[13px] text-terracotta" role="alert">
               {error}
+            </p>
+          )}
+          <label className="block">
+            <span className={fieldLabel}>WhatsApp number (optional)</span>
+            <input
+              ref={phoneRef}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={16}
+              aria-invalid={phoneError ? true : undefined}
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (phoneError) setPhoneError(null);
+              }}
+              placeholder="98765 43210"
+              className={fieldInput}
+            />
+            <span className="mt-1.5 block text-[11.5px] text-muted">
+              Save it once, and from your next sign-in the code comes on WhatsApp too.
+            </span>
+          </label>
+          {phoneError && (
+            <p className="text-[13px] text-terracotta" role="alert">
+              {phoneError}
             </p>
           )}
           <button type="submit" className={`${btnPrimary} h-12 w-full`} disabled={busy || !email.trim()}>
@@ -171,7 +207,7 @@ export function SignInForm({
             {busy ? "Checking…" : "Verify & continue"}
           </button>
           <p className="text-[11.5px] text-muted">
-            Didn&apos;t get it? Check spam, or{" "}
+            Didn&apos;t get it? Check spam, or WhatsApp if your number is saved, or{" "}
             {wait > 0 ? (
               <span>resend in {wait}s</span>
             ) : (

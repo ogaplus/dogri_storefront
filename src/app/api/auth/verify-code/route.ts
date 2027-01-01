@@ -10,6 +10,7 @@ export async function POST(request: Request) {
     email?: unknown;
     code?: unknown;
     name?: unknown;
+    phone?: unknown;
   };
   const ip = clientIp(request);
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase().slice(0, 254) : "";
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
       email: body.email,
       code: body.code,
       name: typeof body.name === "string" ? body.name : undefined,
+      phone: typeof body.phone === "string" ? body.phone.slice(0, 20) : undefined,
     },
     undefined,
     ip

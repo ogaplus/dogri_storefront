@@ -105,6 +105,13 @@ export async function accountCall(
     { "x-dogri-customer-session": token },
     ip
   );
+  const code = (result.body as { error?: { code?: string } } | null)?.error?.code;
+  if (result.status === 401 && code !== "session_invalid") {
+    return {
+      status: 503,
+      body: { error: { code: "unavailable", message: "We couldn't reach the store. Please try again." } },
+    };
+  }
   if (result.status === 401) await clearSessionCookie();
   return result;
 }

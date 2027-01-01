@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { api } from "@/lib/account-api";
+import { ApiError, api } from "@/lib/account-api";
 import type { Customer } from "@/types/account";
 import { useCartStore } from "./cart-store";
 import { useWishlistStore } from "./wishlist-store";
@@ -19,7 +19,7 @@ interface AccountState {
   orderCount: number;
   refresh: () => Promise<void>;
   setSignedIn: (customer: Customer) => void;
-  updateName: (name: string) => Promise<void>;
+  updateProfile: (name: string, phone: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -28,16 +28,21 @@ export const useAccountStore = create<AccountState>()((set) => ({
   customer: null,
   orderCount: 0,
   refresh: async () => {
-    try {
-      const me = await api<MeResponse>("GET", "/api/account/me");
-      set({ status: "signed-in", customer: me.customer, orderCount: me.orderCount });
-    } catch {
-      set({ status: "guest", customer: null, orderCount: 0 });
+    for (const wait of [0, 800, 2000]) {
+      if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+      try {
+        const me = await api<MeResponse>("GET", "/api/account/me");
+        set({ status: "signed-in", customer: me.customer, orderCount: me.orderCount });
+        return;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) break;
+      }
     }
+    set({ status: "guest", customer: null, orderCount: 0 });
   },
   setSignedIn: (customer) => set({ status: "signed-in", customer }),
-  updateName: async (name) => {
-    const me = await api<MeResponse>("PATCH", "/api/account/me", { name });
+  updateProfile: async (name, phone) => {
+    const me = await api<MeResponse>("PATCH", "/api/account/me", { name, phone });
     set({ customer: me.customer });
   },
   signOut: async () => {

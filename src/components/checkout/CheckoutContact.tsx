@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { ApiError, api } from "@/lib/account-api";
+import { MOBILE_ERROR, indianMobile } from "@/lib/mobile";
 import { useAccountStore } from "@/store/account-store";
 import type { Customer } from "@/types/account";
 import { cn } from "@/lib/utils";
@@ -25,11 +26,14 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
   const signOut = useAccountStore((s) => s.signOut);
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState(0);
   const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
 
   useImperativeHandle(ref, () => ({
@@ -51,6 +55,11 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError("Enter a valid email");
       emailRef.current?.focus();
+      return;
+    }
+    if (phone.trim() && !indianMobile(phone)) {
+      setPhoneError(MOBILE_ERROR);
+      phoneRef.current?.focus();
       return;
     }
     setBusy(true);
@@ -75,6 +84,7 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
       const data = await api<{ customer: Customer }>("POST", "/api/auth/verify-code", {
         email: email.trim(),
         code: value.trim(),
+        phone: phone.trim() || undefined,
       });
       setSignedIn(data.customer);
     } catch (e) {
@@ -159,8 +169,24 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
               {busy ? "Sending…" : "Continue"}
             </button>
           </div>
+          <FloatInput
+            ref={phoneRef}
+            label="WhatsApp number (optional)"
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            maxLength={16}
+            wrapClassName="mt-2.5"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (phoneError) setPhoneError(null);
+            }}
+            error={phoneError ?? undefined}
+          />
           <p className="mt-2 text-[12.5px] leading-relaxed text-[#707070]">
-            We&apos;ll email you a 6-digit code to confirm it&apos;s you. Your order and address are saved to your
+            We&apos;ll email you a 6-digit code to confirm it&apos;s you. With your number saved, it comes on
+            WhatsApp too from your next sign-in. Your order and address are saved to your
             account — no password needed.
           </p>
         </form>
@@ -213,7 +239,7 @@ export const CheckoutContact = forwardRef<CheckoutContactHandle>(function Checko
             </button>
           </div>
           <p className="mt-2 text-[12.5px] text-[#707070]">
-            Didn&apos;t get it? Check spam, or{" "}
+            Didn&apos;t get it? Check spam, or WhatsApp if your number is saved, or{" "}
             {wait > 0 ? (
               <span>resend in {wait}s</span>
             ) : (

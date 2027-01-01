@@ -3,6 +3,7 @@
 export interface Customer {
   email: string;
   name: string;
+  phone?: string;
   createdAt: string;
 }
 
