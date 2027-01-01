@@ -214,7 +214,9 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
           </div>
           <div className="flex gap-2">
             <StatusPill kind="order" status={order.fulfilmentStatus} />
-            <StatusPill kind="payment" status={order.paymentStatus} />
+            {!(order.fulfilmentStatus === "cancelled" && order.paymentStatus === "pending") && (
+              <StatusPill kind="payment" status={order.paymentStatus} />
+            )}
           </div>
         </div>
         <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
@@ -229,7 +231,7 @@ export default function OrderPage({ params }: { params: Promise<{ number: string
               {paidVia ? <span className="font-normal text-muted"> · {paidVia}</span> : null}
             </p>
             <p className="mt-1 text-[13px] text-muted">
-              {(order.amountPaid ?? 0) > 0 ? `${formatPrice(order.amountPaid ?? 0)} received` : order.paymentMethod === "cod" ? `${formatPrice(order.total - (order.codAdvanceAmount ?? 0))} to pay on delivery` : ""}
+              {(order.amountPaid ?? 0) > 0 ? `${formatPrice(order.amountPaid ?? 0)} received` : order.paymentMethod === "cod" && order.fulfilmentStatus !== "cancelled" ? `${formatPrice(order.total - (order.codAdvanceAmount ?? 0))} to pay on delivery` : ""}
             </p>
             <PaymentInfo order={order} />
             {order.gstin && <p className="mt-1 text-[12.5px]">GSTIN {order.gstin}</p>}
